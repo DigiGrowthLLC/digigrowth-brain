@@ -231,6 +231,7 @@ class ClientMarketingConfigUpdate(BaseModel):
     booking_domain: Optional[str] = None   # e.g. book.clientdomain.com (setup step booking_domain)
     sms_terms_url: Optional[str] = None
     meta_pixel_id: Optional[str] = None
+    meta_form_id: Optional[str] = None   # Instant Form built by hand in Meta (setup step lead_form)
     campaign_booking_goal: Optional[int] = None   # client_success.py pace bar + milestones
     campaign_length_days: Optional[int] = None    # optional; with an ad spend cap the campaign ends at the cap
     campaign_goal_label: Optional[str] = None     # "assessments", "consultations"... shown on client reports
