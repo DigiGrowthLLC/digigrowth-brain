@@ -197,6 +197,21 @@ export default function AppointmentsPanel() {
     load();
   };
 
+  // Not a sales call (e.g. a chat with a fellow agency owner): stays on the
+  // calendar, out of every sales stat, reminders + no-show/cancel drips stopped.
+  const notSalesCall = async (row, undo = false) => {
+    if (!undo && !confirm(`Mark ${row.prospect_name || "this call"} as not a sales call?
+
+It stays on the calendar, but it's left out of analytics and no reminders or follow-up texts/emails go out.`)) return;
+    try {
+      const res = await fetch(API(`/appointment-reminders/${row.id}/not-sales-call${undo ? "?undo=true" : ""}`), { method: "POST" });
+      if (res.ok) {
+        const updated = await res.json();
+        setRows(rs => rs.map(r => r.id === row.id ? { ...r, ...updated } : r));
+      }
+    } catch {}
+  };
+
   const handleOutcomeSaved = (updated) => {
     setRows(rs => rs.map(r => r.id === updated.id ? updated : r));
     setOutcomeTarget(null);
@@ -261,11 +276,23 @@ export default function AppointmentsPanel() {
                 <td style={{ padding: "10px 14px" }}><Check sentAt={row.reminder_6h_sent_at} /></td>
                 <td style={{ padding: "10px 14px" }}><Check sentAt={row.reminder_1h_sent_at} /></td>
                 <td style={{ padding: "10px 14px" }}>
-                  {row.status !== "canceled" && (
+                  {row.exclude_from_analytics ? (
+                    <span style={{ fontSize: 11, color: "#8a9cc0" }}>
+                      Not a sales call · <button onClick={() => notSalesCall(row, true)} style={{
+                        background: "none", border: "none", padding: 0, color: "#3a7bd5", cursor: "pointer", font: "inherit", textDecoration: "underline",
+                      }}>Undo</button>
+                    </span>
+                  ) : row.status !== "canceled" && (
                     <OutcomeSummary appointment={row} onClick={() => setOutcomeTarget(row)} />
                   )}
                 </td>
-                <td style={{ padding: "10px 14px" }}>
+                <td style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>
+                  {!row.exclude_from_analytics && (
+                    <button onClick={() => notSalesCall(row)} style={{
+                      background: "transparent", border: "1px solid #1a2540",
+                      color: "#8a9cc0", borderRadius: 6, padding: "4px 10px", fontSize: 11, cursor: "pointer", marginRight: 6,
+                    }}>Not a sales call</button>
+                  )}
                   {row.status === "scheduled" && (
                     <button onClick={() => cancel(row)} style={{
                       background: "rgba(220,60,60,0.1)", border: "1px solid rgba(220,60,60,0.3)",

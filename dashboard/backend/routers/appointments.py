@@ -928,6 +928,42 @@ async def remove_from_sequence(appointment_id: int, sequence: str):
     return {"ok": True}
 
 
+@router.post("/appointment-reminders/{appointment_id}/not-sales-call")
+async def mark_not_sales_call(appointment_id: int, undo: bool = False):
+    """"Not a sales call" button (e.g. a chat with a fellow agency owner): the
+    appointment stays on the calendar but is left out of every sales/booking
+    stat (exclude_from_analytics), its reminders stop and queued reminder
+    emails are canceled, and any no-show / cancel drip on this contact's
+    appointments is stopped. undo=true only puts it back in the stats and
+    re-arms its reminders (the drips stay stopped)."""
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        if undo:
+            row = await conn.fetchrow(
+                "UPDATE appointment_reminders SET exclude_from_analytics = false, reminders_stopped_at = NULL "
+                "WHERE id = $1 RETURNING *", appointment_id)
+            if row is None:
+                raise HTTPException(404, "appointment not found")
+            return dict(row)
+        row = await conn.fetchrow(
+            "UPDATE appointment_reminders SET exclude_from_analytics = true, "
+            "reminders_stopped_at = COALESCE(reminders_stopped_at, now()), "
+            "no_show_sequence_stopped_at = COALESCE(no_show_sequence_stopped_at, now()), "
+            "cancel_sequence_stopped_at = COALESCE(cancel_sequence_stopped_at, now()) "
+            "WHERE id = $1 RETURNING *", appointment_id)
+        if row is None:
+            raise HTTPException(404, "appointment not found")
+        if row["contact_id"]:
+            await conn.execute(
+                "UPDATE appointment_reminders SET "
+                "no_show_sequence_stopped_at = COALESCE(no_show_sequence_stopped_at, now()), "
+                "cancel_sequence_stopped_at = COALESCE(cancel_sequence_stopped_at, now()) "
+                "WHERE contact_id = $1 AND id != $2", row["contact_id"], appointment_id)
+        if row["prospect_email"]:
+            await reminder_engine.cancel_queued_reminder_emails(conn, row["prospect_email"])
+    return dict(row)
+
+
 @router.post("/appointment-reminders/{appointment_id}/sequence/{sequence}/add")
 async def add_to_sequence(appointment_id: int, sequence: str):
     """Manually (re-)enroll an existing appointment row into a sequence —
