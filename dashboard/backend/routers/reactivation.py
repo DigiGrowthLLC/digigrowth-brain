@@ -231,7 +231,10 @@ async def pause_campaign(client_id: int, campaign_id: int):
     async with pool.acquire() as conn:
         await _campaign(conn, client_id, campaign_id)
         await conn.execute(
-            "UPDATE reactivation_campaigns SET status = 'paused' WHERE id = $1 AND status = 'active'", campaign_id,
+            # A draft can be paused too: that holds it, so the first-ad-dollar auto-start leaves it alone
+            # (Dylan starts reactivation himself, Pinnacle 2026-11-30).
+            "UPDATE reactivation_campaigns SET status = 'paused' WHERE id = $1 AND status IN ('active', 'draft')",
+            campaign_id,
         )
     return {"ok": True}
 
