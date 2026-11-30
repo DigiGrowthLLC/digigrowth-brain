@@ -1712,10 +1712,10 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                         return (
                             "NOT booked yet: this visit is paid when they book. A text with the payment link was "
                             f"just sent to their phone to lock in {tool_input.get('date')} {tool_input.get('time')} "
-                            f"({res['tz']}). If this was the first send, say it in ONE relaxed turn, e.g. \"Okay, I "
+                            f"({res['tz']}). If this was the first send, say it in ONE relaxed turn, e.g. \"I "
                             "just sent you a text with a link to lock that in. Takes like a minute, Apple Pay works "
                             "too. I'll hang on while you do it.\" If you were re-sending because it didn't arrive, "
-                            "just say \"Okay, sent it again, should pop up in a sec.\" and nothing more. "
+                            "just say \"Sent it again, should pop up in a sec.\" and nothing more. "
                             + refund_line.replace("Right after the link", "First send only, right after that") +
                             "Then wait quietly. When they say it's done, call check_payment. Don't say they're "
                             "booked until check_payment says it's paid."

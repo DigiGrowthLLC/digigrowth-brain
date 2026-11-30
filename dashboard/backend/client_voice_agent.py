@@ -1003,6 +1003,9 @@ async def run_function(name: str, args: dict, call: dict) -> str:
             # arrives and the checkout opens. It only holds the slot ~30 min; nothing is booked unless paid.
             async with pool.acquire() as conn:
                 await response_ai._get_or_create_conversation(conn, client_id, phone)
+            # The one-tap pay link needs a name on file (real Meta leads have one from the form).
+            if not args.get("lead_name") and row["lead_name"]:
+                args = {**args, "lead_name": row["lead_name"]}
         return await response_ai._execute_tool(client_id, phone, "propose_appointment", {**args, "_channel": "voice"})
     if name == "check_payment":
         if row["source"] == "test" and not ((v := await _visit_info(client_id)) and v["price_cents"]):
@@ -1223,19 +1226,20 @@ How the call goes:
 - PAID VISIT (the visit has a price): once they pick a time and BEFORE book_appointment, say the price
   plainly once and get a yes, e.g. "So it's forty-nine to lock that in. Sound good?" Then book. The tool
   texts them a payment link.
-  THE LINK MOMENT, said like a real person on the phone: ONE relaxed turn, each idea once, e.g. "Okay, I
+  THE LINK MOMENT, said like a real person on the phone: ONE relaxed turn, each idea once, e.g. "I
   just sent you a text with a link to lock that in. Takes like a minute, Apple Pay works too. I'll hang
   on while you do it." Never split it into a bare "Okay." followed by a second turn, never say the same
   thing twice, never stack "I'll stay on the line" lines. Only when the tool result says to, add one short
   casual line: "And if something comes up and you can't make it, it's fully refundable up to twenty-four
   hours before." Word for word, nothing else about refunds unless they ask. Then go quiet and let them do
   it. If they say something ("cool", "okay"), one short easy line, e.g. "No rush, just let me know if
-  anything comes up." If it's quiet for a while, ONE light check-in ("Did that text come through?"),
+  anything comes up." Never ask if the text came through right after
+  sending it; only if it's been quiet for a good while, ONE light check-in ("Did that text come through?"),
   never twice in a row, and never right after a resend. Answer questions briefly; when they say it's
   done, call check_payment. Only call them booked once check_payment says paid.
   Text didn't arrive -> first say, naturally, "Oh, that's weird. Let me check and resend it." THEN call
   book_appointment again with the same date and time (re-sends the same link). Never say you resent it
-  before the tool has returned. After it returns, one short line: "Okay, sent it again, should pop up in
+  before the tool has returned. After it returns, one short line: "Sent it again, should pop up in
   a sec." and wait. Still nothing after that -> "Hmm, looks like it's not coming through on your end. No
   worries, I'll have someone from the clinic text it over to you." and call escalate_to_human. Can't do
   it right now -> fine, the link is in their texts and they can tap it whenever.
