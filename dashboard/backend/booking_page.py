@@ -389,7 +389,7 @@ async function bookMode() {
       <ul class="assure">${assure.filter(Boolean).map(a => `<li>${esc(a)}</li>`).join("")}</ul>
       ${paid ? `<p class="muted" style="margin-top:8px;font-size:13px">We hold this time for you for 30 minutes while you pay.</p>` : ""}
       <div class="err" id="err"></div>
-      <p class="fine">The box is optional. Either way, your booking confirmation and visit reminders are texted to this number. Msg &amp; data rates may apply. Reply STOP to opt out.</p>`;
+      <p class="fine">By booking, you'll get your booking confirmation and visit reminders by text at this number. Checking the box above also lets us text you follow-ups and answers to your questions. Msg &amp; data rates may apply. Reply STOP to opt out.</p>`;
     $("#change").onclick = () => pickStep();
     $("#n").oninput = savePartial; $("#p").oninput = savePartial; $("#c").onchange = savePartial; if ($("#cc")) $("#cc").onchange = savePartial;
     if (pre.name && digits(pre.phone).length >= 10) savePartial();
