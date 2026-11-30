@@ -996,26 +996,16 @@ async def run_function(name: str, args: dict, call: dict) -> str:
     if name == "book_appointment":
         if row["source"] == "test":
             v = await _visit_info(client_id)
-            if v and v["price_cents"]:
-                try:
-                    hh, mm = (args.get("time") or "").split(":")[:2]
-                    start = datetime.strptime(args.get("date") or "", "%Y-%m-%d").replace(
-                        hour=int(hh), minute=int(mm), tzinfo=await _tz(client_id, phone))
-                    far = start - datetime.now(start.tzinfo) > timedelta(hours=24)
-                except Exception:
-                    far = False
-                refund = (", and that if something comes up and they can't make it, it's fully refundable up to "
-                          "24 hours before" if far else ". Don't mention refunds (the visit is under 24 hours away)")
-                return (f"(Test call: nothing was booked or texted.) Act exactly as for a real paid visit: tell them "
-                        f"you've just texted them a link to lock in {args.get('date')} at {args.get('time')} and pay the "
-                        f"${v['price_cents'] / 100:g} there (Apple Pay or Google Pay works), that you'll stay on the "
-                        f"line while they do it{refund}. When they respond, say one short line like \"Take your "
-                        "time, just let me know if you have any questions.\" Then call check_payment when they "
-                        "say it's done.")
-            return f"(Test call: nothing was booked.) Pretend it worked: confirm {args.get('date')} at {args.get('time')}."
+            if not (v and v["price_cents"]):
+                # A free visit would land on the clinic's real calendar: keep test calls simulated.
+                return f"(Test call: nothing was booked.) Pretend it worked: confirm {args.get('date')} at {args.get('time')}."
+            # Paid visit: send the REAL payment link (Dylan, 2026-11-30), so a test call proves the text
+            # arrives and the checkout opens. It only holds the slot ~30 min; nothing is booked unless paid.
+            async with pool.acquire() as conn:
+                await response_ai._get_or_create_conversation(conn, client_id, phone)
         return await response_ai._execute_tool(client_id, phone, "propose_appointment", {**args, "_channel": "voice"})
     if name == "check_payment":
-        if row["source"] == "test":
+        if row["source"] == "test" and not ((v := await _visit_info(client_id)) and v["price_cents"]):
             return "(Test call: no real payment.) Pretend it went through: it's paid and they're booked."
         import booking_engine
         st = await booking_engine.payment_status(client_id, phone)
@@ -1024,8 +1014,9 @@ async def run_function(name: str, args: dict, call: dict) -> str:
                     "on its way.")
         if st["state"] == "waiting":
             return ("Not paid yet. If they're still on it, wait quietly and help with any question, then check "
-                    "again when they say it's done. If the text never came, call book_appointment again with the "
-                    "same date and time: that re-sends the same link. If they can't finish right now, tell them "
+                    "again when they say it's done. If the text never came, say \"Oh, that's weird. Let me check "
+                    "and resend it.\", then call book_appointment again with the same date and time (that re-sends "
+                    "the same link). If they can't finish right now, tell them "
                     "no problem, the link is in their texts and they can tap it whenever; the time is held for "
                     "about half an hour. Don't say they're booked.")
         if st["state"] == "slot_lost":
@@ -1198,12 +1189,15 @@ How the call goes:
   move on. Never add your own opinion or judgment about what they said (no "three months is a long
   time", "that must be hard", "that's great").
 - The pitch (Dylan's wording, keep this shape): one short turn, right after the location answer:
-  "Awesome. So if you're still interested, you do qualify for our <offer>. It's a call that goes over how
-  we help solve things like <their problem>. Is that something you'd wanna get scheduled in?"
+  "Awesome. So if you're still interested, you do qualify for our <offer>. It's a <call / an in-person
+  visit> that goes over how we help with things like <their problem>. Is that something you'd wanna get
+  scheduled in?"
+  Say what the visit really is (the visit you book, above): in person at the clinic -> "an in-person
+  visit"; by phone or video -> "a call". Never call an in-person visit a call.
   <offer> = the offer's name from the business info (e.g. free "Why Does It Keep Coming Back?" call).
   <their problem> = their issue in their own plain words, with what they told you if it fits naturally
   (e.g. "back pain that keeps coming back"). Small wording changes so it doesn't sound recited are fine,
-  but keep the order: "Awesome" -> you qualify for <offer> -> what the call goes over -> the ask.
+  but keep the order: "Awesome" -> you qualify for <offer> -> what the call or visit goes over -> the ask.
   ("Awesome" is allowed here, as the one exception to the no-"awesome" rule.)
   - Everyday words only, nothing clinical or brochure-like ("addressing the root cause", "our approach").
   - Don't add perks or urgency ("free for a limited time") unless the rules below say so; mention "free"
@@ -1215,7 +1209,8 @@ How the call goes:
   they tried.
 - THE OFFER'S NAME: the first time you mention the offer, say its full name exactly as the business info
   names it (e.g. our free "Why Does It Keep Coming Back?" call). Never a generic "free phone call" or
-  "consultation". After it's been said once (including in your opening), just say "the call" / "it".
+  "consultation". After it's been said once (including in your opening), just say "the call" or "the
+  visit" (whichever it is) / "it".
 - Lines the business info wants said at the invite (e.g. "free for a limited time"): keep them out of the
   pitch; say them only if they ask about cost or hesitate, once, casually.
 - Only call check_availability AFTER they say yes to that offer. Never jump to the calendar right after
@@ -1227,16 +1222,23 @@ How the call goes:
   Never invent times or confirm a booking the tool didn't confirm.
 - PAID VISIT (the visit has a price): once they pick a time and BEFORE book_appointment, say the price
   plainly once and get a yes, e.g. "So it's forty-nine to lock that in. Sound good?" Then book. The tool
-  texts them a payment link. Tell them you just texted it, it takes about a minute, and you'll stay on
-  the line while they do it. Only when the tool result says to, right after, one short casual line, said
-  once: "And if something comes up and you can't make it, it's fully refundable up to twenty-four hours
-  before." Word for word, nothing else about refunds unless they ask. (The tool says to only when the
-  visit is more than 24 hours away.) When they respond (e.g. "cool", "okay"), say one short line so it
-  isn't dead air, e.g. "Take your time, just let me know if you have any questions." Then stay on the
-  call quietly while they pay; if it stays quiet a while, one light check-in ("Did the text come through
-  okay?"). Answer questions briefly, and when they say it's done call check_payment.
-  Only call them booked once check_payment says paid. Text didn't arrive -> book_appointment again with
-  the same time (re-sends the same link). Can't do it right now -> fine, the link is in their texts.
+  texts them a payment link.
+  THE LINK MOMENT, said like a real person on the phone: ONE relaxed turn, each idea once, e.g. "Okay, I
+  just sent you a text with a link to lock that in. Takes like a minute, Apple Pay works too. I'll hang
+  on while you do it." Never split it into a bare "Okay." followed by a second turn, never say the same
+  thing twice, never stack "I'll stay on the line" lines. Only when the tool result says to, add one short
+  casual line: "And if something comes up and you can't make it, it's fully refundable up to twenty-four
+  hours before." Word for word, nothing else about refunds unless they ask. Then go quiet and let them do
+  it. If they say something ("cool", "okay"), one short easy line, e.g. "No rush, just let me know if
+  anything comes up." If it's quiet for a while, ONE light check-in ("Did that text come through?"),
+  never twice in a row, and never right after a resend. Answer questions briefly; when they say it's
+  done, call check_payment. Only call them booked once check_payment says paid.
+  Text didn't arrive -> first say, naturally, "Oh, that's weird. Let me check and resend it." THEN call
+  book_appointment again with the same date and time (re-sends the same link). Never say you resent it
+  before the tool has returned. After it returns, one short line: "Okay, sent it again, should pop up in
+  a sec." and wait. Still nothing after that -> "Hmm, looks like it's not coming through on your end. No
+  worries, I'll have someone from the clinic text it over to you." and call escalate_to_human. Can't do
+  it right now -> fine, the link is in their texts and they can tap it whenever.
 - Busy right now -> offer to call back: schedule_callback with the time they give. Prefer text ->
   tell them you'll text them and end the call.
 - Not interested, wrong number, or "stop calling" -> mark_not_interested (do_not_call true if they
@@ -1295,8 +1297,8 @@ The opening (open on THEIR issue from the form, not the offer):
   below as normal.
 - This is the ONE call where the offer's final week is mentioned: once, folded into the pitch, e.g. "Awesome.
   So if you're still interested, you do qualify for our <offer>, and this is the last week we're doing those.
-  It's a call that goes over how we help solve things like <their problem>. Is that something you'd wanna
-  get scheduled in?"
+  It's a <call / an in-person visit> that goes over how we help with things like <their problem>. Is that
+  something you'd wanna get scheduled in?" (In person at the clinic -> "an in-person visit", never "a call".)
 - If they're fine now or not interested: "Okay, no problem. Glad you're doing better." and wrap up politely
   (mark_not_interested only if they say they don't want calls or aren't interested).
 - If they say no or don't remember the form, use the form info anyway: "Oh, no problem, it was one of our

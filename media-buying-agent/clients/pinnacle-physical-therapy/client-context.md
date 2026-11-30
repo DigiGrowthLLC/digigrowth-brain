@@ -23,3 +23,8 @@ Client id 5 in the dashboard. Dr. Brian Murphy, DPT, OCS, ATC, TPI Level 2 (+ St
 - Portal uploads: photos of Brian, Brian + Steve, clinic shots, logos (white-text logo needs a dark/teal background). Brand colors: teal #248ca1, orange #ffab5e.
 - YouTube: @pinnaclephysicaltherapy4551 (many videos: testimonials, TMJ, "how are you different", TPI golf screens).
 - Blueprint (2026-10-08, design-agent/outputs/blueprint-pinnacle-physical-therapy-blueprint-2026-10-08.md) has cut 3 own-video ads + 2 rebranded UGC ads.
+
+## Texting number (temporary swap, 2026-11-30)
+- Pinnacle's own number +15014431257 (Pinnacle's own Twilio subaccount, messaging service "Pinnacle Patient Texts") has NO approved A2P campaign: rejected 2026-11-11, error 30896 (message flow / opt-in). Every text from it fails with 30034.
+- Ads launch 2026-12-03, so Dylan moved Pinnacle onto Advantage Therapy's old A2P-verified number +12202262781 (Advantage's Twilio subaccount, Advantage brand + Low Volume campaign verified 2026-09-10) via take-number. The registration still names Advantage Therapy.
+- Switch back once Pinnacle's own campaign is approved: set twilio_subaccount_sid back to Pinnacle's own subaccount (the one holding +15014431257 in the Twilio console) and twilio_number back to +15014431257 in client_marketing_config, re-provision, re-sync the voice agents. Leads who texted +12202262781 keep that thread.
