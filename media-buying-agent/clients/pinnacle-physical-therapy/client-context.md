@@ -28,3 +28,9 @@ Client id 5 in the dashboard. Dr. Brian Murphy, DPT, OCS, ATC, TPI Level 2 (+ St
 - Pinnacle's own number +15014431257 (Pinnacle's own Twilio subaccount, messaging service "Pinnacle Patient Texts") has NO approved A2P campaign: rejected 2026-11-11, error 30896 (message flow / opt-in). Every text from it fails with 30034.
 - Ads launch 2026-12-03, so Dylan moved Pinnacle onto Advantage Therapy's old A2P-verified number +12202262781 (Advantage's Twilio subaccount, Advantage brand + Low Volume campaign verified 2026-09-10) via take-number. The registration still names Advantage Therapy.
 - Switch back once Pinnacle's own campaign is approved: set twilio_subaccount_sid back to Pinnacle's own subaccount (the one holding +15014431257 in the Twilio console) and twilio_number back to +15014431257 in client_marketing_config, re-provision, re-sync the voice agents. Leads who texted +12202262781 keep that thread.
+
+## Launch decisions (2026-11-30)
+- Ads launched 2026-11-30 (moved up from Dec 3). $30/day, $900 cap. The ad account's card (Amex ending 6250) is NOT Dylan's; Dylan added $900 of prepaid ad credits to cover the campaign.
+- Instant Form is now "Pinnacle Golf $49 Visit - funnel ending" (form 2612897802520784): same questions and consent as the old one, but the thank-you button goes to the funnel https://go.pinnacledpt.com/ instead of the booking page. All 10 ads use it. c5 and c6 (image ads) use a square crop for Facebook in-stream reels (Meta rejects portrait there).
+- Reactivation is held by a paused check-in campaign (id 3); Dylan starts it himself. The last-call campaign still auto-starts when the $900 is spent.
+- Check-in texts sign off as Brian (confirmed by Dylan).
