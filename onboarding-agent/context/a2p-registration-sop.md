@@ -90,8 +90,15 @@ then check it opens in a logged-out browser (`curl -L` returns 200 on the /view 
 
 ## Access notes
 
-- Twilio keys are not in Doppler, and the dashboard has no A2P route. The console in Chrome
-  is the only path, and Dylan has to be logged in (never type his password).
+- Twilio keys are not in Doppler, and the dashboard has no A2P route. Two paths:
+  - **API (no login needed, used for Pinnacle's resubmission 2026-11-30):** run a script with
+    `railway run -s digigrowth-brain python <script>` (master creds are in Railway env). Get the
+    subaccount's own auth token (`GET /2010-04-01/Accounts/<sub SID>.json` with master auth),
+    then with the sub's creds: `GET https://messaging.twilio.com/v1/Services/<MG>/Compliance/Usa2p`
+    to read the campaign, and `POST .../Usa2p/<QE sid>` to edit + resubmit a FAILED one. The POST
+    needs Description, MessageFlow, MessageSamples (repeat the param per sample),
+    HasEmbeddedLinks, HasEmbeddedPhone, AgeGated, DirectLending, or it 400s.
+  - **Console in Chrome:** Dylan has to be logged in (never type his password).
 - The console's new "senders onboarding / checklist" page can crash ("Cannot read
   properties of undefined (reading 'status')"). Use the classic Campaigns list instead:
   console.twilio.com/us1/develop/sms/regulatory-compliance/campaigns
