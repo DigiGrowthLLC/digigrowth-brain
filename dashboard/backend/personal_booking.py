@@ -486,6 +486,8 @@ async def link_analytics(since: datetime | None, until: datetime | None) -> dict
                b AS (SELECT DISTINCT b.visitor_id FROM personal_bookings b
                      JOIN personal_booking_types ty ON ty.id = b.type_id
                      WHERE b.visitor_id IS NOT NULL AND NOT b.excluded AND ty.call_type = 'discovery'
+                       AND NOT EXISTS (SELECT 1 FROM appointment_reminders xa
+                                       WHERE xa.id = b.appointment_id AND xa.exclude_from_analytics)
                        AND b.created_at >= $1 AND b.created_at < $2
                        AND NOT (regexp_replace(COALESCE(b.phone, ''), '[^0-9]', '', 'g') LIKE ANY($3::text[])))
                SELECT v.channel, count(*) AS visitors, count(t.visitor_id) AS picked, count(b.visitor_id) AS booked

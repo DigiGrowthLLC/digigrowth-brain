@@ -463,6 +463,9 @@ async def update_appointment(appointment_id: int, payload: dict):
     # above, so setting these never touches status/appointment_at or fires
     # a reschedule notice. Plain nullable TEXT (send null to clear), same
     # free-text-disposition convention as call_logs.disposition etc.
+    if "exclude_from_analytics" in payload:
+        updates["exclude_from_analytics"] = bool(payload["exclude_from_analytics"])
+
     if "outcome_show" in payload:
         value = payload["outcome_show"]
         if value not in (None, "show", "no_show"):

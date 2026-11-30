@@ -69,7 +69,7 @@ BLUEPRINT_MAX_ATTEMPTS = 2
 # Dylan's own sales calls only: discovery, not canceled, not a client's own
 # patient, not a DigiGrowth Booking patient row. Alias `ar`, joined to `c`.
 SALES_ROW_SQL = (
-    "ar.call_type = 'discovery' AND ar.status != 'canceled' "
+    "ar.call_type = 'discovery' AND ar.status != 'canceled' AND NOT ar.exclude_from_analytics "
     "AND COALESCE(ar.calendly_event_uri, '') NOT LIKE 'dgbook:%' "
     "AND (c.id IS NULL OR c.client_id IS NULL OR c.is_client_anchor)"
 )
@@ -89,6 +89,9 @@ async def ensure_schema(conn) -> None:
         ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS fireflies_transcript_id TEXT;
         ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS call_summary TEXT;
         ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS call_data_source TEXT;
+        -- Not a sales call (e.g. a chat with a fellow agency owner): kept on the
+        -- calendar + reminders, left out of every sales/booking stat.
+        ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS exclude_from_analytics BOOLEAN NOT NULL DEFAULT false;
         CREATE INDEX IF NOT EXISTS idx_appointment_reminders_sales_campaign ON appointment_reminders(sales_campaign_id);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_appointment_reminders_fireflies
             ON appointment_reminders(fireflies_transcript_id) WHERE fireflies_transcript_id IS NOT NULL;

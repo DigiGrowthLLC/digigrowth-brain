@@ -276,7 +276,7 @@ async def _os_sales_stats(conn, days: int, window: tuple | None = None) -> dict:
     # Discovery calls only — a client's onboarding/launch call is not a
     # sales booking, show or close.
     where = (
-        "ar.status != 'canceled' AND ar.call_type = 'discovery' "
+        "ar.status != 'canceled' AND ar.call_type = 'discovery' AND NOT ar.exclude_from_analytics "
         "AND (c.id IS NULL OR c.client_id IS NULL OR c.is_client_anchor)"
     )
     join = "LEFT JOIN contacts c ON c.id = ar.contact_id"
@@ -832,7 +832,7 @@ def _booking_channel_ctes() -> str:
         SELECT DISTINCT ON (ar.contact_id) ar.contact_id, ar.created_at AS booked_at
         FROM appointment_reminders ar
         JOIN contacts bc_c ON bc_c.id = ar.contact_id
-        WHERE ar.status != 'canceled' AND ar.call_type = 'discovery'
+        WHERE ar.status != 'canceled' AND ar.call_type = 'discovery' AND NOT ar.exclude_from_analytics
           AND (bc_c.client_id IS NULL OR bc_c.is_client_anchor)
           AND bc_c.status IS DISTINCT FROM 'test'
           AND NOT {follow_up_appointment_sql('ar')}
