@@ -9,7 +9,7 @@ link" section.
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Request

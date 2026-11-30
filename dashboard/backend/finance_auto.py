@@ -26,7 +26,6 @@ profit per client and what still needs a look.
 """
 
 import csv
-import hashlib
 import io
 import json
 import os

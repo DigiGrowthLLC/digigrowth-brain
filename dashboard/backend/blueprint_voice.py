@@ -29,7 +29,6 @@ import json
 import time
 from collections import defaultdict, deque
 from datetime import datetime
-from zoneinfo import ZoneInfo
 
 import blueprint_chat
 import client_voice_agent as va

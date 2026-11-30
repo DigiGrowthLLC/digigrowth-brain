@@ -1,0 +1,38 @@
+{
+  "title": "Weekly Cleanup \u2014 2026-11-29",
+  "summary": "6 auto-fixed (unused imports, behavior-neutral), 0 needing approval",
+  "payload": {
+    "auto_fixed": [
+      {
+        "file": "dashboard/backend/csm_extras.py",
+        "summary": "Removed unused `import os`",
+        "diff": "diff --git a/dashboard/backend/csm_extras.py b/dashboard/backend/csm_extras.py\nindex 9689171..e780614 100644\n--- a/dashboard/backend/csm_extras.py\n+++ b/dashboard/backend/csm_extras.py\n@@ -28,7 +28,6 @@ from __future__ import annotations\n \n import asyncio\n import json\n-import os\n import re\n from datetime import datetime, timedelta, timezone\n \n"
+      },
+      {
+        "file": "dashboard/backend/blueprint_voice.py",
+        "summary": "Removed unused `from zoneinfo import ZoneInfo`",
+        "diff": "diff --git a/dashboard/backend/blueprint_voice.py b/dashboard/backend/blueprint_voice.py\nindex d8e93a8..2e0c67f 100644\n--- a/dashboard/backend/blueprint_voice.py\n+++ b/dashboard/backend/blueprint_voice.py\n@@ -29,7 +29,6 @@ import json\n import time\n from collections import defaultdict, deque\n from datetime import datetime\n-from zoneinfo import ZoneInfo\n \n import blueprint_chat\n import client_voice_agent as va\n"
+      },
+      {
+        "file": "dashboard/backend/finance_auto.py",
+        "summary": "Removed unused `import hashlib`",
+        "diff": "diff --git a/dashboard/backend/finance_auto.py b/dashboard/backend/finance_auto.py\nindex 6257d07..9891d49 100644\n--- a/dashboard/backend/finance_auto.py\n+++ b/dashboard/backend/finance_auto.py\n@@ -26,7 +26,6 @@ profit per client and what still needs a look.\n \"\"\"\n \n import csv\n-import hashlib\n import io\n import json\n import os\n"
+      },
+      {
+        "file": "dashboard/backend/routers/clients.py",
+        "summary": "Removed unused `from routers import client_finance` (router mounted independently in main.py)",
+        "diff": "diff --git a/dashboard/backend/routers/clients.py b/dashboard/backend/routers/clients.py\nindex 5f842bb..fe03c44 100644\n--- a/dashboard/backend/routers/clients.py\n+++ b/dashboard/backend/routers/clients.py\n@@ -17,7 +17,6 @@ from stream_zip import ZIP_64, stream_zip\n import client_resources_autofill\n import portal_links\n import r2_storage\n-from routers import client_finance\n from db import get_pool\n from models import (\n     ClientCreate, ClientUpdate, ClientLinkContact, OnboardingVideoCreate, OnboardingVideoUpdate,\n"
+      },
+      {
+        "file": "dashboard/backend/routers/client_portal.py",
+        "summary": "Removed unused `import os`",
+        "diff": "diff --git a/dashboard/backend/routers/client_portal.py b/dashboard/backend/routers/client_portal.py\nindex 81f27aa..648d9d3 100644\n--- a/dashboard/backend/routers/client_portal.py\n+++ b/dashboard/backend/routers/client_portal.py\n@@ -17,7 +17,6 @@ purpose-built for the portal's basic infrastructure pass.\n \"\"\"\n import asyncio\n import json\n-import os\n import re\n import uuid\n from datetime import datetime as _dt, timezone as _tz\n"
+      },
+      {
+        "file": "dashboard/backend/routers/personal_booking.py",
+        "summary": "Dropped unused `timedelta` from the datetime import",
+        "diff": "diff --git a/dashboard/backend/routers/personal_booking.py b/dashboard/backend/routers/personal_booking.py\nindex 35fcd82..939aa78 100644\n--- a/dashboard/backend/routers/personal_booking.py\n+++ b/dashboard/backend/routers/personal_booking.py\n@@ -9,7 +9,7 @@ link\" section.\n from __future__ import annotations\n \n import json\n-from datetime import date, datetime, timedelta, timezone\n+from datetime import date, datetime, timezone\n from urllib.parse import urlencode\n \n from fastapi import APIRouter, HTTPException, Request\n"
+      }
+    ]
+  }
+}

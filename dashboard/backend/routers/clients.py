@@ -17,7 +17,6 @@ from stream_zip import ZIP_64, stream_zip
 import client_resources_autofill
 import portal_links
 import r2_storage
-from routers import client_finance
 from db import get_pool
 from models import (
     ClientCreate, ClientUpdate, ClientLinkContact, OnboardingVideoCreate, OnboardingVideoUpdate,
