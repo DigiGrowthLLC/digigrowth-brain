@@ -33,5 +33,5 @@ Client id 5 in the dashboard. Dr. Brian Murphy, DPT, OCS, ATC, TPI Level 2 (+ St
 ## Launch decisions (2026-11-30)
 - Ads launched 2026-11-30 (moved up from Dec 3). $30/day, $900 cap. The ad account's card (Amex ending 6250) is NOT Dylan's; Dylan added $900 of prepaid ad credits to cover the campaign.
 - Instant Form is now "Pinnacle Golf $49 Visit - funnel ending" (form 2612897802520784): same questions and consent as the old one, but the thank-you button goes to the funnel https://go.pinnacledpt.com/ instead of the booking page. All 10 ads use it. c5 and c6 (image ads) use a square crop for Facebook in-stream reels (Meta rejects portrait there).
-- Reactivation is held by a paused check-in campaign (id 3); Dylan starts it himself. The last-call campaign still auto-starts when the $900 is spent.
+- Reactivation runs automatically (Dylan, 2026-11-30): check-in campaign id 3 started at the first ad dollar (173 people, 30/day, from +12202262781); last call auto-starts when the $900 is spent.
 - Check-in texts sign off as Brian (confirmed by Dylan).
