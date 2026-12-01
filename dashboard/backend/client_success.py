@@ -347,6 +347,18 @@ async def gather(client_id: int, kind: str) -> dict:
     except Exception as e:
         print(f"[client_success] lead quality summary failed for {client_id}: {e}")
     launched = win["launched_at"] or (datetime.now(timezone.utc) - timedelta(days=90))
+    # Google review campaign (review_campaign.py): review texts + rating growth,
+    # compared with the previous weekly (weekly) or the first one (final).
+    try:
+        import review_campaign
+        earlier = [(json.loads(r["data"]) if isinstance(r["data"], str) else r["data"]) for r in prev]
+        earlier = [d.get("google_reviews") for d in earlier if (d or {}).get("google_reviews")]
+        base = (earlier[0] if kind == "final" else earlier[-1]) if earlier else None
+        data["google_reviews"] = await review_campaign.report_summary(
+            client_id, launched if kind == "final" else datetime.now(timezone.utc) - timedelta(days=7),
+            (base or {}).get("google_review_count"))
+    except Exception as e:
+        print(f"[client_success] google review summary failed for {client_id}: {e}")
     data["comms_to_date"] = await _comms_stats(client_id, launched)
     if kind == "weekly":
         data["week"] = _slim_funnel(await build_funnel(client_id, "week"))
@@ -410,6 +422,11 @@ def _system_prompt(brief: str, kind: str) -> str:
         "Treat it as the most important signal about targeting: thank them for rating, and turn 'not a fit' notes into "
         "a concrete next step. If 'unrated' > 0, one client_asks bullet should ask them to answer 'good fit?' for those "
         "patients when marking appointments in their portal.\n"
+        "- 'google_reviews' (if present) is the Google review campaign: review-ask texts sent to patients whose plan "
+        "of care ended, what's scheduled, and the clinic's Google rating/count ('new_google_reviews' = gained since the "
+        "earlier report, null if unknown). Give it one quick-read line when texts went out or reviews grew. If "
+        "'patients_missing_plan' > 0, one client_asks bullet should ask them to add the plan of care for those patients "
+        "(visits + length) so their review text gets scheduled.\n"
         "- The quick read (on_target, off_target, next_steps, client_asks) is scanned in seconds by a busy owner: "
         "at most 3 bullets per list (client_asks at most 2), each one plain sentence under 15 words, one idea each, "
         "no jargon (say 'people who clicked', not 'CTR'). Don't repeat the same point across lists; leave a list "

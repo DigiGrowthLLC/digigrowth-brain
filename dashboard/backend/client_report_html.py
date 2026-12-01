@@ -246,6 +246,11 @@ section.alt{background:linear-gradient(180deg,rgba(11,18,48,.85),rgba(7,12,31,.6
 .opt.on.neg{background:rgba(255,123,123,.12);border-color:var(--red);color:var(--red)}
 .opt:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .ap textarea{min-height:56px}
+.care{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.care .q{font-size:12.5px;color:var(--dim);width:150px}
+.care input[type=number],.care select{width:86px;padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--ink);font:500 14px Inter,sans-serif}
+.care .rv{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-basis:100%;padding-left:156px}
+@media(max-width:640px){.care .rv{padding-left:0}}
 .ap .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ap .btn{padding:9px 18px;font-size:14px;box-shadow:none}
 .ap [hidden]{display:none!important}
@@ -402,17 +407,25 @@ el.innerHTML='<div class="who"><b>'+esc(a.name)+'</b><span>'+esc(a.when)+'</span
 '<button type="button" class="opt neg" data-f="show" data-v="no_show">No-show</button></div>'+
 '<div class="seg cl"><span class="q">Did they start care?</span><button type="button" class="opt pos" data-f="close" data-v="closed">Became a patient</button>'+
 '<button type="button" class="opt neg" data-f="close" data-v="not_closed">Not yet</button></div>'+
+'<div class="care" hidden><span class="q">Their plan of care</span>'+
+'<input type="number" min="1" class="cv" placeholder="Visits" aria-label="Number of visits">'+
+'<input type="number" min="1" class="cl2" placeholder="Length" aria-label="Plan length">'+
+'<select class="cu" aria-label="Plan length unit"><option value="weeks">weeks</option><option value="months">months</option></select>'+
+'<label class="rv"><input type="checkbox" checked> Text them for a Google review when it ends</label></div>'+
 '<textarea placeholder="Notes (optional): what happened, what they need, why they didn\'t start care..." aria-label="Notes for '+esc(a.name)+'">'+esc(a.notes)+'</textarea>'+
 '<div class="row"><button type="button" class="btn">Save</button><span class="ok" hidden>Saved</span><span class="bad" hidden></span></div></div>';
-var cl=el.querySelector('.cl');
-function paint(){el.querySelectorAll('.opt').forEach(function(b){b.classList.toggle('on',st[b.dataset.f]===b.dataset.v)});cl.hidden=st.show!=='show'}
+var cl=el.querySelector('.cl'),care=el.querySelector('.care');
+function paint(){el.querySelectorAll('.opt').forEach(function(b){b.classList.toggle('on',st[b.dataset.f]===b.dataset.v)});cl.hidden=st.show!=='show';
+if(care)care.hidden=!(st.show==='show'&&st.close==='closed')}
 el.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){st[b.dataset.f]=b.dataset.v;if(b.dataset.f==='show'&&b.dataset.v!=='show')st.close=null;paint()}});
 var save=el.querySelector('.btn'),ok=el.querySelector('.ok'),bad=el.querySelector('.bad');
 save.onclick=function(){bad.hidden=true;ok.hidden=true;
 if(!st.show){bad.textContent='Pick "Showed up" or "No-show" first.';bad.hidden=false;return}
 save.disabled=true;
 fetch(base+'/'+a.id,{method:'PATCH',headers:{'Content-Type':'application/json'},
-body:JSON.stringify({outcome_show:st.show,outcome_close:st.show==='show'?st.close:null,outcome_notes:el.querySelector('textarea').value})})
+body:JSON.stringify({outcome_show:st.show,outcome_close:st.show==='show'?st.close:null,outcome_notes:el.querySelector('textarea').value,
+care:(care&&!care.hidden)?{visits:care.querySelector('.cv').value||null,plan_length:care.querySelector('.cl2').value||null,
+plan_unit:care.querySelector('.cu').value,schedule:care.querySelector('.rv input').checked&&!!care.querySelector('.cl2').value}:null})})
 .then(function(r){if(!r.ok)throw 0;live();var done=st.show==='no_show'||(st.show==='show'&&st.close);
 if(done){ok.textContent='Saved';ok.hidden=false;setTimeout(function(){el.remove();left()},900)}
 else{save.disabled=false;ok.textContent='Saved. Come back and mark whether they became a patient.';ok.hidden=false}})
@@ -649,6 +662,32 @@ def render_html(report: dict) -> str:
         + '<div class="card appts reveal" id="appts"><div class="ap-empty" id="apMsg">Loading your appointments...</div>'
           '<div id="apList"></div></div>', "outcomes"))
 
+    # ---- Google reviews (review_campaign.py, 2026-12-01): review-ask texts
+    # sent when a patient's plan of care ends, and the clinic's Google rating.
+    gr = data.get("google_reviews")
+    if gr:
+        new = gr.get("new_google_reviews")
+        rating = f'{gr["google_rating"]:.1f}' if gr.get("google_rating") is not None else "–"
+        nxt = _date(gr["next_send_on"] + "T12:00:00") if gr.get("next_send_on") else None
+        cells = [
+            ("Review requests sent", _num(gr.get("texts_sent")),
+             f'{_num(gr.get("reminders_sent"))} reminders' + ("" if final else f', {_num(gr.get("texts_sent_total"))} all time')),
+            ("Scheduled", _num(gr.get("scheduled")), f"next one {nxt}" if nxt else "sends the day each plan of care ends"),
+            ("Google rating", rating, f'{_num(gr.get("google_review_count"))} reviews' if gr.get("google_review_count") is not None else None),
+            ("New Google reviews", f"+{new}" if new else ("0" if new == 0 else "–"),
+             ("since the start of the campaign" if final else "since last week's report") if new is not None else "tracked from this report on"),
+        ]
+        miss = gr.get("patients_missing_plan") or 0
+        who = f"{miss} patients marked as \"Became a patient\" don't" if miss != 1 else \
+            "1 patient marked as \"Became a patient\" doesn't"
+        extra = (f'<p class="muted" style="margin:12px 0 0">{who} have a plan of care yet. Add their visits and plan '
+                 'length (under "Needs your update" above, or in your portal under Appointments) and their review text gets scheduled for the day '
+                 'their plan ends.</p>' if miss else "")
+        add((head("Google reviews", "star", "More 5-star reviews on Google",
+                  "Each patient gets a text asking for a Google review the day their plan of care ends, "
+                  "plus one friendly reminder.")
+             + mini("Your Google review campaign", cells, extra), "reviews"))
+
     # ---- Final: week by week
     if final and data.get("weeks"):
         add((head("Week by week", "chart", "Visits booked, week by week")
@@ -749,7 +788,7 @@ def render_html(report: dict) -> str:
 
     # Order (Dylan, 2026-11-17): results, then what the clinic needs to do, then the read and the detail;
     # the forms near the end and the next-campaign pitch last.
-    order = ["results", "outcomes", "read", "journey", "comms", "weeks", "quality", "answers", "share", "questions", "next"]
+    order = ["results", "outcomes", "read", "journey", "comms", "reviews", "weeks", "quality", "answers", "share", "questions", "next"]
     parts = []
     for i, sid in enumerate([o for o in order if o in blocks]):
         inner = blocks[sid].replace("{NUM}", "%02d" % (i + 1))

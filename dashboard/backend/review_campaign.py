@@ -315,3 +315,50 @@ async def _todo_missing_link(conn, client_id: int) -> None:
         "A Google review text is due but there's no review link. Find the clinic on Google "
         "(Booking setup -> reviews -> fetch) or paste their review link on their portal's Your Messaging tab "
         "(Google Review Request). The text goes out on the next run once it's there.")
+
+
+# ---------------------------------------------------------------- reports
+
+async def report_summary(client_id: int, since: datetime, before_count: int | None = None) -> dict | None:
+    """For the weekly / final campaign report (client_success.gather): review
+    texts sent in the period, what's lined up, closed patients still missing a
+    plan of care, and the clinic's Google rating now vs. the earlier report
+    (before_count). None when the campaign has nothing to show yet."""
+    try:
+        import booking_conversion
+        await booking_conversion.fetch_google_reviews(client_id)  # refresh rating + count
+    except Exception as e:
+        print(f"[review_campaign] review refresh failed for client={client_id}: {e}")
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        r = await conn.fetchrow(
+            """SELECT count(*) FILTER (WHERE sent_at >= $2) AS sent,
+                      count(*) FILTER (WHERE reminder_sent_at >= $2) AS reminders,
+                      count(*) FILTER (WHERE status = 'sent') AS sent_total,
+                      count(*) FILTER (WHERE status IN ('scheduled', 'waiting_link')) AS scheduled,
+                      min(send_on) FILTER (WHERE status IN ('scheduled', 'waiting_link')) AS next_on
+               FROM client_review_requests WHERE client_id = $1""", client_id, since)
+        missing = await conn.fetchval(
+            """SELECT count(*) FROM appointment_reminders a JOIN contacts c ON c.id = a.contact_id
+               LEFT JOIN client_review_requests rr ON rr.appointment_id = a.id
+               WHERE c.client_id = $1 AND NOT c.is_client_anchor AND a.outcome_show = 'show'
+                 AND a.outcome_close = 'closed' AND a.appointment_at > now() - interval '120 days'
+                 AND (rr.id IS NULL OR (rr.plan_length IS NULL AND rr.send_on IS NULL))""", client_id)
+        g = await conn.fetchrow("SELECT review_rating, review_count FROM booking_settings WHERE client_id = $1", client_id)
+        on = await conn.fetchval("SELECT review_campaign_enabled FROM client_marketing_config WHERE client_id = $1",
+                                 client_id)
+    if on is False:
+        return None
+    count = g["review_count"] if g else None
+    out = {
+        "texts_sent": r["sent"], "reminders_sent": r["reminders"], "texts_sent_total": r["sent_total"],
+        "scheduled": r["scheduled"], "next_send_on": r["next_on"].isoformat() if r["next_on"] else None,
+        "patients_missing_plan": missing,
+        "google_rating": float(g["review_rating"]) if g and g["review_rating"] is not None else None,
+        "google_review_count": count,
+        "new_google_reviews": (count - before_count) if count is not None and before_count is not None
+        and count >= before_count else None,
+    }
+    if not (out["texts_sent"] or out["scheduled"] or out["texts_sent_total"] or missing):
+        return None
+    return out

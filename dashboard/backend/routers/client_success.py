@@ -79,7 +79,13 @@ async def report_open_appointments(slug: str):
                   AND ar.status != 'canceled' AND ar.appointment_at <= now()
                   AND ar.appointment_at >= coalesce($2, now() - interval '90 days')
                   AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.appointment_id = ar.id AND b.excluded)
-                  AND (ar.outcome_show IS NULL OR (ar.outcome_show = 'show' AND ar.outcome_close IS NULL))
+                  AND (ar.outcome_show IS NULL OR (ar.outcome_show = 'show' AND ar.outcome_close IS NULL)
+                       -- signed up but no plan of care yet: the Google review text can't be scheduled
+                       OR (ar.outcome_show = 'show' AND ar.outcome_close = 'closed'
+                           AND COALESCE((SELECT review_campaign_enabled FROM client_marketing_config
+                                         WHERE client_id = c.client_id), true)
+                           AND NOT EXISTS (SELECT 1 FROM client_review_requests rr WHERE rr.appointment_id = ar.id
+                                           AND (rr.plan_length IS NOT NULL OR rr.send_on IS NOT NULL))))
                 ORDER BY ar.appointment_at DESC LIMIT 60""",
             rc["client_id"], since)
     out = []
@@ -126,6 +132,14 @@ async def report_set_outcome(slug: str, appointment_id: int, body: dict):
         rc = await _report_client(conn, slug)
     allowed = {k: v for k, v in (body or {}).items() if k in ("outcome_show", "outcome_close", "outcome_notes")}
     row = await portal_update_appointment_outcome(rc["portal_token"], appointment_id, allowed)
+    care = (body or {}).get("care")
+    if isinstance(care, dict) and row.get("outcome_show") == "show" and row.get("outcome_close") == "closed" \
+            and (care.get("visits") or care.get("plan_length")):
+        import review_campaign
+        try:
+            await review_campaign.save_request(rc["client_id"], appointment_id, care)
+        except ValueError as e:
+            print(f"[report] plan of care not saved for appointment {appointment_id}: {e}")
     return {"ok": True, "outcome_show": row.get("outcome_show"), "outcome_close": row.get("outcome_close")}
 
 
