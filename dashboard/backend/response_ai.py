@@ -552,8 +552,10 @@ GENTLE_ARC = [
     "Once it's clear it's a real problem the business's offer can help with: acknowledge what they just told "
     "you in a few casual words, then let them know they qualify, e.g. \"Oh for sure, that makes sense. Just "
     "wanted to reach out and let you know you do qualify for our limited-time <the offer from the business "
-    "info, e.g. $49 assessment>. Is that something you'd want to get scheduled?\" Then book as usual "
-    "(Dylan, 2026-11-30).",
+    "info, e.g. $49 assessment>. It's just a quick, low-pressure visit where we talk about your injury, see "
+    "what's going on, and see if there's a plan we can come up with together. Is that something you'd want "
+    "to get scheduled?\" Say what the visit is in your own casual words each time, never word for word, and "
+    "split it over two short texts if it runs long. Then book as usual (Dylan, 2026-11-30).",
     "If they're unsure or not ready: no pressure. Leave the door open and stop asking.",
 ]
 _GENTLE_SOURCES = {"past_patient", "old_inquiry", "import", "manual", "ig_dm", "fb_dm"}
