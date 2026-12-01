@@ -15,10 +15,60 @@
       "has": [
         {
           "type": "host",
+          "value": "go.boulderbodysolutions.com"
+        }
+      ],
+      "destination": "https://pages.digigrowthllc.com/lp/boulder-body-solutions-6"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
           "value": "go.pinnacledpt.com"
         }
       ],
       "destination": "https://pages.digigrowthllc.com/lp/pinnacle-physical-therapy-5"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "book.boulderbodysolutions.com"
+        }
+      ],
+      "destination": "https://pages.digigrowthllc.com/book/boulder-body-solutions"
+    },
+    {
+      "source": "/api/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "book.boulderbodysolutions.com"
+        }
+      ],
+      "destination": "https://pages.digigrowthllc.com/book/boulder-body-solutions/api/:path*"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "book.pinnacledpt.com"
+        }
+      ],
+      "destination": "https://pages.digigrowthllc.com/book/pinnacle-physical-therapy"
+    },
+    {
+      "source": "/api/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "book.pinnacledpt.com"
+        }
+      ],
+      "destination": "https://pages.digigrowthllc.com/book/pinnacle-physical-therapy/api/:path*"
     },
     {
       "source": "/lp/:path*",
