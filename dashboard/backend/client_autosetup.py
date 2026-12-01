@@ -366,10 +366,17 @@ _DEFAULT_SEQUENCE = [
     "Open by introducing yourself by first name, mention that you saw they filled out {business}'s form "
     "on Facebook, thank them for reaching out, and ask ONE question about what pain or issue got them "
     "looking into PT. Save follow-up details (how long, what they've tried) for a later message.",
-    "Briefly validate what they shared and connect it to what {business} actually does for that exact "
-    "situation, in plain language, without over-explaining or sounding like a sales pitch.",
-    "Introduce the free consultation as the natural next step: a quick Google Meet video call to see if "
-    "{business} is a good fit, framed as low-pressure, not a commitment.",
+    # Acknowledge + offer in ONE turn (Dylan, 2026-12-01): an acknowledgment
+    # sent on its own ("Got it, back pain is tough...") leaves the lead
+    # nothing to answer and the thread dies there.
+    "Once they share what's going on, in that same reply acknowledge it in a few casual words, then let "
+    "them know they qualify for a free consultation: a quick, low-pressure Google Meet video call to talk "
+    "about what's going on and see if {business} is a good fit. Say it in your own casual words (two short "
+    "texts if it runs long) and end with ONE question asking if they'd like to get it scheduled. Never send "
+    "the acknowledgment on its own.",
+    "If they want to know more first, explain in plain language what {business} actually does for their "
+    "exact situation (no unexplained jargon or acronyms), without over-explaining or sounding like a sales "
+    "pitch, then ask again if they'd like to get scheduled.",
     "If they hesitate or raise a concern (cost, insurance, time, does this actually work), address it "
     "briefly and point back to the free consultation as the easiest way to get a real answer.",
     "Once they're ready, send the booking link so they can pick a time. When they confirm they booked, "
@@ -381,7 +388,8 @@ _BASE_RULES = (
     "to be said, send it as a natural follow-up text rather than one long message.\n"
     "2. Never use em dashes, curly quotes, or emoji.\n"
     "3. Never sound scripted or repeat the same phrasing twice in one conversation.\n"
-    "4. Never ask two questions in one text.\n"
+    "4. Never ask two questions in one text. Every reply ends with one question or a clear next step "
+    "(unless you're confirming a booking or closing out): never leave them a statement with nothing to answer.\n"
 )
 _DEFAULT_PRICE_RULE = (
     "5. Never quote prices or mention any discount or special. Steer pricing questions to the free "
