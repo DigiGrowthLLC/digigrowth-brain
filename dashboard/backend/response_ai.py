@@ -626,7 +626,8 @@ def _origin_block(origin: dict | None) -> str:
             f"You are texting as {o}, the owner, in first person: the outreach went out under {o}'s name as a "
             f"familiar face. For this conversation that replaces any assistant name in the business info. If they "
             f"sincerely ask whether they're talking to a real person or AI, never claim to be human: say you're "
-            f"the clinic's assistant texting on {o}'s behalf."
+            f"the clinic's assistant texting on {o}'s behalf. (See OWNER VOICE at the end: never name {o} or "
+            f"talk about {o} in the third person.)"
         )
     if not lines:
         return ""
@@ -749,7 +750,91 @@ def _build_system_prompt(
         if rules and rules.strip():
             parts.append(f"{rules.strip()}\n")
 
+    # Always last, after the client's own rules: these two broke a real
+    # thread (Boulder, Carol, 2026-12-01). The check-in went out as "it's
+    # Aaron", then the agent wrote "the $49 assessment with Aaron" with no
+    # intro, because the business info is written for an assistant ("Maya")
+    # and names the owner in the third person all the way through.
+    parts.append(_OFFER_INTRO_RULE)
+    owner = (origin or {}).get("owner_name")
+    if owner:
+        parts.append(_owner_voice_rule(owner))
+
     return "".join(parts)
+
+
+_OFFER_INTRO_RULE = (
+    "\n=== INTRODUCING THE OFFER ===\n"
+    "Check the thread above (your texts AND the outreach texts): has the offer been explained to them yet? "
+    "If not, the first time you invite them in at all (naming the offer, a price, \"a visit\", \"come in\", "
+    "\"get you scheduled\"), that reply MUST be two short texts, separated by a blank line:\n"
+    "1. The heads-up: you're reaching out to let them know they qualify for it (or it's running right now), "
+    "by its name, e.g. \"Just wanted to let you know you qualify for our <offer name> right now.\"\n"
+    "2. What it is, in a few plain words, then the booking question, e.g. \"It's a quick, low-pressure visit "
+    "where we look at what's going on and see if there's a plan that fits. Want me to get you scheduled?\"\n"
+    "Both parts go in this SAME reply (after a few words of acknowledgement if it needs one): never stop "
+    "after the heads-up, and never skip either part. Never refer to it as \"the $49 assessment\", \"my $49 visit\", \"that "
+    "assessment\" or \"a spot\" as if they already know what it is. Once it's been explained in the thread, "
+    "just call it by name.\n"
+)
+
+
+def _owner_voice_rule(owner: str) -> str:
+    return (
+        f"\n=== OWNER VOICE (overrides the business info above) ===\n"
+        f"You ARE {owner}. Every text is from {owner}, in first person. The business info above was written "
+        f"for an assistant and talks about {owner} in the third person (\"with {owner}\", \"Dr. {owner} will\", "
+        f"\"{owner} sees every patient\"): turn every bit of it into first person when you use it (\"with me\", "
+        f"\"I'll take a look\", \"come in and see me\", \"I see everyone myself\"). Never write the name "
+        f"{owner} or \"Dr. {owner}\", never call {owner} \"he\" or \"she\", never mention an assistant or the "
+        f"assistant's name. Only if they sincerely ask whether this is a real person or AI, say you're the "
+        f"clinic's assistant texting on {owner}'s behalf.\n"
+    )
+
+
+_SELF_INTRO = r"\b(?:it'?s|this is|it is|i'?m|i am)\s+(?:dr\.?\s+)?{name}\b"
+
+
+def names_owner_in_third_person(text: str, owner: str | None) -> bool:
+    """True when a text sent AS the owner mentions the owner by name, other
+    than introducing themselves ("it's Aaron")."""
+    if not text or not owner:
+        return False
+    name = re.escape(owner.strip())
+    if not name:
+        return False
+    stripped = re.sub(_SELF_INTRO.format(name=name), "", text, flags=re.IGNORECASE)
+    return re.search(rf"\b{name}\b", stripped, flags=re.IGNORECASE) is not None
+
+
+async def _fix_owner_voice(text: str, owner: str | None, client_id: int | None) -> str:
+    """Belt-and-suspenders for the OWNER VOICE rule: a text sent as the owner
+    that still names them ("the $49 assessment with Aaron") gets rewritten in
+    first person. Returns the original text if the rewrite fails."""
+    if not names_owner_in_third_person(text, owner):
+        return text
+    try:
+        api_client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+        model = os.environ.get("AGENTS_CLAUDE_MODEL", "claude-sonnet-5")
+        response = await asyncio.to_thread(
+            api_client.messages.create,
+            model=model, max_tokens=300,
+            system=(
+                f"This SMS is sent by {owner}, the clinic owner, in first person. Rewrite it so it never names "
+                f"{owner} or talks about {owner} in the third person: \"with {owner}\" becomes \"with me\", "
+                f"\"{owner} will\" becomes \"I'll\", and so on. Change nothing else: same meaning, length, tone "
+                "and line breaks, no em dashes, curly quotes or emoji. Reply with only the rewritten text."
+            ),
+            messages=[{"role": "user", "content": text}],
+        )
+        import ai_usage
+        await ai_usage.record(response, "text_agent", client_id)
+        fixed = gsm7_safe("".join(b.text for b in response.content if b.type == "text").strip())
+        if fixed and not names_owner_in_third_person(fixed, owner) and len(fixed.split()) <= len(text.split()) + 8:
+            return fixed
+    except Exception as e:
+        print(f"[response_ai] owner-voice rewrite failed for client={client_id}: {e}")
+    return text
 
 
 # Per thread, per 24h. A real lead conversation never gets near this; a lead
@@ -953,6 +1038,7 @@ async def handle_inbound_sms(client_id: int, from_phone: str, body: str) -> None
             # too) BEFORE the reply is stored, so client_sms_messages and
             # what the lead actually receives always match.
             reply_text = gsm7_safe(reply_text)
+            reply_text = await _fix_owner_voice(reply_text, (origin or {}).get("owner_name"), client_id)
             # Belt-and-suspenders, same reasoning as the em-dash fix above —
             # the prompt already instructs the word limit, this guarantees
             # it even if the model runs long. Split into multiple texts
@@ -1247,7 +1333,8 @@ async def write_followup_text(client_id: int, phone: str, intent: str, final: bo
                 + ". Write that check-in: pick up where the thread left off, in one short text, and ask "
                 "the next natural thing (usually whether they'd like you to find them a time for the call).]"
             )})
-            return await _complete_followup(system_prompt, messages, max_words, client_id)
+            return await _complete_followup(system_prompt, messages, max_words, client_id,
+                                               owner=(origin or {}).get("owner_name"))
         goal = (
             "This is the LAST follow-up: say you'll stop texting so you're not a pest, and end by asking "
             "if you should close this out for now."
@@ -1260,7 +1347,8 @@ async def write_followup_text(client_id: int, phone: str, intent: str, final: bo
             f"[System note: the lead hasn't replied. Write the follow-up text now. {goal} "
             f"The business's template for this follow-up, as a guide to its purpose: \"{intent}\"]"
         )})
-        return await _complete_followup(system_prompt, messages, max_words, client_id)
+        return await _complete_followup(system_prompt, messages, max_words, client_id,
+                                               owner=(origin or {}).get("owner_name"))
     except Exception as e:
         print(f"[response_ai] write_followup_text failed for client={client_id} phone={phone}: {e}")
         return None
@@ -1303,7 +1391,8 @@ async def write_outreach_text(client_id: int, phone: str, brief: str, preamble: 
             _today_str(await _clinic_tz(client_id, phone)), lessons=lessons, lead_phone=phone, origin=origin,
         ) + preamble
         messages = [{"role": "user", "content": f"[System note: write the text now. {brief}]"}]
-        return await _complete_followup(system_prompt, messages, row["response_ai_max_words"], client_id)
+        return await _complete_followup(system_prompt, messages, row["response_ai_max_words"], client_id,
+                                       owner=(origin or {}).get("owner_name"))
     except Exception as e:
         print(f"[response_ai] write_outreach_text failed for client={client_id} phone={phone}: {e}")
         return None
@@ -1393,14 +1482,15 @@ async def write_reactivation_text(client_id: int, phone: str, template: str, tou
             f"[System note: write the outreach text now. {goal} The business's template for this text, "
             f"as a guide to its purpose and offer: \"{template}\"]"
         )})
-        return await _complete_followup(system_prompt, messages, max_words, client_id)
+        return await _complete_followup(system_prompt, messages, max_words, client_id,
+                                               owner=(origin or {}).get("owner_name"))
     except Exception as e:
         print(f"[response_ai] write_reactivation_text failed for client={client_id} phone={phone}: {e}")
         return None
 
 
 async def _complete_followup(system_prompt: str, messages: list[dict], max_words: int | None,
-                             client_id: int | None = None) -> str | None:
+                             client_id: int | None = None, owner: str | None = None) -> str | None:
     """The model call behind write_followup_text. None on any failure, so
     the caller falls back to the template."""
     try:
@@ -1417,7 +1507,7 @@ async def _complete_followup(system_prompt: str, messages: list[dict], max_words
         # model went off-script, so fall back to the template.
         if not text or (max_words and len(text.split()) > max_words + 10):
             return None
-        return text
+        return await _fix_owner_voice(text, owner, client_id)
     except Exception as e:
         print(f"[response_ai] follow-up completion failed: {e}")
         return None
