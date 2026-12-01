@@ -549,9 +549,11 @@ GENTLE_ARC = [
     "If it's bothering them (still, or again): show you care briefly, then ask ONE relaxed question per text "
     "to understand it, e.g. \"Oh no, when did it start acting up again?\" then \"Have you tried anything to "
     "get it fixed?\" Two or three questions at most; skip any they've already answered.",
-    "Once it's clear it's a real problem the business's offer can help with: \"Okay, I just wanted to let you "
-    "know you'd qualify for our <the offer from the business info>. Is that something you'd want to get "
-    "scheduled?\" Then book as usual.",
+    "Once it's clear it's a real problem the business's offer can help with: acknowledge what they just told "
+    "you in a few casual words, then let them know they qualify, e.g. \"Oh for sure, that makes sense. Just "
+    "wanted to reach out and let you know you do qualify for our limited-time <the offer from the business "
+    "info, e.g. $49 assessment>. Is that something you'd want to get scheduled?\" Then book as usual "
+    "(Dylan, 2026-11-30).",
     "If they're unsure or not ready: no pressure. Leave the door open and stop asking.",
 ]
 _GENTLE_SOURCES = {"past_patient", "old_inquiry", "import", "manual", "ig_dm", "fb_dm"}
@@ -1443,6 +1445,12 @@ async def _run_agent_turn(client_id: int, from_phone: str, system_prompt: str, m
     # calls read them at ~10% of the input price. Same input to the model,
     # same replies; only the billing changes.
     cached_system = [{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}]
+    # The model often writes its text in the same step as a tool call (e.g.
+    # "Awesome, glad to hear it..." + close_conversation) and then has nothing
+    # to add after the tool result. Only the last step's text was sent, so
+    # those closing texts were silently dropped (Pinnacle doing_fine threads,
+    # Dylan 2026-11-30). Fall back to the latest step that had text.
+    last_text: str | None = None
     for _ in range(_MAX_TOOL_ITERATIONS):
         response = await asyncio.to_thread(
             api_client.messages.create,
@@ -1454,9 +1462,12 @@ async def _run_agent_turn(client_id: int, from_phone: str, system_prompt: str, m
         messages.append({"role": "assistant", "content": response.content})
         text_parts = [b.text for b in response.content if b.type == "text"]
         tool_uses = [b for b in response.content if b.type == "tool_use"]
+        step_text = "\n".join(text_parts).strip() or None
+        if step_text:
+            last_text = step_text
 
         if not tool_uses:
-            return "\n".join(text_parts).strip() or None
+            return step_text or last_text
 
         tool_results = []
         for tool_use in tool_uses:
@@ -1464,7 +1475,7 @@ async def _run_agent_turn(client_id: int, from_phone: str, system_prompt: str, m
             tool_results.append({"type": "tool_result", "tool_use_id": tool_use.id, "content": result})
         messages.append({"role": "user", "content": tool_results})
 
-    return "\n".join(text_parts).strip() or None
+    return last_text
 
 
 async def _calendar_config(conn, client_id: int):
