@@ -31,6 +31,7 @@ from PIL import Image, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).parent))
 import ad_overlays as ov  # noqa: E402
+import visit_length_guard  # noqa: E402
 
 W, H = 1080, 1920
 PROOF_S, END_S = 4.0, 3.5
@@ -40,6 +41,7 @@ def main():
     spec_path = Path(sys.argv[1]).resolve()
     base = spec_path.parent
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    visit_length_guard.check(visit_length_guard.spec_strings(spec), spec.get("allow_length_phrases", []), "spec text")
     if spec.get("palette"):
         pal = spec["palette"]
         ov.set_palette(*(tuple(pal[k]) if pal.get(k) else None for k in ("card", "accent", "panel")))

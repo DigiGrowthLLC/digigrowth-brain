@@ -436,6 +436,16 @@ new concepts that beat the winner, not micro variations that burn its profit unt
 
 ---
 
+## Visit length: never in an ad
+
+Before any ad goes to Dylan, scan its primary text, headlines, on-image text, end card, practitioner
+card, spoken script and quoted reviews for a visit length ("a full hour", "60-minute", "30 min",
+"an hour-long session") and reword it ("one on one with Dr. X"); pick a review without one. A free
+"15-minute call" offer is fine, its length is the pitch. `assemble_ugc_ad.py` and `assemble_pov_ad.py`
+refuse to render one (spec text and transcribed speech, `tools/visit_length_guard.py`); for statics and
+copy, run `python -c "import sys; sys.path.insert(0,'media-buying-agent/tools'); import visit_length_guard as g; g.check([open('<copy.md>',encoding='utf-8').read()])"`
+and read the image text yourself.
+
 ## After Generating
 
 Per the ratio-flip principle: don't default to offering another iteration on the same concept. Instead

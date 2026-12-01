@@ -1361,6 +1361,10 @@ mentorship pitch.
 
 ## Working Checklist (apply to every generated ad)
 
+- [ ] No visit length anywhere: copy, headlines, on-image text, end cards, practitioner cards, spoken
+      lines, review quotes ("a full hour", "60-minute", "30 min", "an hour-long session"). Say "one on one
+      with Dr. X" instead. A free "15-minute call" offer is fine (the length is the pitch) (Dylan, 2026-11-16; Boulder C2 slipped through 2026-12-01). The video builders
+      enforce it via `tools/visit_length_guard.py`; statics and copy are checked by hand here.
 - [ ] Is there ONE clear avatar this specific ad is for — visually and verbally unmistakable?
 - [ ] Does the creative state or embody the avatar's problem in the first beat (headline/hook or
       opening visual)?

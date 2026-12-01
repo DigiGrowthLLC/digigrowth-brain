@@ -40,6 +40,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).parent))
 import ad_overlays as ov  # noqa: E402
+import visit_length_guard  # noqa: E402
 
 W, H, FPS = 1080, 1920, 30
 PROOF_D, END_D_DEFAULT = 3.8, 3.0
@@ -73,6 +74,8 @@ def main():
     spec_path = Path(sys.argv[1]).resolve()
     base = spec_path.parent
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    allow = spec.get("allow_length_phrases", [])
+    visit_length_guard.check(visit_length_guard.spec_strings(spec), allow, "spec text")
     if spec.get("palette"):  # another client's colors instead of the CrosaCore default
         pal = spec["palette"]
         ov.set_palette(*(tuple(pal[k]) if pal.get(k) else None for k in ("card", "accent", "panel")))
@@ -89,6 +92,8 @@ def main():
             if a <= s < b and text.strip():  # a fix of "" drops a token (e.g. a split "p" ".m.")
                 tl.append((t0 + s - a, t0 + min(e, b) - a, text))
         t0 += b - a
+    # The actors' spoken lines too: a take that says "a full hour" gets re-cut or regenerated.
+    visit_length_guard.check([" ".join(t.strip() for _, _, t in tl)], allow, "spoken captions")
     speech = t0
     END_D = float(spec.get("end_seconds", END_D_DEFAULT))
     total = speech + PROOF_D + END_D - 2 * XF

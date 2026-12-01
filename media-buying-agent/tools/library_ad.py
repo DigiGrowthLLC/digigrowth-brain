@@ -21,7 +21,7 @@ practice.json:
     "ugc-tried-everything": {"quote": "...", "attribution": "ANGIE · REAL GOOGLE REVIEW"},
     "pov-rushed-pt": {"quote": "...", "attribution": "JESSICA · REAL GOOGLE REVIEW"}
   },
-  "pov_closer": "At Advantage Therapy, every visit is a full hour. One-on-one. Hands-on.",
+  "pov_closer": "At Advantage Therapy, it's one-on-one with the doctor. Hands-on, every visit."  # never a visit length,
   "hooks": {"ugc-tried-everything": "..."},   # optional override of the library hook
   "music": "path/to/bed.wav"                  # optional, relative to practice.json
 }
