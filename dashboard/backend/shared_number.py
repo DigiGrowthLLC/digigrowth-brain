@@ -87,10 +87,17 @@ async def resolve_client(conn, to_number: str, from_number: str, url_client_id: 
             candidates, lead)
         if hit:
             return hit
-    if url_client_id in candidates:
-        return url_client_id
-    print(f"[shared_number] {from_number} -> {to_number}: no client owns this lead, using client {candidates[0]}")
-    return candidates[0]
+    # Nobody's lead yet: the client most actively texting from this number
+    # (the one running ads now), not whoever provisioned the webhooks last.
+    busiest = await conn.fetchval(
+        r"""SELECT client_id FROM client_sms_messages
+            WHERE client_id = ANY($1::int[]) AND direction = 'outbound'
+              AND right(regexp_replace(from_number, '\D', '', 'g'), 10) = $2
+            ORDER BY created_at DESC LIMIT 1""",
+        candidates, ten(to_number))
+    pick = busiest or (url_client_id if url_client_id in candidates else candidates[0])
+    print(f"[shared_number] {from_number} -> {to_number}: no client owns this lead, using client {pick}")
+    return pick
 
 
 async def join(client_id: int, number: str | None = None) -> dict:
