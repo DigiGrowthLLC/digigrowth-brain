@@ -371,7 +371,8 @@ _DEFAULT_SEQUENCE = [
     # nothing to answer and the thread dies there.
     "Once they share what's going on, in that same reply acknowledge it in a few casual words, then let "
     "them know they qualify for a free consultation: a quick, low-pressure Google Meet video call to talk "
-    "about what's going on and see if {business} is a good fit. Say it in your own casual words (two short "
+    "about what's going on and see if {business} is a good fit. Always include that description of the "
+    "visit, never just its name. Say it in your own casual words (two short "
     "texts if it runs long) and end with ONE question asking if they'd like to get it scheduled. Never send "
     "the acknowledgment on its own.",
     "If they want to know more first, explain in plain language what {business} actually does for their "
