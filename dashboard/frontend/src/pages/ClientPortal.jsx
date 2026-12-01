@@ -1252,6 +1252,130 @@ function ReactivationMessagesSection({ token }) {
   ));
 }
 
+// Google review campaign (backend review_campaign.py): when a patient's plan
+// of care ends (set on the appointment outcome card), they're texted a link to
+// leave a Google review, plus one reminder. On/off, reminder on/off, the
+// review link, and who's lined up.
+function ReviewCampaignSection({ token }) {
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState("");
+  const [showList, setShowList] = useState(false);
+  const [err, setErr] = useState("");
+
+  const load = () =>
+    fetch(`/portal-api/${token}/review-campaign`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) { setData(d); setLink(d.custom_link || ""); } })
+      .catch(() => {});
+  useEffect(() => { load(); }, [token]);
+
+  const update = async (patch) => {
+    setBusy(true); setErr("");
+    const r = await fetch(`/portal-api/${token}/review-campaign`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) { setData(d); setLink(d.custom_link || ""); } else setErr(d.detail || "Couldn't save.");
+    setBusy(false);
+  };
+
+  const cancelOne = async (id) => {
+    setBusy(true);
+    await fetch(`/portal-api/${token}/review-requests/${id}/cancel`, { method: "POST" }).catch(() => {});
+    await load();
+    setBusy(false);
+  };
+
+  if (!data) return null;
+  const upcoming = data.patients.filter((p) => p.status !== "sent");
+  const sent = data.patients.filter((p) => p.status === "sent");
+  const fmtDay = (iso) => iso ? new Date(`${String(iso).slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "";
+  const plan = (p) => [p.visits ? `${p.visits} visits` : null, p.plan_length ? `${p.plan_length} ${p.plan_unit}` : null].filter(Boolean).join(", ") || "—";
+
+  return (
+    <MessagingSection
+      title="Google Review Request"
+      summary={`Texted to each patient the day their plan of care ends, asking for a Google review. ${upcoming.length} scheduled, ${sent.length} sent.`}
+      controls={
+        <>
+          <OnOffSwitch on={data.enabled} onChange={(enabled) => update({ enabled })} busy={busy} />
+          <button onClick={() => setShowList(true)} className="btn btn-secondary" style={{ fontSize: 10.5, padding: "6px 12px", whiteSpace: "nowrap" }}>
+            View Scheduled Patients
+          </button>
+        </>
+      }
+    >
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 14, opacity: data.enabled ? 1 : 0.55 }}>
+        {data.messages.map((m) => (
+          <SequenceStepCard key={m.key} title={m.title} timing={m.timing} step={{ body: m.body, enabled: m.enabled }}
+            onToggle={m.key === "reminder" ? (on) => update({ reminder_enabled: on }) : null} busy={busy} />
+        ))}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
+        <span style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 9.5, color: "#5a7aa0", letterSpacing: "0.08em" }}>REVIEW LINK</span>
+        <input value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") update({ custom_link: link }); }}
+          placeholder={data.link_source === "google" ? "Using your Google listing's review link" : "Paste your Google review link"}
+          className="dg-input" style={{ flex: "1 1 260px", fontSize: 12, padding: "5px 8px" }} />
+        {link.trim() !== (data.custom_link || "") && (
+          <button onClick={() => update({ custom_link: link })} disabled={busy} className="btn btn-secondary" style={{ fontSize: 10, padding: "5px 10px" }}>Save</button>
+        )}
+      </div>
+      <div style={{ fontSize: 11, color: data.link_source === "none" ? "#e0a040" : "#5a6f8f", marginTop: 6 }}>
+        {data.link_source === "none"
+          ? "No review link yet. Paste yours, or we'll look up your Google listing before the first text goes out."
+          : "Set the plan of care on each appointment's outcome card (Showed + Closed) to schedule a patient."}
+      </div>
+      {err && <div style={{ fontSize: 11, color: "#f06060", marginTop: 6 }}>{err}</div>}
+
+      {showList && (
+        <div onClick={() => setShowList(false)} style={{ position: "fixed", inset: 0, background: "rgba(4,8,22,0.75)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div onClick={(e) => e.stopPropagation()} className="glass-card" style={{ width: "100%", maxWidth: 760, maxHeight: "85vh", display: "flex", flexDirection: "column", padding: "20px 24px", background: "#0c1430" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ flex: 1, fontFamily: "'Space Grotesk', sans-serif", fontSize: 15, fontWeight: 700, color: "#f0f4ff" }}>Google Review Request: Patients</div>
+              <button onClick={() => setShowList(false)} className="btn btn-secondary" style={{ fontSize: 10.5, padding: "6px 12px" }}>Close</button>
+            </div>
+            <div style={{ fontSize: 12, color: "#6a84a8", marginTop: 4 }}>Texts go out 10am-6pm Mon-Sat, your time.</div>
+            <div className="dg-divider" style={{ margin: "14px 0" }} />
+            <div style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" }}>
+              {!data.patients.length ? (
+                <div style={{ fontSize: 12.5, color: "#6a84a8" }}>Nobody yet. Fill in the plan of care on a patient's appointment outcome to schedule one.</div>
+              ) : (
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                  <thead>
+                    <tr>
+                      {["Sends", "Name", "Plan", "Status", ""].map((h) => (
+                        <th key={h} style={{ textAlign: "left", padding: "6px 8px", fontFamily: "'Share Tech Mono', monospace", fontSize: 9.5, color: "#5a7aa0", letterSpacing: "0.06em" }}>{h.toUpperCase()}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.patients.map((p) => (
+                      <tr key={p.id} style={{ borderTop: "1px solid rgba(58,123,213,0.08)" }}>
+                        <td style={{ padding: "7px 8px", color: "#e8f0ff", whiteSpace: "nowrap" }}>{p.status === "sent" ? fmtDay(p.sent_at) : fmtDay(p.send_on)}</td>
+                        <td style={{ padding: "7px 8px", color: "#e8f0ff" }}><LeadName id={p.contact_id} phone={p.phone}>{p.patient_name || "—"}</LeadName></td>
+                        <td style={{ padding: "7px 8px", color: "#8aaad0" }}>{plan(p)}</td>
+                        <td style={{ padding: "7px 8px", color: p.status === "failed" ? "#f06060" : p.status === "sent" ? "#14c882" : "#8aaad0" }}>
+                          {{ scheduled: "Scheduled", waiting_link: "Waiting on review link", sent: p.reminder_sent_at ? "Sent + reminded" : "Sent", failed: "Didn't send" }[p.status] || p.status}
+                        </td>
+                        <td style={{ padding: "7px 8px", textAlign: "right" }}>
+                          {p.status !== "sent" && (
+                            <button onClick={() => cancelOne(p.id)} disabled={busy} className="btn btn-secondary" style={{ fontSize: 10, padding: "4px 10px" }}>Cancel</button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </MessagingSection>
+  );
+}
+
 const SEQUENCE_MODAL_KEY = { prospect_followup: "followup", appointment_reminder: "reminder", no_show: "no_show", cancellation: "cancel" };
 
 function SequencesTab({ token }) {
@@ -1305,6 +1429,8 @@ function SequencesTab({ token }) {
       <BookingAlertSection token={token} />
 
       <ReactivationMessagesSection token={token} />
+
+      <ReviewCampaignSection token={token} />
 
       {SEQUENCE_ORDER.map((key) => {
         const group = steps.filter((s) => s.sequence_key === key);
@@ -2256,6 +2382,7 @@ function AppointmentsTab({ token }) {
           appointment={outcomeTarget}
           patchUrl={`/portal-api/${token}/appointments/${outcomeTarget.id}`}
           ratingUrl={`/portal-api/${token}/lead-quality/${outcomeTarget.id}`}
+          reviewUrl={`/portal-api/${token}/review-request/${outcomeTarget.id}`}
           onClose={() => setOutcomeTarget(null)}
           onSaved={handleOutcomeSaved}
         />

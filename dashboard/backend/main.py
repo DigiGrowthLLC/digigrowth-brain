@@ -733,6 +733,16 @@ async def lifespan(app: FastAPI):
         max_instances=1,
         next_run_time=datetime.now(timezone.utc) + timedelta(minutes=2),
     )
+    # Google review campaign: review-ask texts when a patient's plan of care ends.
+    import review_campaign
+    scheduler.add_job(
+        review_campaign.send_due,
+        IntervalTrigger(minutes=30),
+        id="google-review-campaign",
+        replace_existing=True,
+        max_instances=1,
+        next_run_time=datetime.now(timezone.utc) + timedelta(minutes=4),
+    )
     scheduler.add_job(
         csm_extras.run_milestones,
         IntervalTrigger(minutes=30),

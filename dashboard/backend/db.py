@@ -2921,3 +2921,8 @@ async def _create_schema(pool: asyncpg.Pool):
         import sales_tracking
         await sales_tracking.ensure_schema(conn)
         await sales_tracking.ensure_seeded(conn)
+
+        # Google review campaign: plan-of-care end -> review-ask text
+        # (review_campaign.py, 2026-12-01).
+        import review_campaign
+        await review_campaign.ensure_schema(conn)

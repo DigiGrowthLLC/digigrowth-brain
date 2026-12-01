@@ -570,6 +570,75 @@ async def portal_rate_patient(token: str, appointment_id: int, body: dict):
     return {"ok": True}
 
 
+# ---------------- Google review campaign (review_campaign.py) ----------------
+
+@router.post("/{token}/review-request/{appointment_id}")
+async def portal_save_review_request(token: str, appointment_id: int, body: dict):
+    """Outcome card: visits + plan-of-care length, and whether to schedule
+    the Google review text for when the plan ends."""
+    import review_campaign
+    client = await get_client_from_token(token)
+    try:
+        row = await review_campaign.save_request(client["id"], appointment_id, body or {})
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if not row:
+        raise HTTPException(404, "Appointment not found")
+    return row
+
+
+@router.get("/{token}/review-campaign")
+async def portal_review_campaign(token: str):
+    """Your Messaging tab: on/off, reminder on/off, review link, the two
+    texts (filled for an example patient) and who's lined up."""
+    import review_campaign as rc
+    client = await get_client_from_token(token)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        s = await rc.settings(conn, client["id"])
+    link = s["link"] or "[your Google review link]"
+    s["messages"] = [
+        {"key": "ask", "title": "Review request", "timing": "The day their plan of care ends",
+         "body": rc.fill(rc.MESSAGES["ask"], "Sarah", client["name"], link) + " " + rc.STOP_LINE},
+        {"key": "reminder", "title": "Reminder", "timing": f"{rc.REMINDER_DAYS} days later",
+         "body": rc.fill(rc.MESSAGES["reminder"], "Sarah", client["name"], link), "enabled": s["reminder_enabled"]},
+    ]
+    s["patients"] = await rc.listing(client["id"])
+    return s
+
+
+@router.put("/{token}/review-campaign")
+async def portal_update_review_campaign(token: str, body: dict):
+    client = await get_client_from_token(token)
+    sets, params = [], [client["id"]]
+    for key, col in (("enabled", "review_campaign_enabled"), ("reminder_enabled", "review_reminder_enabled")):
+        if key in body:
+            params.append(bool(body[key])); sets.append(f"{col} = ${len(params)}")
+    if "custom_link" in body:
+        link = (body["custom_link"] or "").strip()
+        if link and not link.lower().startswith(("http://", "https://")):
+            raise HTTPException(400, "The review link should start with https://")
+        params.append(link or None); sets.append(f"review_link = ${len(params)}")
+    if sets:
+        pool = await get_pool()
+        async with pool.acquire() as conn:
+            r = await conn.execute(f"UPDATE client_marketing_config SET {', '.join(sets)} WHERE client_id = $1", *params)
+            if r == "UPDATE 0":
+                await conn.execute("INSERT INTO client_marketing_config (client_id) VALUES ($1) ON CONFLICT DO NOTHING",
+                                   client["id"])
+                await conn.execute(f"UPDATE client_marketing_config SET {', '.join(sets)} WHERE client_id = $1", *params)
+    return await portal_review_campaign(token)
+
+
+@router.post("/{token}/review-requests/{request_id}/cancel")
+async def portal_cancel_review_request(token: str, request_id: int):
+    import review_campaign
+    client = await get_client_from_token(token)
+    if not await review_campaign.cancel(client["id"], request_id):
+        raise HTTPException(404, "Nothing scheduled to cancel")
+    return {"ok": True}
+
+
 @router.get("/{token}/reports")
 async def portal_reports(token: str):
     """This client's campaign reports (weekly + final) from the AI client
@@ -1124,10 +1193,15 @@ async def portal_appointments(token: str, status: str = "scheduled"):
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             f"""
-            SELECT ar.*, c.owner, c.notes, q.rating AS fit_rating, q.note AS fit_note
+            SELECT ar.*, c.owner, c.notes, q.rating AS fit_rating, q.note AS fit_note,
+                   rr.visits AS care_visits, rr.plan_length AS care_plan_length, rr.plan_unit AS care_plan_unit,
+                   rr.status AS review_status, rr.send_on AS review_send_on, rr.sent_at AS review_sent_at,
+                   COALESCE(cmc.review_campaign_enabled, true) AS review_campaign_on
             FROM appointment_reminders ar
             JOIN contacts c ON c.id = ar.contact_id
             LEFT JOIN lead_quality_ratings q ON q.appointment_id = ar.id
+            LEFT JOIN client_review_requests rr ON rr.appointment_id = ar.id
+            LEFT JOIN client_marketing_config cmc ON cmc.client_id = c.client_id
             {where}
             ORDER BY ar.appointment_at ASC
             """,
@@ -1242,6 +1316,11 @@ async def portal_update_appointment_outcome(token: str, appointment_id: int, bod
             f"UPDATE appointment_reminders SET {', '.join(set_clauses)} WHERE id = $1 RETURNING *",
             *params,
         )
+
+    if (updated["outcome_show"] != "show" or updated["outcome_close"] != "closed") and (
+            "outcome_show" in updates or "outcome_close" in updates):
+        import review_campaign
+        await review_campaign.cancel_for_appointment(appointment_id)
 
     if updates.get("outcome_show") == "no_show":
         try:
