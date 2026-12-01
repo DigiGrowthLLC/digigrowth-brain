@@ -23,7 +23,7 @@ Or a hip that complains on the hardpack.
 I'm Dr. Aaron Shaver, DPT. Before the season gets going, let's find which muscles stopped doing their job, so your knee or back stops covering for them.
 
 The Why-It-Keeps-Coming-Back Assessment, $49 (normally $120):
-A full 60 minutes, one on one
+One on one with Dr. Aaron the whole visit
 A muscle by muscle MAT test
 Hands-on work, then a re-test
 A plan before your first big day
@@ -40,7 +40,7 @@ A back that tightens on the chairlift
 A hip that's sore the morning after
 An old injury that flares every season
 
-His first visit is a full hour. A muscle by muscle MAT test, hands-on work, and a re-test before you leave.
+His first visit: a muscle by muscle MAT test, hands-on work, and a re-test before you leave.
 
 $49 (normally $120). Only 10 new-patient spots this month. Book before the season does.
 
@@ -48,7 +48,7 @@ $49 (normally $120). Only 10 new-patient spots this month. Book before the seaso
 Cutting ski days short because of a knee or back?
 
 Book the Why-It-Keeps-Coming-Back Assessment before the season gets going.
-60 minutes one on one with a DPT
+One on one with a DPT
 A muscle by muscle MAT test
 A re-test so you feel the change
 $49 (normally $120)
@@ -67,7 +67,7 @@ Only 10 new-patient spots this month.
 > I'm Dr. Aaron Shaver, DPT. Before the season gets going, let's find which muscles stopped doing their job, so your knee or back stops covering for them.
 >
 > The Why-It-Keeps-Coming-Back Assessment, $49 (normally $120):
-> A full 60 minutes, one on one
+> One on one with Dr. Aaron the whole visit
 > A muscle by muscle MAT test
 > Hands-on work, then a re-test
 > A plan before your first big day
@@ -84,7 +84,7 @@ Only 10 new-patient spots this month.
 > A hip that's sore the morning after
 > An old injury that flares every season
 >
-> His first visit is a full hour. A muscle by muscle MAT test, hands-on work, and a re-test before you leave.
+> His first visit: a muscle by muscle MAT test, hands-on work, and a re-test before you leave.
 >
 > $49 (normally $120). Only 10 new-patient spots this month. Book before the season does.
 
@@ -92,7 +92,7 @@ Only 10 new-patient spots this month.
 > Cutting ski days short because of a knee or back?
 >
 > Book the Why-It-Keeps-Coming-Back Assessment before the season gets going.
-> 60 minutes one on one with a DPT
+> One on one with a DPT
 > A muscle by muscle MAT test
 > A re-test so you feel the change
 > $49 (normally $120)

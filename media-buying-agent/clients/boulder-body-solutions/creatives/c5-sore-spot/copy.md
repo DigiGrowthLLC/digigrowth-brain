@@ -62,7 +62,7 @@ Physical therapy
 
 ...and it keeps coming back, the sore muscle might be covering for a quiet one.
 
-The Why-It-Keeps-Coming-Back Assessment finds it. 60 minutes with Dr. Aaron Shaver, DPT, in Boulder. $49 (normally $120). Only 10 new-patient spots this month.
+The Why-It-Keeps-Coming-Back Assessment finds it. One on one with Dr. Aaron Shaver, DPT, in Boulder. $49 (normally $120). Only 10 new-patient spots this month.
 
 **Headlines:** The Sore Spot Isn't the Problem · You Treat Where It Hurts · Find the Muscle That Went Quiet · What Is MAT? · A $49 Muscle Test in Boulder
 
@@ -105,4 +105,4 @@ The Why-It-Keeps-Coming-Back Assessment finds it. 60 minutes with Dr. Aaron Shav
 >
 > ...and it keeps coming back, the sore muscle might be covering for a quiet one.
 >
-> The Why-It-Keeps-Coming-Back Assessment finds it. 60 minutes with Dr. Aaron Shaver, DPT, in Boulder. $49 (normally $120). Only 10 new-patient spots this month.
+> The Why-It-Keeps-Coming-Back Assessment finds it. One on one with Dr. Aaron Shaver, DPT, in Boulder. $49 (normally $120). Only 10 new-patient spots this month.

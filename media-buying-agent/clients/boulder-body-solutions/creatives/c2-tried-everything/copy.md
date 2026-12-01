@@ -27,7 +27,7 @@ Physical therapy
 
 That's the person Dr. Aaron Shaver sees every week in Boulder. People who did everything right and still hurt.
 
-His first visit is different. A full hour. A muscle by muscle MAT test to find the ones that stopped doing their job. Hands-on work. Then a re-test, so you can feel what changed.
+His first visit is different. A muscle by muscle MAT test to find the ones that stopped doing their job. Hands-on work. Then a re-test, so you can feel what changed.
 
 Rated 5.0 on Google. Ranked #1 by BusinessRate, June 2026.
 Only 10 new-patient spots this month. Book your $49 Why-It-Keeps-Coming-Back Assessment.
@@ -50,11 +50,11 @@ $49 (normally $120). Only 10 new-patient spots this month. Book your Why-It-Keep
 MAT stands for Muscle Activation Techniques. It finds the muscles that stopped doing their job, so the ones around them can stop overworking.
 
 If you've got a list like Annette's, start here:
-The Why-It-Keeps-Coming-Back Assessment. 60 minutes one on one with Dr. Aaron. $49 (normally $120).
+The Why-It-Keeps-Coming-Back Assessment. One on one with Dr. Aaron. $49 (normally $120).
 
 He sees every patient himself, so there are only 10 new-patient spots this month.
 
-**Headlines:** Tried Everything? Start Here · Massage, Yoga, PT... Still There? · What Your List Has in Common · One Hour With a DPT, $49 · Only 10 Spots This Month
+**Headlines:** Tried Everything? Start Here · Massage, Yoga, PT... Still There? · What Your List Has in Common · One on One With a DPT, $49 · Only 10 Spots This Month
 
 ## Ad texts (presentation format)
 
@@ -70,7 +70,7 @@ He sees every patient himself, so there are only 10 new-patient spots this month
 >
 > That's the person Dr. Aaron Shaver sees every week in Boulder. People who did everything right and still hurt.
 >
-> His first visit is different. A full hour. A muscle by muscle MAT test to find the ones that stopped doing their job. Hands-on work. Then a re-test, so you can feel what changed.
+> His first visit is different. A muscle by muscle MAT test to find the ones that stopped doing their job. Hands-on work. Then a re-test, so you can feel what changed.
 >
 > Rated 5.0 on Google. Ranked #1 by BusinessRate, June 2026.
 > Only 10 new-patient spots this month. Book your $49 Why-It-Keeps-Coming-Back Assessment.
@@ -93,6 +93,6 @@ He sees every patient himself, so there are only 10 new-patient spots this month
 > MAT stands for Muscle Activation Techniques. It finds the muscles that stopped doing their job, so the ones around them can stop overworking.
 >
 > If you've got a list like Annette's, start here:
-> The Why-It-Keeps-Coming-Back Assessment. 60 minutes one on one with Dr. Aaron. $49 (normally $120).
+> The Why-It-Keeps-Coming-Back Assessment. One on one with Dr. Aaron. $49 (normally $120).
 >
 > He sees every patient himself, so there are only 10 new-patient spots this month.

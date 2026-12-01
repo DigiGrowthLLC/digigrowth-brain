@@ -14,7 +14,7 @@ Every ad sells: **The Why-It-Keeps-Coming-Back Assessment, $49 (normally $120), 
 Boulder. Sick of the same knee, hip, back or shoulder coming back?
 
 I'm Dr. Aaron Shaver, DPT. I see every patient myself at my practice on Baseline Rd. Your first visit is the Why-It-Keeps-Coming-Back Assessment for $49 (normally $120):
-A full 60 minutes, one on one
+One on one with Dr. Aaron the whole visit
 Your story and everything you've tried
 A muscle by muscle MAT test
 Hands-on work, then a re-test
@@ -32,7 +32,7 @@ Only 10 new-patient spots this month.
 **Primary text 2 (modeled on P28 Great North Athletics, 8 months: short question → named assessment → includes → anchor → cap)**
 Same spot. Every time.
 The Why-It-Keeps-Coming-Back Assessment finds which muscles stopped doing their job so that spot can stop covering for them.
-Includes a 60-minute one-on-one visit, a muscle by muscle MAT test, hands-on work and a re-test.
+Includes a one-on-one visit with Dr. Aaron, a muscle by muscle MAT test, hands-on work and a re-test.
 $49 (normally $120). Only 10 new-patient spots this month in Boulder.
 
 **Primary text 3 (modeled on P41 iCare, 11.5 months: hello + town → question → itemized → reviews)**
@@ -43,7 +43,7 @@ Dr. Aaron Shaver, DPT, is opening 10 new-patient spots this month for the Why-It
 
 "Best PT in Boulder. Hands down. Aaron has been able to treat chronic pain that has stumped dozens of other medical professionals." - Amie
 
-**Headlines:** Boulder: It Keeps Coming Back? · Same Spot, Every Time? · 60 Min With a DPT, $49 · Find the Muscle That Quit · 10 New-Patient Spots This Month
+**Headlines:** Boulder: It Keeps Coming Back? · Same Spot, Every Time? · One on One With a DPT, $49 · Find the Muscle That Quit · 10 New-Patient Spots This Month
 
 ## Ad texts (presentation format)
 
@@ -51,7 +51,7 @@ Dr. Aaron Shaver, DPT, is opening 10 new-patient spots this month for the Why-It
 > Boulder. Sick of the same knee, hip, back or shoulder coming back?
 >
 > I'm Dr. Aaron Shaver, DPT. I see every patient myself at my practice on Baseline Rd. Your first visit is the Why-It-Keeps-Coming-Back Assessment for $49 (normally $120):
-> A full 60 minutes, one on one
+> One on one with Dr. Aaron the whole visit
 > Your story and everything you've tried
 > A muscle by muscle MAT test
 > Hands-on work, then a re-test
@@ -69,7 +69,7 @@ Dr. Aaron Shaver, DPT, is opening 10 new-patient spots this month for the Why-It
 **V2** · Modeled on P28 Great North Athletics, 8 months: short question → named assessment → includes → anchor → cap
 > Same spot. Every time.
 > The Why-It-Keeps-Coming-Back Assessment finds which muscles stopped doing their job so that spot can stop covering for them.
-> Includes a 60-minute one-on-one visit, a muscle by muscle MAT test, hands-on work and a re-test.
+> Includes a one-on-one visit with Dr. Aaron, a muscle by muscle MAT test, hands-on work and a re-test.
 > $49 (normally $120). Only 10 new-patient spots this month in Boulder.
 
 **V3** · Modeled on P41 iCare, 11.5 months: hello + town → question → itemized → reviews

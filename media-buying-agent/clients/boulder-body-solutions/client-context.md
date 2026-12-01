@@ -33,11 +33,14 @@ These rules override the media-buying skills' defaults for this client.
 - AI B-roll in `creatives/_build/broll/` (hands-only tests, runner, skier, climber, sore-neck): never presented as Aaron or as his patients; Aaron's real photo stays wherever he's named.
 
 ## Setup state (2026-11-30)
-- Meta: Dylan built it all (Aaron had no Facebook presence). Page "Boulder Body Solutions" 1378814698659673 in DigiGrowth's portfolio; separate "Boulder Body Solutions" portfolio 1516240510364530 (DigiGrowth's hit its ad-account limit) owns ad account 2083221885721008 (Dylan's Mastercard *8301), shared to DigiGrowth with full access; pixel 1720968612750885; Instant Form 1463333075326455. No Instagram yet.
+- Meta: Dylan built it all (Aaron had no Facebook presence). Page "Boulder Body Solutions" 1378814698659673 in DigiGrowth's portfolio; separate "Boulder Body Solutions" portfolio 1516240510364530 (DigiGrowth's hit its ad-account limit) owns ad account 2083221885721008 (Dylan's Mastercard *8301), shared to DigiGrowth with full access; pixel 1720968612750885; Instant Form 1463333075326455 (Lead Gen ToS accepted 2026-11-30). No real Instagram yet: Dylan to create one for Aaron (he has none, wants us to make it); a Page-backed ads-only IG identity 17841438565536607 exists for Instagram placements.
 - Texting: on the shared number +12202262781 (shared_number.py); his own 970 number was released 2026-11-30.
-- Booking: Aaron's Google calendar shared + picked, Stripe connected. Hours Mon-Thu 10:00-17:30 Mountain, read off his Carepatron booking page (Dylan, 2026-11-30). Page not switched on yet.
+- Booking: Aaron's Google calendar shared + picked, Stripe connected. Hours Mon-Thu 10:00-17:30 Mountain, read off his Carepatron booking page (Dylan, 2026-11-30). Booking live; event 3 = "$49 Why-It-Keeps-Coming-Back Assessment" (60 min blocked, 10 spots/month, 30-day window), free consult off. All 9 Google reviews on the page.
 - Squarespace (DNS for go./book.): first invite went to the wrong email; Aaron asked 2026-11-30 to resend it to dylanrg@.
 - Reactivation: only contact leads that carry his database-reactivation tag (Aaron, 2026-11-01).
+- Offer name everywhere (Dylan, 2026-11-30): "Why-It-Keeps-Coming-Back Assessment", matching the ads (booking page, text + voice agents, reactivation texts). Visit length is never stated: removed from all 10 ads' copy, and "A full hour" cut out of C8's video.
+- Voice agent ON (2026-11-30). Stamp CONSENT LINE IS LIVE (`POST /api/clients/6/voice-agent/consent-live`) when the ads launch.
+- Meta campaign 120249205274290534 + ad set 120249205289790534 (Boulder 15mi, 28-65+, Advantage audience off, FB/IG/Messenger), both PAUSED. Ads not created: the DigiGrowth OS Meta app is in development mode, so API-made creatives are refused; Dylan builds the 10 ads by hand from `creatives/upload-checklist.md` (media already in the ad account library).
 
 ## Open questions for Aaron
 1. ~~Google review count~~ Checked 2026-11-09: 5.0 on Google, 9 reviews. Can his website-only reviews be used in ads?

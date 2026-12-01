@@ -42,7 +42,7 @@ $49 (normally $120). Only 10 new-patient spots this month.
 **Primary text 3 (modeled on P19 Elevate, 12 months: review headline → what it is → limited spots)**
 "After seeing Dr Shaver for the first time a week ago I have had more improvement than months of PT." - Nicolene
 
-Before an injection or another round of the same treatment, it's worth one hour with a DPT who looks somewhere else.
+Before an injection or another round of the same treatment, it's worth one visit with a DPT who looks somewhere else.
 
 The Why-It-Keeps-Coming-Back Assessment. A muscle by muscle MAT test, hands-on work, a re-test and a plan. $49 (normally $120).
 
@@ -78,7 +78,7 @@ Dr. Aaron sees every patient himself, so there are only 10 new-patient spots thi
 **V3** · Modeled on P19 Elevate, 12 months: review headline → what it is → limited spots
 > "After seeing Dr Shaver for the first time a week ago I have had more improvement than months of PT." - Nicolene
 >
-> Before an injection or another round of the same treatment, it's worth one hour with a DPT who looks somewhere else.
+> Before an injection or another round of the same treatment, it's worth one visit with a DPT who looks somewhere else.
 >
 > The Why-It-Keeps-Coming-Back Assessment. A muscle by muscle MAT test, hands-on work, a re-test and a plan. $49 (normally $120).
 >

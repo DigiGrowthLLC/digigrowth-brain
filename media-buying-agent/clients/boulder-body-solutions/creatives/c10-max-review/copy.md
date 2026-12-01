@@ -13,7 +13,7 @@ Every ad sells: **The Why-It-Keeps-Coming-Back Assessment, $49 (normally $120), 
 "I've had recurring leg pain/injuries for years, and have been to countless physical therapists that were unable to treat me effectively. After just a few sessions with Aaron, my pain and mobility improved significantly." - Max
 
 If you've been through a few physical therapists yourself, this is where Max started:
-The Why-It-Keeps-Coming-Back Assessment. 60 minutes one on one with Dr. Aaron Shaver, DPT. A muscle by muscle MAT test, hands-on work and a re-test.
+The Why-It-Keeps-Coming-Back Assessment. One on one with Dr. Aaron Shaver, DPT. A muscle by muscle MAT test, hands-on work and a re-test.
 
 Rated 5.0 on Google. Ranked #1 by BusinessRate, June 2026.
 $49 (normally $120). Only 10 new-patient spots this month.
@@ -29,10 +29,10 @@ That's who Dr. Aaron Shaver sees. Start with the $49 Why-It-Keeps-Coming-Back As
 
 **Primary text 3 (modeled on P28 Great North Athletics, 8 months: question → offer → includes → cap)**
 Ready to find out why it keeps coming back?
-Book the Why-It-Keeps-Coming-Back Assessment. 60 minutes. One on one with a DPT. A muscle test, hands-on work and a re-test.
+Book the Why-It-Keeps-Coming-Back Assessment. One on one with a DPT. A muscle test, hands-on work and a re-test.
 $49 (normally $120). Only 10 new-patient spots this month.
 
-**Headlines:** "Countless Physical Therapists" · What Max Found in Boulder · When PT Hasn't Worked · One Hour With Dr. Aaron, $49 · 10 New-Patient Spots This Month
+**Headlines:** "Countless Physical Therapists" · What Max Found in Boulder · When PT Hasn't Worked · One on One With Dr. Aaron, $49 · 10 New-Patient Spots This Month
 
 ## Ad texts (presentation format)
 
@@ -40,7 +40,7 @@ $49 (normally $120). Only 10 new-patient spots this month.
 > "I've had recurring leg pain/injuries for years, and have been to countless physical therapists that were unable to treat me effectively. After just a few sessions with Aaron, my pain and mobility improved significantly." - Max
 >
 > If you've been through a few physical therapists yourself, this is where Max started:
-> The Why-It-Keeps-Coming-Back Assessment. 60 minutes one on one with Dr. Aaron Shaver, DPT. A muscle by muscle MAT test, hands-on work and a re-test.
+> The Why-It-Keeps-Coming-Back Assessment. One on one with Dr. Aaron Shaver, DPT. A muscle by muscle MAT test, hands-on work and a re-test.
 >
 > Rated 5.0 on Google. Ranked #1 by BusinessRate, June 2026.
 > $49 (normally $120). Only 10 new-patient spots this month.
@@ -56,5 +56,5 @@ $49 (normally $120). Only 10 new-patient spots this month.
 
 **V3** · Modeled on P28 Great North Athletics, 8 months: question → offer → includes → cap
 > Ready to find out why it keeps coming back?
-> Book the Why-It-Keeps-Coming-Back Assessment. 60 minutes. One on one with a DPT. A muscle test, hands-on work and a re-test.
+> Book the Why-It-Keeps-Coming-Back Assessment. One on one with a DPT. A muscle test, hands-on work and a re-test.
 > $49 (normally $120). Only 10 new-patient spots this month.

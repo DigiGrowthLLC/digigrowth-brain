@@ -21,7 +21,7 @@ Boulder runners. Not able to run like you used to?
 I'm Dr. Aaron Shaver, DPT. A lot of runners come to me after being told to cut back or quit. Many of them have already done PT.
 
 Your first visit is the Why-It-Keeps-Coming-Back Assessment:
-A full 60 minutes, one on one
+One on one with Dr. Aaron the whole visit
 A muscle by muscle MAT test to find what stopped working
 Hands-on work, then a re-test on the spot
 A plan for your running
@@ -70,7 +70,7 @@ Reuse: same `actor.jpg` + the voice line in `../_build/redo/c3-c6-takes.sh` for 
 > I'm Dr. Aaron Shaver, DPT. A lot of runners come to me after being told to cut back or quit. Many of them have already done PT.
 >
 > Your first visit is the Why-It-Keeps-Coming-Back Assessment:
-> A full 60 minutes, one on one
+> One on one with Dr. Aaron the whole visit
 > A muscle by muscle MAT test to find what stopped working
 > Hands-on work, then a re-test on the spot
 > A plan for your running

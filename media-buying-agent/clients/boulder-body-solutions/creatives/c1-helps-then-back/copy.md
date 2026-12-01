@@ -33,7 +33,7 @@ And it still comes back.
 
 You're not doing it wrong. You're working on the spot that hurts. That spot is often the one doing extra work for a muscle that went quiet.
 
-At Boulder Body Solutions, Dr. Aaron Shaver tests your muscles one by one to find the ones that stopped firing. Then he gets them working again. A full hour. Just you and him.
+At Boulder Body Solutions, Dr. Aaron Shaver tests your muscles one by one to find the ones that stopped firing. Then he gets them working again. Just you and him, one on one.
 
 Only 10 new-patient spots this month. Book your $49 Why-It-Keeps-Coming-Back Assessment.
 
@@ -42,7 +42,7 @@ Boulder, sick of relief that lasts three days?
 
 I'm Dr. Aaron Shaver, DPT. I see every patient myself. Your first visit is the Why-It-Keeps-Coming-Back Assessment:
 
-A full 60 minutes, one on one
+One on one with Dr. Aaron the whole visit
 Your whole story and everything you've tried
 A muscle by muscle MAT test
 Hands-on work on what we find, then a re-test
@@ -52,7 +52,7 @@ $49 (normally $120). Only 10 new-patient spots this month.
 
 "I have had chronic neck and shoulder pain for 20+ years. I have tried massage, yoga, Pilates, traditional physical therapy and acupuncture... My neck and shoulder pain is finally gone." - Annette
 
-**Headlines:** Feels Better, Then It's Back? · Find the Muscle That Quit · Relief That Lasts 3 Days? · 60 Minutes, One on One, $49 · 10 New-Patient Spots This Month
+**Headlines:** Feels Better, Then It's Back? · Find the Muscle That Quit · Relief That Lasts 3 Days? · One on One With a DPT, $49 · 10 New-Patient Spots This Month
 
 **Final spoken takes (Veo 3.1 Fast, 8s each, as rendered; replaces the longer script above):**
 1. "You ever leave a massage feeling amazing... and by Thursday it's right back? That was me."
@@ -81,7 +81,7 @@ Reuse: same `actor.jpg` + the voice line in `../_veo-takes-reference.sh` for ite
 >
 > You're not doing it wrong. You're working on the spot that hurts. That spot is often the one doing extra work for a muscle that went quiet.
 >
-> At Boulder Body Solutions, Dr. Aaron Shaver tests your muscles one by one to find the ones that stopped firing. Then he gets them working again. A full hour. Just you and him.
+> At Boulder Body Solutions, Dr. Aaron Shaver tests your muscles one by one to find the ones that stopped firing. Then he gets them working again. Just you and him, one on one.
 >
 > Only 10 new-patient spots this month. Book your $49 Why-It-Keeps-Coming-Back Assessment.
 
@@ -90,7 +90,7 @@ Reuse: same `actor.jpg` + the voice line in `../_veo-takes-reference.sh` for ite
 >
 > I'm Dr. Aaron Shaver, DPT. I see every patient myself. Your first visit is the Why-It-Keeps-Coming-Back Assessment:
 >
-> A full 60 minutes, one on one
+> One on one with Dr. Aaron the whole visit
 > Your whole story and everything you've tried
 > A muscle by muscle MAT test
 > Hands-on work on what we find, then a re-test

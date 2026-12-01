@@ -39,7 +39,7 @@ Pain relievers
 
 ...some of what's going on may not be on the picture at all. It might be a muscle that stopped firing. Whatever your MRI shows, that's worth checking.
 
-The Why-It-Keeps-Coming-Back Assessment. 60 minutes one on one with Dr. Aaron Shaver, DPT. $49 (normally $120). Only 10 new-patient spots this month.
+The Why-It-Keeps-Coming-Back Assessment. One on one with Dr. Aaron Shaver, DPT. $49 (normally $120). Only 10 new-patient spots this month.
 
 **Primary text 3 (modeled on P2 BIRP, 12 months: short line → the truth → offer)**
 Told your back shows "wear and tear"?
@@ -81,7 +81,7 @@ Reuse: same `actor.jpg` + the voice line in `../_build/redo/c3-c6-takes.sh` for 
 >
 > ...some of what's going on may not be on the picture at all. It might be a muscle that stopped firing. Whatever your MRI shows, that's worth checking.
 >
-> The Why-It-Keeps-Coming-Back Assessment. 60 minutes one on one with Dr. Aaron Shaver, DPT. $49 (normally $120). Only 10 new-patient spots this month.
+> The Why-It-Keeps-Coming-Back Assessment. One on one with Dr. Aaron Shaver, DPT. $49 (normally $120). Only 10 new-patient spots this month.
 
 **V3** · Modeled on P2 BIRP, 12 months: short line → the truth → offer
 > Told your back shows "wear and tear"?
