@@ -28,9 +28,10 @@ REMINDER_DAYS = 3
 STOP_LINE = "Reply STOP to opt out."
 
 MESSAGES = {
-    "ask": ("Hi {first_name}, it's {business}. Congrats on finishing your plan of care with us! "
-            "If we helped, would you mind leaving us a quick Google review? It really helps other "
-            "people find us: {link}"),
+    # Never framed as the last visit: patients often keep coming after their plan ends.
+    "ask": ("Hi {first_name}, it's {business}. Thank you so much for choosing us for your care! "
+            "If we've helped you, would you mind leaving us a quick Google review? It really helps "
+            "other people find us: {link}"),
     "reminder": ("Hi {first_name}, just a friendly reminder in case this got buried. A quick Google "
                  "review would mean a lot to our team: {link} Thank you!"),
 }

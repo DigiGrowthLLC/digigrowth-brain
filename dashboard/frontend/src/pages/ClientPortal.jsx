@@ -1430,8 +1430,6 @@ function SequencesTab({ token }) {
 
       <ReactivationMessagesSection token={token} />
 
-      <ReviewCampaignSection token={token} />
-
       {SEQUENCE_ORDER.map((key) => {
         const group = steps.filter((s) => s.sequence_key === key);
         if (group.length === 0) return null;
@@ -1474,6 +1472,9 @@ function SequencesTab({ token }) {
           </MessagingSection>
         );
       })}
+
+      {/* Last on the tab: the Google review request goes out at the end of care. */}
+      <ReviewCampaignSection token={token} />
 
       {!loading && steps.length === 0 && (
         <div style={{ textAlign: "center", padding: 60, fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "#4a6a90", letterSpacing: "0.12em" }}>
