@@ -35,7 +35,7 @@ the key config.
 
 Buttons on the Setup tab that you can also call: `POST /api/clients/{id}/setup/booking-autofill`
 (drafts hours, appointment type, patient contact info, page details), `.../setup/instant-form`
-(builds the Meta Instant Form with the consent line), `.../setup/voice-agent` (builds/syncs
+(builds the Meta Instant Form with the consent line; its thank-you button opens the client's funnel, go.<domain> once live, so build or rebuild it after the funnel domain is set), `.../setup/voice-agent` (builds/syncs
 the Retell agent), `.../setup/test` then `.../setup/test/cleanup` (one-click end-to-end test on
 +17542485326 and its cleanup).
 

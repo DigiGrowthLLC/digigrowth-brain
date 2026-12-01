@@ -143,12 +143,15 @@ async def create_instant_form(client_id: int) -> dict:
         raise ValueError("Save the client's Meta Page ID first (Meta access step)")
     practice = client["name"]
     base = public_base()
+    # The thank-you button opens the client's funnel (Dylan, 2026-12-01): their
+    # own go.<domain> once it's set, else the hosted funnel. Only a client with
+    # no funnel at all falls back to the booking page.
     if cfg.get("funnel_domain"):
         site = f"https://{cfg['funnel_domain'].strip().removeprefix('https://').strip('/')}"
-        book_url = f"{site}/book"
+        book_url = site
     elif lp:
         site = f"{base}/lp/{lp}"
-        book_url = f"{site}/book"
+        book_url = site
     else:
         site = base
         book_url = (client["calendly_url"] or "").strip() or (f"{base}/book/{bs['booking_slug']}" if bs else base)
