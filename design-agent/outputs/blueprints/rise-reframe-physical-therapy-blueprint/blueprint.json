@@ -136,8 +136,8 @@
         "label": "Past patient",
         "icon": "database",
         "status": "SMS · reactivation campaign",
-        "note": "Chris was a patient last year. A reactivation text went out.",
-        "opener": "Hi Chris, it's Rise & Reframe PT. It's been a while since your last session with Dr. BettyLou! How's the shoulder holding up?",
+        "note": "Chris was a patient last year. A check-in text went out in BettyLou's name.",
+        "opener": "Hey Chris, it's BettyLou from Rise & Reframe. It's been a while! How's the shoulder been doing?",
         "chips": [
           "honestly its been creeping back since I started lifting again",
           "I moved to San Diego actually",
@@ -210,7 +210,19 @@
       },
       {
         "from": "practice",
-        "text": "Sorry to hear that! I'd love to take a look. Right now you can start with a $49 New Patient Assessment (normally $150). I have Tuesday at 9am in Temecula or Thursday at 3pm in Murrieta. Which works better?"
+        "text": "Ugh, sorry to hear that, lifting will do it. Just wanted to let you know you qualify for our $49 Assessment right now, basically a check-in visit, instead of the usual $150."
+      },
+      {
+        "from": "practice",
+        "text": "It's something I'm only offering to the first 10 people who sign up, so I wanted to let you know in case you were interested. Is that something you want to get scheduled in?"
+      },
+      {
+        "from": "lead",
+        "text": "yeah let's do it"
+      },
+      {
+        "from": "practice",
+        "text": "Awesome! I have Tuesday at 9am in Temecula or Thursday at 3pm in Murrieta. Which works better?"
       }
     ],
     "sms2_label": "Last call, when the ad budget is spent",
@@ -246,7 +258,7 @@
         "messages": [
           {
             "from": "practice",
-            "text": "Jess, quick heads up: a full evaluation with us is normally $150, and right now you can start with a $49 New Patient Assessment. We only open 10 of those each month. Want me to send you a few times?"
+            "text": "Jess, quick heads up: a full evaluation with us is normally $150, and right now you can start with a $49 New Patient Assessment. We only open 10 of those each month. Is that something you want to get scheduled in?"
           },
           {
             "from": "lead",
