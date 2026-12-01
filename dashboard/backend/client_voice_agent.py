@@ -99,10 +99,12 @@ NATURAL_SETTINGS = {
     "interruption_sensitivity": 0.8,
     # 1.2 sounded over-enthusiastic, 0.7 a bit flat; 0.9 = some mid-range variation (Dylan, 2026-11-16).
     "voice_temperature": 0.9,
-    # Mid-call silence: give leads time to think before nudging. The quick
-    # 2.5s nudge after a call screener hands off is note_transcript below.
-    "reminder_trigger_ms": 8000,
-    "reminder_max_count": 1,
+    # Mid-call silence: give leads time to think before nudging. 30s so a
+    # lead paying on the pay link isn't asked "did it come through?" after a
+    # few seconds (Dylan, 2026-11-30; was 8s). The quick 2.5s nudge after a
+    # call screener hands off is note_transcript below.
+    "reminder_trigger_ms": 30000,
+    "reminder_max_count": 2,
 }
 
 # Voice style presets (Dylan, 2026-11-17: Retell's homepage "Kate" demo
@@ -116,7 +118,7 @@ NATURAL_SETTINGS = {
 _STOCK = {
     "ambient_sound": None, "enable_backchannel": False, "voice_temperature": 1.0,
     "responsiveness": 1.0, "interruption_sensitivity": 1.0,
-    "reminder_trigger_ms": 8000, "reminder_max_count": 1,
+    "reminder_trigger_ms": 30000, "reminder_max_count": 2,
 }
 VOICE_STYLES = {
     "tuned": {"label": "Tuned (original: office background, mm-hmms)", "voice_model": ELEVEN_MODEL, "settings": NATURAL_SETTINGS},
@@ -1434,7 +1436,7 @@ def _agent_body(cfg, llm_id: str, kind: str = "ads") -> dict:
         "webhook_url": f"{_base_url()}/webhooks/retell",
         "webhook_events": ["call_ended", "call_analyzed", "transcript_updated"],
         "voicemail_option": {"action": {"type": "hangup"}},
-        "end_call_after_silence_ms": 20000,
+        "end_call_after_silence_ms": 75000,  # > 2 x 30s silence nudges, so a lead paying isn't hung up on
         "max_call_duration_ms": 900000,
         "post_call_analysis_data": [
             {"type": "system-presets", "name": "call_summary"},
