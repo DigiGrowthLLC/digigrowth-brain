@@ -96,7 +96,8 @@ STEPS = [
             "breaks, run the check again and links fall back to ours.",
      "fields": [{"key": "booking_domain", "label": "Booking domain", "placeholder": "book.clientdomain.com"}]},
     {"id": "a2p", "long_lead": "Twilio/carrier review takes days to weeks; a rejection restarts it", "services": TEXTING, "phase": "handover", "package": "all", "title": "A2P 10DLC registered (marketing use case)",
-     "how": "Needs their legal business name + EIN (exactly as on the IRS letter): read them from the portal onboarding form's Legal section first (name, type, EIN, industry, website, address) and only ask the client for what's blank. Register the Brand right away on "
+     "how": "Default: the client is on the shared, already registered number (shared_number.py), and this step "
+            "ticks itself. Only for a client that gets its own number: needs their legal business name + EIN (exactly as on the IRS letter): read them from the portal onboarding form's Legal section first (name, type, EIN, industry, website, address) and only ask the client for what's blank. Register the Brand right away on "
             "the client's Twilio subaccount. Submit the Campaign (Low Volume Mixed, covers marketing) only AFTER the "
             "Instant Form with its consent disclaimer is published: the opt-in field must quote each consent line "
             "word for word and link a public screenshot of the form, or carriers reject it (error 30909). Tick "
@@ -252,6 +253,10 @@ async def signals(conn, client_id: int) -> dict[str, str]:
     seq_count = await conn.fetchval("SELECT count(*) FROM client_sequence_steps WHERE client_id = $1", client_id)
     if cfg.get("landing_page_url") and cfg.get("twilio_number") and cfg.get("response_ai_context") and seq_count:
         out["autobuild"] = f"Funnel, {cfg['twilio_number']}, text agent and {seq_count} messages in place"
+
+    import shared_number
+    if shared_number.is_shared(cfg.get("twilio_number")):
+        out["a2p"] = f"On the shared number {cfg['twilio_number']}, already A2P registered"
 
     if cfg.get("meta_ad_account_id") and cfg.get("meta_page_id"):
         out["meta_access"] = "Ad account and Page saved"

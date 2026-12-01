@@ -711,6 +711,7 @@ async def post_client_costs() -> None:
             """SELECT c.id, m.twilio_subaccount_sid, m.meta_ad_account_id FROM clients c
                LEFT JOIN client_marketing_config m ON m.client_id = c.id
                WHERE NOT c.is_test""")
+        sub_costs: dict = {}
         for c in clients:
             meta_months = None
             try:
@@ -743,11 +744,25 @@ async def post_client_costs() -> None:
                     "SELECT COALESCE(SUM(cost_usd), 0) FROM client_fal_usage WHERE client_id = $1 AND generated_at >= $2 AND generated_at < $3",
                     c["id"], datetime.combine(start, datetime.min.time(), ET), datetime.combine(end, datetime.min.time(), ET))
                 twilio = None
-                if c["twilio_subaccount_sid"]:
+                sub = c["twilio_subaccount_sid"]
+                if sub:
                     try:
-                        twilio = await _twilio_month_cost(http, c["twilio_subaccount_sid"], start, end)
+                        if (sub, start) not in sub_costs:
+                            sub_costs[(sub, start)] = await _twilio_month_cost(http, sub, start, end)
+                        twilio = sub_costs[(sub, start)]
                     except Exception as e:  # noqa: BLE001
                         errors.append(f"client {c['id']} Twilio: {e}")
+                    # Several clients can sit in one subaccount (shared number,
+                    # shared_number.py): each pays its share of that month's texts.
+                    sharers = [x["id"] for x in clients if x["twilio_subaccount_sid"] == sub]
+                    if twilio and len(sharers) > 1:
+                        counts = dict(await conn.fetch(
+                            "SELECT client_id, count(*) FROM client_sms_messages WHERE client_id = ANY($1::int[]) "
+                            "AND created_at >= $2 AND created_at < $3 GROUP BY client_id",
+                            sharers, datetime.combine(start, datetime.min.time(), ET),
+                            datetime.combine(end, datetime.min.time(), ET)))
+                        total = sum(counts.values())
+                        twilio = twilio * (counts.get(c["id"], 0) / total if total else 1 / len(sharers))
                 for kind, amount, desc, cat in (
                     ("meta", meta, f"Meta ad spend ({label}, actual)", "Ad Spend"),
                     ("twilio", twilio, f"Twilio texts + calls ({label}, actual)", "Software & Tools"),

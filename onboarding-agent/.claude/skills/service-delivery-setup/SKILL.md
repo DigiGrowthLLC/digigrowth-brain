@@ -57,7 +57,14 @@ that step. Order:
    else's approval or waits on time goes before everything else, because it can't be
    rushed at the last minute. These are the **long-lead steps** (the calendar-management
    skill uses the same list):
-   - `a2p`: Twilio A2P 10DLC. **Never ask the client for the legal name / EIN before reading
+   - `a2p`: **Default since 2026-11-30 (Dylan): every client texts from the ONE shared number
+     (+12202262781, already A2P registered; `dashboard/backend/shared_number.py`).** Auto-Setup
+     puts new clients on it; move an existing client with `POST /api/clients/{id}/marketing-config/shared-number`,
+     then `POST /api/clients/{id}/voice-agent/sync`. The `a2p` step then proves itself and the
+     client ask drops the EIN. Inbound texts/calls are routed to the client whose lead the
+     sender is, so each client keeps its own agent. No Brand/Campaign registration, no number
+     purchase. Only when Dylan says a client needs its own number does the rest of this bullet
+     apply: Twilio A2P 10DLC. **Never ask the client for the legal name / EIN before reading
      the status script's "A2P details" section** (their portal onboarding form, Legal section:
      legal name, business type, EIN, industry, website, address; Dylan, 2026-11-25). Ask only
      for what's blank there. Check the number is local first (a non-local number means swap
@@ -158,7 +165,8 @@ campaign) are still ticked by hand: `PUT /api/clients/{id}/launch-checklist/{ite
 
 ## Playbook: what worked (2026-10-16, Advantage Therapy)
 
-- **Number**: Auto-Setup buys one on Closed. To reuse a former client's A2P-registered
+- **Number**: Auto-Setup puts the client on the shared number (above); it only buys one if
+  the shared number is off (`SHARED_CLIENT_NUMBER=off`) or joining fails. To reuse a former client's A2P-registered
   number instead: `POST /api/clients/{id}/marketing-config/take-number?from_client_id={old}`.
   Never transfer it between Twilio subaccounts (it would lose the registration). Turn the
   old client's AI agent off first, and warn Dylan that the registration still names the old

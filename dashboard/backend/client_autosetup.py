@@ -325,6 +325,18 @@ def _area_code(phone: str) -> str | None:
 async def _step_sms(client_id: int, ctx: dict) -> tuple[str, str]:
     if ctx["cfg"].get("twilio_number"):
         return "skipped", f"Already has {ctx['cfg']['twilio_number']}"
+    # Default since 2026-11-30 (Dylan): every client texts from the one shared,
+    # already A2P-registered number; buying a number is the fallback.
+    import shared_number
+    if shared_number.shared_number():
+        try:
+            row = await shared_number.join(client_id)
+            ctx["cfg"]["twilio_number"] = row["twilio_number"]
+            await _check_guide_steps(client_id, "sms", [0, 2])
+            return "done", (f"On the shared number {row['twilio_number']} (already A2P registered, no new "
+                            "registration needed; replies are routed to this client's own agent)")
+        except Exception as e:  # noqa: BLE001
+            print(f"[autosetup] shared number failed for client {client_id}, buying one instead: {e}")
     area = _area_code(ctx["phone"])
     near = f"+1{area}{re.sub(r'[^0-9]', '', ctx['phone'])[-7:]}" if area else None
     # Most local number first: their area code, then near their phone, then anywhere.

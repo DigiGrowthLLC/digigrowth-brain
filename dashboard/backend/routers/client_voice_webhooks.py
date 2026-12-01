@@ -20,6 +20,7 @@ from fastapi.responses import Response
 from twilio.twiml.voice_response import VoiceResponse
 
 import client_dialer
+import shared_number
 from db import get_pool
 
 router = APIRouter()
@@ -43,6 +44,8 @@ async def incoming_call(client_id: int, request: Request):
     form = await request.form()
     pool = await get_pool()
     async with pool.acquire() as conn:
+        # Shared number (shared_number.py): forward to the clinic whose lead is calling.
+        client_id = await shared_number.resolve_client(conn, form.get("To") or "", form.get("From") or "", client_id)
         row = await conn.fetchrow(
             "SELECT cmc.call_forward_number, c.phone FROM clients c "
             "LEFT JOIN client_marketing_config cmc ON cmc.client_id = c.id WHERE c.id = $1",

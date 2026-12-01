@@ -234,6 +234,18 @@ async def take_number_from_client(client_id: int, from_client_id: int):
         raise HTTPException(400, str(e))
 
 
+@router.post("/clients/{client_id}/marketing-config/shared-number")
+async def join_shared_number(client_id: int):
+    """Move this client onto the shared, already A2P-registered number
+    (shared_number.py). Unlike take-number, every other client keeps it too;
+    inbound texts and calls are routed by sender."""
+    import shared_number
+    try:
+        return _decode_config(await shared_number.join(client_id))
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(400, str(e))
+
+
 @router.post("/clients/{client_id}/marketing-config/autocheck")
 async def autocheck_guide(client_id: int):
     """Tick the network-proven Marketing Setup steps (guide_autocheck.py).
