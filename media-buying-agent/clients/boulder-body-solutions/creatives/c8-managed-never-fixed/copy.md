@@ -13,7 +13,7 @@ Every ad sells: **The Why-It-Keeps-Coming-Back Assessment, $49 (normally $120), 
 2. Story 4-18s: "PT twice. Massage every month. A thousand band exercises. It'd get better, I'd climb a bit harder, and it'd flare right back up. I started skipping trips."
 3. Why this works 18-32s: "Then a friend told me about MAT. The idea is simple. When one muscle stops firing, the one next to it does double duty and gets cranky. Stretching and massage calm the cranky one. Nobody was checking the quiet one."
 4. What the visit is 32-40s: "There's a DPT in Boulder, Dr. Aaron Shaver, who tests exactly that. One on one. Your story, the muscle test, hands-on work, a re-test and a plan."
-5. Reviews 40-50s (cards): Sando: "through an hour long session with him he had it moving better than it had been in months." / Lisa: "I was able to see how my body reacted differently." / Max: "countless physical therapists that were unable to treat me effectively."
+5. Reviews 40-50s (cards): Sandro: "through an hour long session with him he had it moving better than it had been in months." / Lisa: "I was able to see how my body reacted differently." / Max: "countless physical therapists that were unable to treat me effectively."
 6. CTA 50-55s: "It's called the Why-It-Keeps-Coming-Back Assessment. Forty-nine dollars. He only takes 10 new people a month."
 
 **Primary text 1 (modeled on P38 RunLab, 52 months: story in the first person → what was different → planning again)**
@@ -39,7 +39,7 @@ A plan for getting back out there
 
 $49 (normally $120). Only 10 new-patient spots this month.
 
-"I came to him for a shoulder injury and through an hour long session with him he had it moving better than it had been in months." - Sando
+"I came to him for a shoulder injury and through an hour long session with him he had it moving better than it had been in months." - Sandro
 
 "I love that he focuses on getting to the root of the problem vs. trying to give a quick fix." - Lisa
 
@@ -89,7 +89,7 @@ Reuse: same `actor.jpg` + the voice line in `../_veo-takes-reference.sh` for ite
 >
 > $49 (normally $120). Only 10 new-patient spots this month.
 >
-> "I came to him for a shoulder injury and through an hour long session with him he had it moving better than it had been in months." - Sando
+> "I came to him for a shoulder injury and through an hour long session with him he had it moving better than it had been in months." - Sandro
 >
 > "I love that he focuses on getting to the root of the problem vs. trying to give a quick fix." - Lisa
 

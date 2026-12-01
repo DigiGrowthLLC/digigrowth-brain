@@ -40,7 +40,7 @@ These rules override the media-buying skills' defaults for this client.
 - Reactivation: only contact leads that carry his database-reactivation tag (Aaron, 2026-11-01).
 - Offer name everywhere (Dylan, 2026-11-30): "Why-It-Keeps-Coming-Back Assessment", matching the ads (booking page, text + voice agents, reactivation texts). Visit length is never stated: removed from all 10 ads' copy, and "A full hour" cut out of C8's video.
 - Voice agent ON (2026-11-30). Stamp CONSENT LINE IS LIVE (`POST /api/clients/6/voice-agent/consent-live`) when the ads launch.
-- Meta campaign 120249205274290534 + ad set 120249205289790534 (Boulder 15mi, 28-65+, Advantage audience off, FB/IG/Messenger), both PAUSED. Ads not created: the DigiGrowth OS Meta app is in development mode, so API-made creatives are refused; Dylan builds the 10 ads by hand from `creatives/upload-checklist.md` (media already in the ad account library).
+- Meta campaign 120249205274290534 + ad set 120249205289790534 (Boulder 15mi, 28-65+, Advantage audience off, FB/IG/Messenger), both PAUSED. All 10 ads built in Ads Manager via Chrome 2026-11-30 as DRAFTS (unpublished): 4:5 feed + 9:16 Stories/Reels per video, 3 texts + 5 headlines, CTA Get offer, Instant Form, AI text/visual enhancements off. API route blocked while the DigiGrowth OS Meta app is in development mode (app review pending). Ad account has verified phone +17542485326.
 
 ## Open questions for Aaron
 1. ~~Google review count~~ Checked 2026-11-09: 5.0 on Google, 9 reviews. Can his website-only reviews be used in ads?
