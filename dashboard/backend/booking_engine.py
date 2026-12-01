@@ -109,7 +109,10 @@ BOOKING_BASE = (os.environ.get("BOOKING_URL") or "https://booking.digigrowthllc.
 
 
 def manage_url(token: str) -> str:
-    return f"{public_base()}/booking/{token}"
+    # Patients get these by text (pay link, manage/reschedule): our own host,
+    # never the raw railway.app address (seen on the Boulder test, 2026-11-30).
+    # The Cloudflare Worker passes /booking/* straight through.
+    return f"{BOOKING_BASE}/booking/{token}"
 
 
 # ── Google Calendar (sync client, always called via asyncio.to_thread) ─────
