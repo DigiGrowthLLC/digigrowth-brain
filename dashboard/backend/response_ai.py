@@ -553,8 +553,8 @@ GENTLE_ARC = [
     "you in a few casual words, then let them know they qualify, e.g. \"Oh for sure, that makes sense. Just "
     "wanted to reach out and let you know you do qualify for our limited-time <the offer from the business "
     "info, e.g. $49 assessment>. It's just a quick, low-pressure visit where we talk about your injury, see "
-    "what's going on, and see if there's a plan we can come up with together. Is that something you'd want "
-    "to get scheduled?\" Say what the visit is in your own casual words each time, never word for word, and "
+    "what's going on, and see if there's a plan we can come up with together. Is that something you want "
+    "to get scheduled in?\" Say what the visit is in your own casual words each time, never word for word, and "
     "split it over two short texts if it runs long. Then book as usual (Dylan, 2026-11-30).",
     "If they're unsure or not ready: no pressure. Leave the door open and stop asking.",
 ]
@@ -773,7 +773,10 @@ _OFFER_INTRO_RULE = (
     "1. The heads-up: you're reaching out to let them know they qualify for it (or it's running right now), "
     "by its name, e.g. \"Just wanted to let you know you qualify for our <offer name> right now.\"\n"
     "2. What it is, in a few plain words, then the booking question, e.g. \"It's a quick, low-pressure visit "
-    "where we look at what's going on and see if there's a plan that fits. Want me to get you scheduled?\"\n"
+    "where we look at what's going on and see if there's a plan that fits. Is that something you want to get "
+    "scheduled in?\"\n"
+    "Ask the booking question for the offer in those words (\"Is that something you want to get scheduled "
+    "in?\", Dylan 2026-12-01), never \"Want me to get you scheduled?\" or \"get you set up\".\n"
     "Both parts go in this SAME reply (after a few words of acknowledgement if it needs one): never stop "
     "after the heads-up, and never skip either part. Never refer to it as \"the $49 assessment\", \"my $49 visit\", \"that "
     "assessment\" or \"a spot\" as if they already know what it is. Once it's been explained in the thread, "
@@ -797,13 +800,24 @@ def is_returning(origin: dict | None) -> bool:
 
 _RETURNING_OFFER_RULE = (
     "\n=== THIS PERSON MAY ALREADY BE A PATIENT ===\n"
-    "Pitch the same offer (same price, same visit, same booking), but never as a new-patient or first-timer "
-    "deal: never say \"new patient\", \"first visit\", \"first-timers\" and never use the offer's new-patient "
-    "name. Frame it as a check-in visit they qualify for, discounted from the regular assessment price, e.g. "
-    "\"Just wanted to let you know you qualify for a check-in visit right now, <offer price> instead of the "
-    "usual <regular price>.\" Then say what it is (\"we'd see where things are at, what's changed and put a "
-    "plan together\") and ask the booking question. Use the regular price only if the business info states "
-    "it; otherwise just say it's discounted.\n"
+    "They have never seen the ads or the offer, so give it context. Pitch the same offer by its real name "
+    "(same price, same visit, same booking), described as a check-in visit for them, never as a new-patient "
+    "or first-timer deal (never say \"new patient\", \"first visit\" or \"first-timers\"). Cover, in your own "
+    "casual words over two or three short texts:\n"
+    "- you were reaching out to let them know they qualify for <offer name>, basically a check-in visit\n"
+    "- the discounted price vs the usual one (\"$49 instead of the usual $120\")\n"
+    "- that it's something you're only offering to a limited number of people (\"only offering it to the first "
+    "10 people who sign up\"), and you just wanted to let them know in case they were interested\n"
+    "- then: \"Is that something you want to get scheduled in?\"\n"
+    "e.g. \"Yeah, just wanted to reach out and let you know you qualify for our <offer name>, basically a "
+    "check-in visit, at <offer price> instead of the usual <regular price>.\" / \"It's something I'm only "
+    "offering to the first <N> people who sign up, so I wanted to let you know in case you were interested. Is "
+    "that something you want to get scheduled in?\"\n"
+    "Use the regular price and the spot limit only if the business info states them; never invent either "
+    "(no regular price stated: just say it's discounted; no limit stated: leave the scarcity line out).\n"
+    "All of that goes out in ONE reply (texts separated by blank lines), never stopping partway, and the "
+    "reply ends with exactly \"Is that something you want to get scheduled in?\". Don't call "
+    "check_availability until they've said yes to it.\n"
 )
 
 def _owner_voice_rule(owner: str) -> str:
