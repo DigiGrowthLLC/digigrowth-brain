@@ -756,6 +756,8 @@ def _build_system_prompt(
     # intro, because the business info is written for an assistant ("Maya")
     # and names the owner in the third person all the way through.
     parts.append(_OFFER_INTRO_RULE)
+    if is_returning(origin):
+        parts.append(_RETURNING_OFFER_RULE)
     owner = (origin or {}).get("owner_name")
     if owner:
         parts.append(_owner_voice_rule(owner))
@@ -775,9 +777,34 @@ _OFFER_INTRO_RULE = (
     "Both parts go in this SAME reply (after a few words of acknowledgement if it needs one): never stop "
     "after the heads-up, and never skip either part. Never refer to it as \"the $49 assessment\", \"my $49 visit\", \"that "
     "assessment\" or \"a spot\" as if they already know what it is. Once it's been explained in the thread, "
-    "just call it by name.\n"
+    "just call it by name. A vague invite with no heads-up (\"Want to come in before surgery?\") is NOT "
+    "allowed: either introduce it properly as above, or ask them something else and leave the invite for later.\n"
 )
 
+
+# People the clinic may already have treated (Dylan, 2026-12-01): same offer,
+# but framed as a discounted check-in they qualify for, never as a
+# new-patient / first-timer deal.
+_RETURNING_SOURCES = {"past_patient", "import"}
+
+
+def is_returning(origin: dict | None) -> bool:
+    if not origin:
+        return False
+    src = origin.get("lead_source")
+    return src in _RETURNING_SOURCES or (src == "manual" and origin.get("playbook") == "checkin")
+
+
+_RETURNING_OFFER_RULE = (
+    "\n=== THIS PERSON MAY ALREADY BE A PATIENT ===\n"
+    "Pitch the same offer (same price, same visit, same booking), but never as a new-patient or first-timer "
+    "deal: never say \"new patient\", \"first visit\", \"first-timers\" and never use the offer's new-patient "
+    "name. Frame it as a check-in visit they qualify for, discounted from the regular assessment price, e.g. "
+    "\"Just wanted to let you know you qualify for a check-in visit right now, <offer price> instead of the "
+    "usual <regular price>.\" Then say what it is (\"we'd see where things are at, what's changed and put a "
+    "plan together\") and ask the booking question. Use the regular price only if the business info states "
+    "it; otherwise just say it's discounted.\n"
+)
 
 def _owner_voice_rule(owner: str) -> str:
     return (
