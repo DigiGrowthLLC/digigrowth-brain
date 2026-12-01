@@ -32,12 +32,15 @@ These rules override the media-buying skills' defaults for this client.
 - Scarcity/urgency: "Only 10 new-patient spots this month" (monthly cap is real, resets each month). Ski season only on C4. No countdowns.
 - AI B-roll in `creatives/_build/broll/` (hands-only tests, runner, skier, climber, sore-neck): never presented as Aaron or as his patients; Aaron's real photo stays wherever he's named.
 
-## Launch blockers (2026-11-09)
-- Aaron's booking page isn't set up (no calendar, hours or appointment type; Stripe not connected), and the funnel's "Book my $49 assessment" button currently redirects to boulderbodysolutions.com. The text-to-pay flow needs the booking link live.
-- No Meta ad account linked for Boulder yet (ads run on Dylan's card for pilot clients).
+## Setup state (2026-11-30)
+- Meta: Dylan built it all (Aaron had no Facebook presence). Page "Boulder Body Solutions" 1378814698659673 in DigiGrowth's portfolio; separate "Boulder Body Solutions" portfolio 1516240510364530 (DigiGrowth's hit its ad-account limit) owns ad account 2083221885721008 (Dylan's Mastercard *8301), shared to DigiGrowth with full access; pixel 1720968612750885; Instant Form 1463333075326455. No Instagram yet.
+- Texting: on the shared number +12202262781 (shared_number.py); his own 970 number was released 2026-11-30.
+- Booking: Aaron's Google calendar shared + picked, Stripe connected. Hours Mon-Thu 10:00-17:30 Mountain, read off his Carepatron booking page (Dylan, 2026-11-30). Page not switched on yet.
+- Squarespace (DNS for go./book.): first invite went to the wrong email; Aaron asked 2026-11-30 to resend it to dylanrg@.
+- Reactivation: only contact leads that carry his database-reactivation tag (Aaron, 2026-11-01).
 
 ## Open questions for Aaron
 1. ~~Google review count~~ Checked 2026-11-09: 5.0 on Google, 9 reviews. Can his website-only reviews be used in ads?
 2. Insurance: does he give superbills for out-of-network reimbursement?
 3. What his first-visit test-retest looks like, so it can be filmed for an ad.
-4. Hours (the AI agent has none on file).
+4. ~~Hours~~ Mon-Thu 10:00-17:30 MT from his Carepatron page (2026-11-30).
