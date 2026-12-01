@@ -1,0 +1,25 @@
+{"reports": [
+  {
+    "domain": "digigrowthllc.com",
+    "reporter": "Postmark",
+    "period_start": "2026-11-22",
+    "period_end": "2026-11-29",
+    "total_messages": 376,
+    "dmarc_pass": 375,
+    "dmarc_fail": 1,
+    "spf_pass": 371,
+    "dkim_pass": 375,
+    "sources": [
+      {"source": "google.com", "count": 224, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "outlook.com", "count": 147, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "shield.security (3.13.18.50)", "count": 1, "spf": "fail", "dkim": "fail", "dmarc": "fail"},
+      {"source": "secureserver.net (50.63.10.84, forwarded)", "count": 1, "spf": "fail", "dkim": "pass", "dmarc": "pass"},
+      {"source": "postal.businessidentity.llc (66.223.49.92, forwarded)", "count": 1, "spf": "fail", "dkim": "pass", "dmarc": "pass"},
+      {"source": "cloudfilter.net (35.89.44.32, forwarded)", "count": 1, "spf": "fail", "dkim": "pass", "dmarc": "pass"},
+      {"source": "206.188.219.139 (not resolved, forwarded)", "count": 1, "spf": "fail", "dkim": "pass", "dmarc": "pass"}
+    ],
+    "notes": "Unknown source shield.security (3.13.18.50) sent 1 message as the domain, failing SPF and DKIM.",
+    "email_subject": "DMARC weekly digest for digigrowthllc.com",
+    "received_at": "2026-11-30T14:44:05Z"
+  }
+]}
