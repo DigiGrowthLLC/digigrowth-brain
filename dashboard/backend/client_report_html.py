@@ -662,6 +662,34 @@ def render_html(report: dict) -> str:
         + '<div class="card appts reveal" id="appts"><div class="ap-empty" id="apMsg">Loading your appointments...</div>'
           '<div id="apList"></div></div>', "outcomes"))
 
+    # ---- Plans of care (review_campaign.care_summary, 2026-12-01): what the
+    # clinic logged after each evaluation: plan value, visits, payment, and
+    # why people didn't start care.
+    pc = data.get("plans_of_care")
+    if pc:
+        spend = k.get("spend")
+        tv = pc.get("total_plan_value")
+        roas = (f"{tv / spend:.1f}x your ad spend" if tv and spend else None)
+        cells = [
+            ("Started care", _num(pc.get("started")), f'{_num(pc.get("not_started"))} didn\'t start' if pc.get("not_started") else None),
+            ("Plan value", _money(tv) if tv else "–", roas or ("from the plans you logged" if tv else "log plans to see this")),
+            ("Average plan", _money(pc.get("avg_plan_value")) if pc.get("avg_plan_value") else "–", None),
+            ("Average visits", _num(pc.get("avg_visits")) if pc.get("avg_visits") else "–", "per plan of care"),
+        ]
+        pay_names = {"per_visit": "pay per visit", "package": "prepaid package", "insurance": "insurance"}
+        why_names = {"price": "price", "insurance": "wanted to use insurance", "think_about_it": "wanted to think about it",
+                     "schedule": "scheduling", "not_a_fit": "not a good fit", "other": "other"}
+        parts = [f'<span><b>{_num(v)}</b> {pay_names.get(p, p)}</span>' for p, v in (pc.get("payment_mix") or {}).items()]
+        why = sorted((pc.get("not_started_reasons") or {}).items(), key=lambda x: -x[1])
+        if why:
+            parts.append('<span>Didn\'t start: ' + ", ".join(f'{why_names.get(r, r)} ({n})' for r, n in why) + '</span>')
+        if pc.get("with_plan_logged", 0) < pc.get("started", 0):
+            parts.append(f'<span>{pc["started"] - pc["with_plan_logged"]} new patient(s) still need their plan of care logged</span>')
+        extra = ('<div class="brk">' + "".join(parts) + '</div>') if parts else ""
+        add((head("Plans of care", "heart", "What your new patients signed up for",
+                  "From the plan of care your team logs after each evaluation" + (" during the campaign." if final else " this week."))
+             + mini("New patients and plan value", cells, extra), "care"))
+
     # ---- Google reviews (review_campaign.py, 2026-12-01): review-ask texts
     # sent when a patient's plan of care ends, and the clinic's Google rating.
     gr = data.get("google_reviews")
@@ -788,7 +816,7 @@ def render_html(report: dict) -> str:
 
     # Order (Dylan, 2026-11-17): results, then what the clinic needs to do, then the read and the detail;
     # the forms near the end and the next-campaign pitch last.
-    order = ["results", "outcomes", "read", "journey", "comms", "reviews", "weeks", "quality", "answers", "share", "questions", "next"]
+    order = ["results", "outcomes", "read", "journey", "care", "comms", "reviews", "weeks", "quality", "answers", "share", "questions", "next"]
     parts = []
     for i, sid in enumerate([o for o in order if o in blocks]):
         inner = blocks[sid].replace("{NUM}", "%02d" % (i + 1))

@@ -32,44 +32,13 @@ function fmtWhen(ts) {
 // ratingUrl (client portal only): once Showed + Closed are picked, the card
 // asks whether the patient was a good fit — the lead-quality loop in
 // backend csm_extras.py (tags the contact, feeds reports, flags targeting).
-// Plan of care end = first visit + length (calendar months, like the backend's
-// review_campaign.plan_end). Returns YYYY-MM-DD.
-function planEnd(startIso, length, unit) {
-  const n = parseInt(length, 10);
-  if (!startIso || !n || n < 1) return "";
-  const d = new Date(startIso);
-  if (unit === "months") {
-    const day = d.getDate();
-    d.setDate(1); d.setMonth(d.getMonth() + n);
-    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
-  } else {
-    d.setDate(d.getDate() + n * 7);
-  }
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-// reviewUrl (client portal only): once Showed + Closed are picked, the card
-// asks for visits + plan-of-care length and schedules the Google review text
-// for when the plan ends (backend review_campaign.py).
-export default function AppointmentOutcomeCard({ appointment, patchUrl, ratingUrl, reviewUrl, onClose, onSaved, showRevenueFields = false }) {
+export default function AppointmentOutcomeCard({ appointment, patchUrl, ratingUrl, onClose, onSaved, showRevenueFields = false }) {
   const [show, setShow]   = useState(appointment.outcome_show || null);
   const [close, setClose] = useState(appointment.outcome_close || null);
   const [fit, setFit]     = useState(appointment.fit_rating || null);
   const [fitNote, setFitNote] = useState(appointment.fit_note || "");
   const askFit = !!ratingUrl && show === "show" && close === "closed";
   const [notes, setNotes] = useState(appointment.outcome_notes || "");
-  const askCare = !!reviewUrl && show === "show" && close === "closed";
-  const reviewSent = appointment.review_status === "sent";
-  const [visits, setVisits] = useState(appointment.care_visits != null ? String(appointment.care_visits) : "");
-  const [planLen, setPlanLen] = useState(appointment.care_plan_length != null ? String(appointment.care_plan_length) : "");
-  const [planUnit, setPlanUnit] = useState(appointment.care_plan_unit || "weeks");
-  const [scheduleReview, setScheduleReview] = useState(
-    appointment.review_status ? ["scheduled", "waiting_link"].includes(appointment.review_status) : appointment.review_campaign_on !== false
-  );
-  const [sendOn, setSendOn] = useState(appointment.review_send_on ? String(appointment.review_send_on).slice(0, 10) : "");
-  const [sendOnEdited, setSendOnEdited] = useState(!!appointment.review_send_on);
-  const autoSendOn = planEnd(appointment.appointment_at, planLen, planUnit);
-  const effectiveSendOn = sendOnEdited && sendOn ? sendOn : autoSendOn;
   // Agency-level sales KPIs (Dylan's own pipeline only) -- only ever read,
   // sent, and rendered when showRevenueFields is true (internal
   // AppointmentsPanel). Never wired into the client-portal usage of this
@@ -105,27 +74,6 @@ export default function AppointmentOutcomeCard({ appointment, patchUrl, ratingUr
         setSaving(false);
         return;
       }
-      let review = null;
-      if (askCare && (visits || planLen || scheduleReview)) {
-        if (scheduleReview && !reviewSent && !effectiveSendOn) {
-          setErr("Outcome saved. Add how long the plan of care is (or a send date) to schedule the review text.");
-          setSaving(false);
-          return;
-        }
-        const rr = await fetch(reviewUrl, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            visits: visits || null, plan_length: planLen || null, plan_unit: planUnit,
-            schedule: scheduleReview && !reviewSent, send_on: effectiveSendOn || null,
-          }),
-        });
-        review = await rr.json().catch(() => ({}));
-        if (!rr.ok) {
-          setErr(review.detail || "Outcome saved, but the review text couldn't be scheduled.");
-          setSaving(false);
-          return;
-        }
-      }
       if (askFit && fit) {
         await fetch(ratingUrl, {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -133,9 +81,7 @@ export default function AppointmentOutcomeCard({ appointment, patchUrl, ratingUr
         }).catch(() => {});
       }
       const saved = { ...appointment, outcome_show: show, outcome_close: close, outcome_notes: notes.trim() || null,
-        ...(askFit && fit ? { fit_rating: fit, fit_note: fitNote.trim() || null } : {}),
-        ...(review ? { care_visits: review.visits, care_plan_length: review.plan_length, care_plan_unit: review.plan_unit,
-          review_status: review.status, review_send_on: review.send_on, review_sent_at: review.sent_at } : {}) };
+        ...(askFit && fit ? { fit_rating: fit, fit_note: fitNote.trim() || null } : {}) };
       if (resp.blueprint) {
         saved.own_blueprint_status = resp.blueprint.status;
         saved.own_blueprint_url = resp.blueprint.url || null;
@@ -228,63 +174,6 @@ export default function AppointmentOutcomeCard({ appointment, patchUrl, ratingUr
                 className="dg-input" style={{ width: "100%", boxSizing: "border-box", marginTop: 10, fontSize: 12 }}
                 placeholder={fit === "good" ? "What made them a great fit? (optional)" : "Why not? e.g. wanted insurance billing (optional)"}
               />
-            )}
-          </div>
-        )}
-
-        {askCare && (
-          <div style={{ padding: 14, borderRadius: 10, background: "rgba(20,200,130,0.06)", border: "1px solid rgba(20,200,130,0.22)", display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <div style={{ flex: "1 1 110px" }}>
-                <div style={labelStyle}>HOW MANY VISITS?</div>
-                <input type="number" min="1" value={visits} onChange={(e) => setVisits(e.target.value)} disabled={saving}
-                  className="dg-input" style={{ width: "100%", boxSizing: "border-box" }} placeholder="e.g. 12" />
-              </div>
-              <div style={{ flex: "2 1 180px" }}>
-                <div style={labelStyle}>PLAN OF CARE LENGTH</div>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <input type="number" min="1" value={planLen} onChange={(e) => setPlanLen(e.target.value)} disabled={saving}
-                    className="dg-input" style={{ width: 80, boxSizing: "border-box" }} placeholder="e.g. 8" />
-                  <select value={planUnit} onChange={(e) => setPlanUnit(e.target.value)} disabled={saving}
-                    className="dg-input" style={{ flex: 1 }}>
-                    <option value="weeks">weeks</option>
-                    <option value="months">months</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            {reviewSent ? (
-              <div style={{ fontSize: 12, color: "#14c882" }}>
-                Google review text sent{appointment.review_sent_at ? ` on ${new Date(appointment.review_sent_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}.
-              </div>
-            ) : (
-              <div>
-                <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 13, color: "#e8f0ff", fontWeight: 600 }}>
-                  <input type="checkbox" checked={scheduleReview} onChange={(e) => setScheduleReview(e.target.checked)} disabled={saving} />
-                  Schedule Google review text
-                </label>
-                {scheduleReview && (
-                  <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12, color: "#7f9cc4" }}>
-                    <span>Sends</span>
-                    <input type="date" value={effectiveSendOn} disabled={saving}
-                      onChange={(e) => { setSendOn(e.target.value); setSendOnEdited(!!e.target.value); }}
-                      className="dg-input" style={{ fontSize: 12, padding: "4px 8px" }} />
-                    <span>
-                      {effectiveSendOn
-                        ? (sendOnEdited ? "(your pick)" : "(the day their plan ends)")
-                        : "once you add the plan length"}
-                    </span>
-                  </div>
-                )}
-                {scheduleReview && appointment.review_campaign_on === false && (
-                  <div style={{ fontSize: 11, color: "#e0a040", marginTop: 6 }}>
-                    Google review texts are switched off on your Messaging tab, so this waits until they're back on.
-                  </div>
-                )}
-                <div style={{ fontSize: 11, color: "#5a7aa0", marginTop: 6 }}>
-                  Texts them a link to leave you a Google review, with one reminder 3 days later. See it on your Messaging tab.
-                </div>
-              </div>
             )}
           </div>
         )}

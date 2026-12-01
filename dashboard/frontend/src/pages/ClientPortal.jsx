@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import { SECTIONS as ALL_SECTIONS } from "../onboardingSections.js";
 import PeriodToggle from "../components/PeriodToggle.jsx";
-import AppointmentOutcomeCard from "../AppointmentOutcomeCard.jsx";
+import PatientOutcomeCard from "../PatientOutcomeCard.jsx";
 import PatientIntake from "../PatientIntake.jsx";
 
 // Shared "All Time / Month / Week / Today" bucket vocabulary — matches
@@ -2243,8 +2243,10 @@ function fmtLocal(iso, tz) {
 // "click the appointment -> graphic card" pattern as the internal OS's
 // AppointmentsPanel.jsx, sharing the same modal component.
 function OutcomeSummary({ appointment, onClick }) {
-  const showLabel  = appointment.outcome_show === "show" ? "Show" : appointment.outcome_show === "no_show" ? "No Show" : null;
-  const closeLabel = appointment.outcome_close === "closed" ? "Closed" : appointment.outcome_close === "not_closed" ? "Not Closed" : null;
+  const showLabel  = appointment.outcome_show === "show" ? "Attended" : appointment.outcome_show === "no_show" ? "No-show" : null;
+  const closeLabel = appointment.outcome_close === "closed"
+    ? `Started care${appointment.care_plan_value ? ` · $${Number(appointment.care_plan_value).toLocaleString()}` : ""}`
+    : appointment.outcome_close === "not_closed" ? "Didn't start" : null;
   const showColor  = appointment.outcome_show === "show" ? "#14c882" : "#dc3c3c";
   const closeColor = appointment.outcome_close === "closed" ? "#14c882" : "#dc3c3c";
   const hasOutcome = showLabel || closeLabel;
@@ -2378,11 +2380,11 @@ function AppointmentsTab({ token }) {
       </div>
 
       {outcomeTarget && (
-        <AppointmentOutcomeCard
+        <PatientOutcomeCard
           appointment={outcomeTarget}
           patchUrl={`/portal-api/${token}/appointments/${outcomeTarget.id}`}
           ratingUrl={`/portal-api/${token}/lead-quality/${outcomeTarget.id}`}
-          reviewUrl={`/portal-api/${token}/review-request/${outcomeTarget.id}`}
+          careUrl={`/portal-api/${token}/review-request/${outcomeTarget.id}`}
           onClose={() => setOutcomeTarget(null)}
           onSaved={handleOutcomeSaved}
         />

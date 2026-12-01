@@ -1195,6 +1195,9 @@ async def portal_appointments(token: str, status: str = "scheduled"):
             f"""
             SELECT ar.*, c.owner, c.notes, q.rating AS fit_rating, q.note AS fit_note,
                    rr.visits AS care_visits, rr.plan_length AS care_plan_length, rr.plan_unit AS care_plan_unit,
+                   rr.visits_per_week AS care_visits_per_week, rr.payment_type AS care_payment_type,
+                   rr.visit_rate::float AS care_visit_rate, rr.package_price::float AS care_package_price,
+                   rr.plan_value::float AS care_plan_value, rr.not_started_reason AS care_not_started_reason,
                    rr.status AS review_status, rr.send_on AS review_send_on, rr.sent_at AS review_sent_at,
                    COALESCE(cmc.review_campaign_enabled, true) AS review_campaign_on
             FROM appointment_reminders ar

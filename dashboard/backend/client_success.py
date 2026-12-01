@@ -359,6 +359,12 @@ async def gather(client_id: int, kind: str) -> dict:
             (base or {}).get("google_review_count"))
     except Exception as e:
         print(f"[client_success] google review summary failed for {client_id}: {e}")
+    try:
+        import review_campaign
+        data["plans_of_care"] = await review_campaign.care_summary(
+            client_id, launched if kind == "final" else datetime.now(timezone.utc) - timedelta(days=7))
+    except Exception as e:
+        print(f"[client_success] plan of care summary failed for {client_id}: {e}")
     data["comms_to_date"] = await _comms_stats(client_id, launched)
     if kind == "weekly":
         data["week"] = _slim_funnel(await build_funnel(client_id, "week"))
@@ -422,6 +428,11 @@ def _system_prompt(brief: str, kind: str) -> str:
         "Treat it as the most important signal about targeting: thank them for rating, and turn 'not a fit' notes into "
         "a concrete next step. If 'unrated' > 0, one client_asks bullet should ask them to answer 'good fit?' for those "
         "patients when marking appointments in their portal.\n"
+        "- 'plans_of_care' (if present) is what the clinic logged after each evaluation: patients who started a plan "
+        "of care, plan value (total/average, from per-visit rate x visits or the package price), average visits, how "
+        "they pay, and why others didn't start (price, insurance, think_about_it, schedule, not_a_fit, other). Compare "
+        "total_plan_value to ad spend when both exist (revenue the ads produced). Turn a common not-started reason "
+        "into a next step. If with_plan_logged < started, ask them to fill in the plan of care for every new patient.\n"
         "- 'google_reviews' (if present) is the Google review campaign: review-ask texts sent to patients whose plan "
         "of care ended, what's scheduled, and the clinic's Google rating/count ('new_google_reviews' = gained since the "
         "earlier report, null if unknown). Give it one quick-read line when texts went out or reviews grew. If "

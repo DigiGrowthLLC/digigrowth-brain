@@ -1,4 +1,4 @@
-"""Google review campaign (client service, 2026-12-01).
+"""Plan of care + Google review campaign (client service, 2026-12-01).
 
 When a clinic marks an appointment Showed + Closed in its portal, the outcome
 card also asks how many visits the patient bought and how long their plan of
@@ -61,6 +61,14 @@ async def ensure_schema(conn) -> None:
             updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
         );
         CREATE INDEX IF NOT EXISTS idx_review_requests_due ON client_review_requests(status, send_on);
+        -- Plan of care details (2026-12-01): frequency x duration, payment and plan value,
+        -- or why they didn't start care.
+        ALTER TABLE client_review_requests ADD COLUMN IF NOT EXISTS visits_per_week INTEGER;
+        ALTER TABLE client_review_requests ADD COLUMN IF NOT EXISTS payment_type TEXT;
+        ALTER TABLE client_review_requests ADD COLUMN IF NOT EXISTS visit_rate NUMERIC(10,2);
+        ALTER TABLE client_review_requests ADD COLUMN IF NOT EXISTS package_price NUMERIC(10,2);
+        ALTER TABLE client_review_requests ADD COLUMN IF NOT EXISTS plan_value NUMERIC(10,2);
+        ALTER TABLE client_review_requests ADD COLUMN IF NOT EXISTS not_started_reason TEXT;
     """)
 
 
@@ -119,19 +127,41 @@ def fill(template: str, first_name: str, business: str, link: str) -> str:
     return text.replace("Hi there,", "Hi,")
 
 
+PAYMENT_TYPES = ("per_visit", "package", "insurance")
+NOT_STARTED_REASONS = ("price", "insurance", "think_about_it", "schedule", "not_a_fit", "other")
+
+
 async def save_request(client_id: int, appointment_id: int, body: dict) -> dict | None:
-    """From the portal outcome card. Returns the stored row, None if the
-    appointment isn't this client's."""
+    """Plan of care from the portal outcome card (or the report page): visits
+    (frequency x duration), how they pay and what the plan is worth, why they
+    didn't start care, and whether to schedule the Google review text for
+    the day care ends. Returns the stored row, None if the appointment isn't
+    this client's."""
     def _int(v, lo, hi):
         try:
-            n = int(v)
+            n = int(float(v))
         except (TypeError, ValueError):
             return None
         return n if lo <= n <= hi else None
 
-    visits = _int(body.get("visits"), 1, 500)
+    def _money(v):
+        try:
+            n = round(float(str(v).replace("$", "").replace(",", "")), 2)
+        except (TypeError, ValueError):
+            return None
+        return n if 0 <= n <= 1_000_000 else None
+
+    per_week = _int(body.get("visits_per_week"), 1, 14)
     length = _int(body.get("plan_length"), 1, 104)
     unit = body.get("plan_unit") if body.get("plan_unit") in ("weeks", "months") else "weeks"
+    visits = _int(body.get("visits"), 1, 500)
+    if not visits and per_week and length and unit == "weeks":
+        visits = per_week * length
+    payment = body.get("payment_type") if body.get("payment_type") in PAYMENT_TYPES else None
+    rate = _money(body.get("visit_rate")) if payment in ("per_visit", "insurance") else None
+    package = _money(body.get("package_price")) if payment == "package" else None
+    value = package if payment == "package" else (round(rate * visits, 2) if rate is not None and visits else None)
+    reason = body.get("not_started_reason") if body.get("not_started_reason") in NOT_STARTED_REASONS else None
     schedule = bool(body.get("schedule"))
     send_on = None
     if body.get("send_on"):
@@ -149,40 +179,52 @@ async def save_request(client_id: int, appointment_id: int, body: dict) -> dict 
                WHERE a.id = $1 AND c.client_id = $2 AND NOT c.is_client_anchor""", appointment_id, client_id)
         if not appt:
             return None
+        started = appt["outcome_show"] == "show" and appt["outcome_close"] == "closed"
+        if not started:
+            schedule = False
+        else:
+            reason = None
+        care = (visits, length, unit, per_week, payment, rate, package, value, reason)
         existing = await conn.fetchrow("SELECT * FROM client_review_requests WHERE appointment_id = $1", appointment_id)
         if existing and existing["status"] == "sent":
-            # Already asked: keep the care details current, never re-send.
+            # Already asked: keep the plan details current, never re-send.
             await conn.execute(
-                "UPDATE client_review_requests SET visits = $2, plan_length = $3, plan_unit = $4, updated_at = now() "
-                "WHERE id = $1", existing["id"], visits, length, unit)
+                """UPDATE client_review_requests SET visits = $2, plan_length = $3, plan_unit = $4, visits_per_week = $5,
+                     payment_type = $6, visit_rate = $7, package_price = $8, plan_value = $9, not_started_reason = $10,
+                     updated_at = now() WHERE id = $1""", existing["id"], *care)
             return dict(await conn.fetchrow("SELECT * FROM client_review_requests WHERE id = $1", existing["id"]))
 
-        if schedule:
-            if appt["outcome_show"] != "show" or appt["outcome_close"] != "closed":
-                raise ValueError("Only patients who showed and signed up get the review text.")
-            if not send_on:
-                if not length:
-                    raise ValueError("Add how long the plan of care is, or pick a send date.")
-                tz = await clinic_timezone(conn, client_id)
-                from zoneinfo import ZoneInfo
-                start = appt["appointment_at"].astimezone(ZoneInfo(tz)).date()
-                send_on = plan_end(start, length, unit)
+        if schedule and not send_on:
+            if not length:
+                raise ValueError("Add how long the plan of care is, or pick a send date.")
+            tz = await clinic_timezone(conn, client_id)
+            from zoneinfo import ZoneInfo
+            start = appt["appointment_at"].astimezone(ZoneInfo(tz)).date()
+            send_on = plan_end(start, length, unit)
         status = "scheduled" if schedule else "off"
         phone = appt["prospect_phone"] or appt["contact_phone"]
         if schedule and not phone:
             raise ValueError("This patient has no phone number on file.")
         row = await conn.fetchrow(
             """INSERT INTO client_review_requests
-                 (client_id, appointment_id, contact_id, patient_name, phone, visits, plan_length, plan_unit, send_on, status)
-               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+                 (client_id, appointment_id, contact_id, patient_name, phone, visits, plan_length, plan_unit,
+                  visits_per_week, payment_type, visit_rate, package_price, plan_value, not_started_reason, send_on, status)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
                ON CONFLICT (appointment_id) DO UPDATE SET
                  phone = EXCLUDED.phone, patient_name = EXCLUDED.patient_name, visits = EXCLUDED.visits,
-                 plan_length = EXCLUDED.plan_length, plan_unit = EXCLUDED.plan_unit, send_on = EXCLUDED.send_on,
-                 status = EXCLUDED.status, error = NULL, updated_at = now()
+                 plan_length = EXCLUDED.plan_length, plan_unit = EXCLUDED.plan_unit,
+                 visits_per_week = EXCLUDED.visits_per_week, payment_type = EXCLUDED.payment_type,
+                 visit_rate = EXCLUDED.visit_rate, package_price = EXCLUDED.package_price,
+                 plan_value = EXCLUDED.plan_value, not_started_reason = EXCLUDED.not_started_reason,
+                 send_on = EXCLUDED.send_on, status = EXCLUDED.status, error = NULL, updated_at = now()
                RETURNING *""",
-            client_id, appointment_id, appt["contact_id"], appt["prospect_name"], phone, visits, length, unit,
+            client_id, appointment_id, appt["contact_id"], appt["prospect_name"], phone, *care[:8], reason,
             send_on if schedule else (existing["send_on"] if existing else None), status)
-    return dict(row)
+    out = dict(row)
+    for k in ("visit_rate", "package_price", "plan_value"):
+        if out.get(k) is not None:
+            out[k] = float(out[k])
+    return out
 
 
 async def cancel_for_appointment(appointment_id: int) -> None:
@@ -362,3 +404,39 @@ async def report_summary(client_id: int, since: datetime, before_count: int | No
     if not (out["texts_sent"] or out["scheduled"] or out["texts_sent_total"] or missing):
         return None
     return out
+
+
+async def care_summary(client_id: int, since: datetime) -> dict | None:
+    """Plans of care the clinic logged for evaluations since `since` (report
+    data): how many started, total + average plan value, average visits,
+    payment mix, and why the others didn't start."""
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT a.outcome_close, rr.visits, rr.payment_type, rr.plan_value, rr.not_started_reason
+               FROM appointment_reminders a JOIN contacts c ON c.id = a.contact_id
+               LEFT JOIN client_review_requests rr ON rr.appointment_id = a.id
+               WHERE c.client_id = $1 AND NOT c.is_client_anchor AND a.outcome_show = 'show'
+                 AND a.outcome_close IS NOT NULL AND a.appointment_at >= $2 AND a.status != 'canceled'""",
+            client_id, since)
+    started = [r for r in rows if r["outcome_close"] == "closed"]
+    if not started and not any(r["not_started_reason"] for r in rows):
+        return None
+    values = [float(r["plan_value"]) for r in started if r["plan_value"] is not None]
+    visits = [r["visits"] for r in started if r["visits"]]
+    mix: dict[str, int] = {}
+    for r in started:
+        if r["payment_type"]:
+            mix[r["payment_type"]] = mix.get(r["payment_type"], 0) + 1
+    reasons: dict[str, int] = {}
+    for r in rows:
+        if r["outcome_close"] == "not_closed" and r["not_started_reason"]:
+            reasons[r["not_started_reason"]] = reasons.get(r["not_started_reason"], 0) + 1
+    return {
+        "started": len(started), "not_started": sum(1 for r in rows if r["outcome_close"] == "not_closed"),
+        "with_plan_logged": sum(1 for r in started if r["visits"] or r["payment_type"]),
+        "total_plan_value": round(sum(values), 2) if values else None,
+        "avg_plan_value": round(sum(values) / len(values), 2) if values else None,
+        "avg_visits": round(sum(visits) / len(visits), 1) if visits else None,
+        "payment_mix": mix, "not_started_reasons": reasons,
+    }
