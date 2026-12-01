@@ -158,7 +158,8 @@ async def create_instant_form(client_id: int) -> dict:
     privacy_url = f"{base}/privacy/{lp}" if lp else f"{base}/privacy"
 
     body = {
-        "name": f"{practice} - New Patient (DigiGrowth {datetime.now().strftime('%Y-%m-%d')})",
+        # Time included: Meta refuses a duplicate form name, and a rebuild can land on the same day.
+        "name": f"{practice} - New Patient (DigiGrowth {datetime.now().strftime('%Y-%m-%d %H%M')})",
         "locale": "en_US",
         "questions": json.dumps([{"type": "FULL_NAME"}, {"type": "PHONE"}, {"type": "EMAIL"}]),
         "privacy_policy": json.dumps({"url": privacy_url, "link_text": "Privacy Policy"}),
