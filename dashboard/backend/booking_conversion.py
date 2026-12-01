@@ -436,10 +436,17 @@ async def ai_check_availability(client_id: int, after_date: str | None) -> list[
             start = None
     out = await be.get_slots(client_id, ev["id"], from_day=start, days=min(ev["max_days_ahead"] + 1, 31))
     tz = ZoneInfo(out["timezone"])
+    picked: list[datetime] = []
     for d in out["days"]:
         if d["slots"]:
-            return [datetime.fromisoformat(x.replace("Z", "+00:00")).astimezone(tz) for x in d["slots"]]
-    return []
+            picked += [datetime.fromisoformat(x.replace("Z", "+00:00")).astimezone(tz) for x in d["slots"]]
+            # Agents offer two times. A day with one opening gets the next
+            # open day's first time as the second option; otherwise the voice
+            # agent invented a second time that wasn't open (Boulder test
+            # call, 2026-11-30: "Wednesday at noon").
+            if len(picked) >= 2:
+                return picked
+    return picked
 
 
 async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, time_str: str) -> dict:

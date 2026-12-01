@@ -1481,10 +1481,17 @@ async def _calendar_config(conn, client_id: int):
 def _format_openings(day_times: list[datetime]) -> str:
     """One day's slots (local, sorted) -> the earliest and latest as an
     either/or: two options 30 minutes apart aren't a real choice."""
-    day_label = f"{day_times[0]:%A, %B} {day_times[0].day}"
+    label = lambda t: f"{t:%A, %B} {t.day}"
+    tm = lambda t: t.strftime("%I:%M %p").lstrip("0")
+    only = (" These are the ONLY open times: offer exactly these, never a different day or time.")
+    if len(day_times) >= 2 and day_times[0].date() != day_times[1].date():
+        a, b = day_times[0], day_times[1]
+        return (f"Earliest real openings (clinic's local time): {label(a)} at {tm(a)} "
+                f"or {label(b)} at {tm(b)}.{only}")
+    day_label = label(day_times[0])
     picks = [day_times[0], day_times[-1]] if len(day_times) >= 2 else day_times[:1]
-    times = [t.strftime("%I:%M %p").lstrip("0") for t in picks]
-    return f"Earliest real openings (clinic's local time): {day_label} at {' or '.join(times)}"
+    times = [tm(t) for t in picks]
+    return f"Earliest real openings (clinic's local time): {day_label} at {' or '.join(times)}.{only}"
 
 
 async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_input: dict) -> str:
