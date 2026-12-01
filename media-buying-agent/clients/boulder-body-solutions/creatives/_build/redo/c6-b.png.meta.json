@@ -1,0 +1,8 @@
+{
+  "model": "fal-ai/nano-banana-pro",
+  "prompt": "Vertical front-camera selfie, regular man about 50, glasses, plain flannel shirt, standing in a cluttered garage next to a workbench, flat fluorescent light. He holds a folded printed sheet of paper toward the camera, text blurred and unreadable, the other hand on his lower back. Wry, fed-up expression, mid-sentence. Shot on an older iPhone front camera by a regular person, NOT cinematic, NOT a model: ordinary average-looking face with uneven skin, a few blemishes, slightly crooked teeth, imperfect off-center framing, mild overexposure, flat unflattering light, slight motion blur and compression noise, no color grading, no shallow depth of field, everything in the background reasonably in focus. No phone visible in frame, no text, no logos on clothing, no watermark.",
+  "request_id": "01a1c270-d9a1-71d0-a5fc-9f9d7c226b6b",
+  "generated_at": "2026-11-09T22:32:17.374873+00:00",
+  "aspect": "9:16",
+  "ref": null
+}

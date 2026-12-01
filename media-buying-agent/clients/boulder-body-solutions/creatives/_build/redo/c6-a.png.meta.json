@@ -1,0 +1,8 @@
+{
+  "model": "fal-ai/nano-banana-pro",
+  "prompt": "Vertical front-camera selfie, ordinary man about 52, slightly overweight, thinning gray hair, plain gray quarter-zip, sitting at a messy kitchen table with mail and a coffee mug under flat ceiling lights in the evening. He holds a sheet of printed paper near the camera, the text on it blurred and unreadable. Skeptical tired expression, mid-sentence. Shot on an older iPhone front camera by a regular person, NOT cinematic, NOT a model: ordinary average-looking face with uneven skin, a few blemishes, slightly crooked teeth, imperfect off-center framing, mild overexposure, flat unflattering light, slight motion blur and compression noise, no color grading, no shallow depth of field, everything in the background reasonably in focus. No phone visible in frame, no text, no logos on clothing, no watermark.",
+  "request_id": "01a1c270-d99d-7440-b0a4-dc3d38ff18be",
+  "generated_at": "2026-11-09T22:32:17.379203+00:00",
+  "aspect": "9:16",
+  "ref": null
+}

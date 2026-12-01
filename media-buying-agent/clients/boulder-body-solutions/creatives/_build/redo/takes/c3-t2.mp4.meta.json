@@ -1,0 +1,8 @@
+{
+  "model": "fal-ai/veo3.1/fast/image-to-video",
+  "prompt": "Handheld front-camera selfie video, vertical 9:16, candid UGC, ordinary phone quality. The man, early 40s, annoyed and a bit out of breath, plain conversational American voice, talks straight into the camera and says exactly: \"A DPT in Boulder tests which muscles quit, one by one. Before you hang up the shoes.\" Wind and gravel-lot ambience, a car door in the distance. No music, no subtitles, no on-screen text.",
+  "request_id": "01a1c27e-e9b8-7531-9167-431be9289ece",
+  "generated_at": "2026-11-09T22:47:38.763817+00:00",
+  "source_image": "../media-buying-agent/clients/boulder-body-solutions/creatives/_build/redo/c3-a.png",
+  "duration": "8"
+}

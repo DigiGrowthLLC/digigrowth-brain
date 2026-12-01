@@ -9,7 +9,7 @@ Campaign **Boulder Body Solutions | $49 Why-It-Keeps-Coming-Back | Leads | Dec 2
 - **Ad setup:** Create ad → Single image or video.
 - **Media:** videos are already in the account's media library (search the file name). Pick the **4x5** file first, then **Edit placements → Stories & Reels** and swap in the **9x16** file.
 - **Primary text / Headline:** add all 3 texts and all 5 headlines below (Add text options).
-- **Call to action:** **Sign up** (never Book Now: Meta rejects it with an Instant Form).
+- **Call to action:** **Get offer** (never Book Now: Meta rejects it with an Instant Form).
 - **Instant Form:** *Boulder Body Solutions - New Patient (DigiGrowth 2026-12-01)*.
 - **Description:** leave blank. **Ad status:** leave paused / don't publish until we go live.
 

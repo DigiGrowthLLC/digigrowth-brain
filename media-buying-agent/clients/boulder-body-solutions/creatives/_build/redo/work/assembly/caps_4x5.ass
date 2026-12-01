@@ -1,0 +1,22 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1350
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Segoe UI Black,72,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,6,2,2,60,60,110,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.22,0:00:01.02,Cap,,0,0,0,,A scan can't
+Dialogue: 0,0:00:01.02,0:00:01.82,Cap,,0,0,0,,show which muscles
+Dialogue: 0,0:00:01.82,0:00:02.60,Cap,,0,0,0,,turn on.
+Dialogue: 0,0:00:02.60,0:00:03.46,Cap,,0,0,0,,A DPT in
+Dialogue: 0,0:00:03.46,0:00:04.62,Cap,,0,0,0,,Boulder tests exactly
+Dialogue: 0,0:00:04.62,0:00:05.56,Cap,,0,0,0,,that one muscle
+Dialogue: 0,0:00:05.56,0:00:06.50,Cap,,0,0,0,,at a time,
+Dialogue: 0,0:00:06.50,0:00:07.90,Cap,,0,0,0,,49 bucks,
+Dialogue: 0,0:00:08.10,0:00:08.88,Cap,,0,0,0,,10 spots a
+Dialogue: 0,0:00:08.88,0:00:09.40,Cap,,0,0,0,,month.

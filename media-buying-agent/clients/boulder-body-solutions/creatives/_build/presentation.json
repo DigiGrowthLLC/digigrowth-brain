@@ -1,0 +1,193 @@
+{
+ "stages": [
+  {
+   "name": "Unaware",
+   "job": "Teach one surprising idea about why pain keeps coming back.",
+   "h": 60
+  },
+  {
+   "name": "Problem aware",
+   "job": "Say their exact situation out loud so they think \"that's me\".",
+   "h": 94
+  },
+  {
+   "name": "Solution aware",
+   "job": "Show why this is different from everything they've already tried.",
+   "h": 128
+  },
+  {
+   "name": "Product aware",
+   "job": "Make the first visit specific: what happens, what it costs, why now.",
+   "h": 162
+  },
+  {
+   "name": "Most aware",
+   "job": "Real proof and a direct invitation to book.",
+   "h": 196
+  }
+ ],
+ "ads": [
+  {
+   "k": "c5",
+   "slug": "c5-sore-spot",
+   "stage": "Unaware",
+   "title": "The sore spot is the one doing all the work",
+   "who": "People with a lower back that keeps getting tight and sore, who have never heard of MAT.",
+   "why": [
+    "Opens with something people have never heard: often the back isn't the real problem.",
+    "One simple example all the way through: a weak hip muscle stops doing its job, so the lower back does both jobs and keeps getting tight.",
+    "Then MAT in three plain steps: test, hands-on work, test again. No jargon."
+   ],
+   "changed": [
+    "An animated diagram in your colors, your real photo for the testing step, and hands-on close-ups for the other two.",
+    "Ends on your 5.0 Google rating, the #1 BusinessRate award, $49 and this month's 10 spots."
+   ]
+  },
+  {
+   "k": "c1",
+   "slug": "c1-helps-then-back",
+   "stage": "Problem aware",
+   "title": "Feels better... for three days",
+   "who": "Women 40-60 with neck and shoulder tension that massage and chiro only fix for a few days.",
+   "why": [
+    "\"Feels great after a massage, back by Thursday\" was the most common complaint in our research.",
+    "A relatable person tells it in her own car, like a friend would.",
+    "Annette's real review closes it: 20+ years of neck and shoulder pain, and everything she tried."
+   ],
+   "changed": [
+    "An AI actor voices the situation. She never claims to be your patient.",
+    "Cutaways to someone stuck at home with a sore neck, and to a hands-on muscle test.",
+    "Annette's review is shown word for word, first name only."
+   ]
+  },
+  {
+   "k": "c3",
+   "slug": "c3-too-young-to-quit",
+   "stage": "Problem aware",
+   "title": "Told to stop running?",
+   "who": "Boulder runners around 35-50 who've been told to cut back or quit.",
+   "why": [
+    "Being told to give up their sport hurts more than the pain itself. A runner in our research put it as \"too young to give up on my passion\".",
+    "Filmed at a trailhead under the Flatirons, so it reads as local.",
+    "Max's real review proves it: \"countless physical therapists\" before you."
+   ],
+   "changed": [
+    "A regular-looking AI actor at a trailhead lot. He never claims to be your patient.",
+    "Cutaways to a runner on a Boulder trail and a hands-on muscle test.",
+    "Max's review shown word for word."
+   ]
+  },
+  {
+   "k": "c2",
+   "slug": "c2-tried-everything",
+   "stage": "Solution aware",
+   "title": "Massage. Yoga. Pilates. Still there?",
+   "who": "People with years of pain who can list everything they've tried.",
+   "why": [
+    "The list is Annette's real list from her review, so it matches what people actually try.",
+    "Each item crosses out over your hands-on photo, then lands on \"Still there?\"",
+    "Short (15 seconds) and works on mute."
+   ],
+   "changed": [
+    "The list crosses out over someone who's tried it all at home.",
+    "Then a hands-on muscle test, then your real treatment photo."
+   ]
+  },
+  {
+   "k": "c6",
+   "slug": "c6-clean-scan",
+   "stage": "Solution aware",
+   "title": "MRI says normal? Or wear and tear?",
+   "who": "Men and women 45-65 with back pain who've had an MRI, whether it came back \"normal\" or showed \"wear and tear\".",
+   "why": [
+    "Speaks to both groups: people told their scan is fine and people told they have degeneration.",
+    "Explains simply that a scan can't show which muscles are switching on, and that's what you test.",
+    "Never suggests wear and tear rules anyone out. A similar scan ad was one of the cheapest lead-getters in a sister clinic's account."
+   ],
+   "changed": [
+    "Recut so it opens on \"A scan can't show which muscles turn on\" with the new question on screen.",
+    "Cutaway to a hands-on muscle test, then Amie's review."
+   ]
+  },
+  {
+   "k": "c7",
+   "slug": "c7-before-the-injection",
+   "stage": "Solution aware",
+   "title": "One more option before the injection",
+   "who": "People being offered an injection or procedure who want another opinion first.",
+   "why": [
+    "Nicolene's real story does the work: 1.5 years of tennis elbow, PT, a procedure, then \"more improvement than months of PT\" after one visit.",
+    "This angle was the cheapest lead-getter in a sister clinic's account.",
+    "Never tells anyone to skip medical care. It offers a second look."
+   ],
+   "changed": [
+    "Nicolene's story over close-ups of a hands-on arm and hip test.",
+    "Ends on your real treatment photo: \"get a second look\"."
+   ]
+  },
+  {
+   "k": "c8",
+   "slug": "c8-managed-never-fixed",
+   "stage": "Solution aware",
+   "title": "Managed it for years. Never fixed it.",
+   "who": "Climbers, hikers and runners managing the same injury every season.",
+   "why": [
+    "The longer story (40 seconds) lets her explain the quiet-muscle idea in her own words.",
+    "Introduces you by name as the DPT who tests for exactly that.",
+    "Sando's real review: \"moving better than it had been in months\" after one hour."
+   ],
+   "changed": [
+    "An AI actor voices her situation, never as your patient.",
+    "Cutaways to a climber nursing a shoulder and a hands-on shoulder test.",
+    "Sando's review shown word for word."
+   ]
+  },
+  {
+   "k": "c4",
+   "slug": "c4-before-the-lifts",
+   "stage": "Product aware",
+   "title": "Before the lifts open",
+   "who": "Boulder skiers whose knee or back acts up on the mountain.",
+   "why": [
+    "Ski season is the deadline that makes someone book now instead of \"someday\".",
+    "Real ski moments (the last run, the drive up) as the hook.",
+    "Goes straight to the $49 assessment."
+   ],
+   "changed": [
+    "A skier on the hill and a chairlift ride set up the moment.",
+    "Then a hands-on muscle test and your real treatment photo."
+   ]
+  },
+  {
+   "k": "c9",
+   "slug": "c9-boulder-checklist",
+   "stage": "Product aware",
+   "title": "Pain that keeps coming back?",
+   "static": true,
+   "who": "Anyone in Boulder with a knee, hip, back or shoulder that keeps coming back.",
+   "why": [
+    "Three people your ads speak to, at a glance: a runner, a skier, someone stuck with a sore neck.",
+    "Only five things on it: the question, your rating, the photos, the price and this month's spots, and the button."
+   ],
+   "changed": [
+    "Cleaned up: no captions or extra lines, one big Sign up button."
+   ]
+  },
+  {
+   "k": "c10",
+   "slug": "c10-max-review",
+   "stage": "Most aware",
+   "title": "\"Countless physical therapists\"",
+   "static": true,
+   "who": "People who already know of you and need one more reason to book.",
+   "why": [
+    "Max's review is the strongest line in your reviews for someone who's tried PT before.",
+    "Real words, first name only."
+   ],
+   "changed": [
+    "Max's review over a hands-on muscle test.",
+    "Your rating, award, price and this month's spots in one panel."
+   ]
+  }
+ ]
+}

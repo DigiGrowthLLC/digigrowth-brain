@@ -1,7 +1,7 @@
 # c6-clean-scan (Boulder Body Solutions, batch 1, approved 2026-11-09; angle revised 2026-11-10)
 
 Every ad sells: **The Why-It-Keeps-Coming-Back Assessment, $49 (normally $120), 10 new-patient spots this month.** Capture: Meta Instant Form → AI text agent sends the $49 booking link.
-**CTA button: "Sign up"** for every ad. Don't use "Book Now" with an Instant Form: Meta rejected that pairing on Advantage's drafts ("Invalid value field lead_gen_form_id for CTA type: BOOK_NOW").
+**CTA button: "Get offer"** for every ad (Dylan's default for all clients, 2026-11-30; Meta no longer offers "Sign up" for lead ads). Don't use "Book Now" with an Instant Form: Meta rejected that pairing on Advantage's drafts ("Invalid value field lead_gen_form_id for CTA type: BOOK_NOW").
 **Rules applied to every line:** no emoji, no em dashes, situation hooks (never "do you have X pain"), only Aaron's real patients as proof (first names), AI actors speak as people in the situation (never "Aaron fixed me"), no outcome promises, spot line in every CTA, and no "root cause" or "get back to what you love".
 
 ## C6 · Whatever your scan says

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boulder Body Solutions Ads</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Client presentation: editorial reading column for the reasoning, a staircase for the awareness funnel, one row per ad (media left, reasoning right). Boulder Body Solutions pine + amber. */
+:root {
+  --bg: #f4f6f6; --paper: #ffffff; --ink: #14272c; --muted: #5d6c70; --rule: #dbe3e5; --accent: #2b5e4f; --accent-soft: #e1eee9; --warm: #fdf3e0; --orange: #c98a1e;
+  --display: "Archivo Narrow", "Arial Narrow", Arial, sans-serif; --serif: "Source Serif 4", Georgia, serif; --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0e1719; --paper: #152225; --ink: #e6eef0; --muted: #9db0b4; --rule: #263b40;
+  --accent: #7cc3a8; --accent-soft: #1f3a31; --warm: #2c2416; --orange: #ecb24a; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #0e1719; --paper: #152225; --ink: #e6eef0; --muted: #9db0b4; --rule: #263b40; --accent: #7cc3a8; --accent-soft: #1f3a31; --warm: #2c2416; --orange: #ecb24a; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 50px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1100px; margin: 0 auto; padding-block: calc(40px + env(safe-area-inset-top, 0px)) calc(90px + env(safe-area-inset-bottom, 0px)); }
+.hero { border-bottom: 3px solid var(--ink); padding-bottom: 28px; }
+.kicker { font: 600 12px/1.3 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 700 clamp(36px, 6vw, 64px)/1 var(--display); margin: 10px 0 14px; text-wrap: balance; letter-spacing: -.01em; }
+h1 em { font-style: normal; color: var(--accent); }
+.lede { font: 400 20px/1.5 var(--serif); max-width: 62ch; margin: 0; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-top: 24px; border-top: 1px solid var(--rule); }
+.fact { padding: 14px 14px 14px 0; border-bottom: 1px solid var(--rule); min-width: 0; }
+.fact b { display: block; font: 600 11px/1.4 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.fact span { font: 600 19px/1.25 var(--display); }
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+nav.toc a { font: 500 14px/1.2 var(--body); color: var(--ink); text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+nav.toc a:hover, nav.toc a:focus-visible { border-color: var(--accent); outline: none; }
+section { padding-top: 56px; }
+h2 { font: 700 34px/1.1 var(--display); margin: 0 0 14px; text-wrap: balance; }
+.sec-n { font: 600 13px/1 var(--body); color: var(--accent); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
+.prose p, .prose li { font: 400 18px/1.6 var(--serif); max-width: 66ch; }
+.prose ul { padding-left: 20px; display: grid; gap: 8px; }
+.offer-box { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 24px; margin: 18px 0; }
+.offer-name { font: 700 30px/1.1 var(--display); margin: 0 0 6px; }
+.price { display: flex; align-items: baseline; gap: 14px; margin: 6px 0 4px; }
+.price s { font: 700 34px/1 var(--display); color: var(--muted); text-decoration-color: var(--orange); text-decoration-thickness: 4px; }
+.price b { font: 700 64px/1 var(--display); color: var(--orange); }
+.badge { display: inline-block; font: 700 13px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; background: var(--orange); color: #14272c; border-radius: 999px; padding: 8px 12px; margin: 6px 0 10px; }
+.offer-box ul { margin: 8px 0; padding-left: 20px; display: grid; gap: 6px; }
+.offer-box .g { background: var(--accent-soft); color: var(--ink); border-radius: 8px; padding: 12px 14px; font-weight: 500; }
+.ladder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-items: end; margin: 26px 0 10px; }
+.step { display: flex; flex-direction: column; min-width: 0; }
+.step .riser { height: var(--h); background: linear-gradient(180deg, var(--accent-soft), transparent); border-top: 4px solid var(--accent); border-radius: 6px 6px 0 0; }
+.step-body { background: var(--paper); border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 8px 8px; padding: 14px; min-height: 190px; }
+.step-name { font: 700 19px/1.15 var(--display); margin: 0 0 6px; }
+.step p { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.none { font-size: 13px; color: var(--muted); font-style: italic; }
+.ad-chip { font: 600 13px/1 var(--body); padding: 6px 9px; border-radius: 999px; background: var(--ink); color: var(--bg); text-decoration: none; }
+.ad-chip:hover, .ad-chip:focus-visible { background: var(--accent); color: #fff; outline: none; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 18px; }
+.card { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; min-width: 0; }
+.card h3 { font: 700 20px/1.15 var(--display); margin: 0 0 8px; }
+.card p { margin: 0; }
+.card blockquote { font: italic 400 16px/1.5 var(--serif); margin: 10px 0 0; padding-left: 12px; border-left: 3px solid var(--accent); color: var(--muted); }
+.num { font: 700 40px/1 var(--display); color: var(--accent); font-variant-numeric: tabular-nums; }
+.ad { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 30px; padding: 34px 0; border-top: 1px solid var(--rule); }
+.media { min-width: 0; }
+.player video { width: 100%; display: block; border-radius: 14px; background: #000; aspect-ratio: 9 / 16; object-fit: contain; }
+.player.f45 video { aspect-ratio: 4 / 5; }
+.still img { width: 100%; display: block; border-radius: 14px; aspect-ratio: 4 / 5; object-fit: cover; }
+.sizes, .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.sizes button, .tabs button { font: 500 13px/1 var(--body); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; }
+.sizes button.on, .tabs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.info { min-width: 0; }
+.tag { font: 600 12px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.ad-title { font: 700 30px/1.1 var(--display); margin: 6px 0 10px; text-wrap: balance; }
+.who { margin: 0 0 14px; max-width: 70ch; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+h4 { font: 700 16px/1.2 var(--display); letter-spacing: .02em; margin: 14px 0 6px; }
+.two ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; }
+.model { font-size: 13px; color: var(--muted); margin: 10px 0 6px; }
+pre.text { white-space: pre-wrap; font: 15px/1.6 var(--body); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; margin: 0; max-width: 66ch; }
+details { margin-top: 12px; } summary { cursor: pointer; font-weight: 600; }
+.heads { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 16px; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 0; }
+.flow span { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; font-weight: 500; font-size: 15px; }
+.flow i { color: var(--accent); font-style: normal; font-weight: 700; }
+.todo { list-style: none; padding: 0; display: grid; gap: 10px; max-width: 70ch; }
+.plan-h { font: 600 12px/1.3 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 28px 0 12px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.kpi { background: var(--paper); border: 1px solid var(--rule); border-top: 4px solid var(--accent); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.kpi b { display: block; font: 600 11px/1.3 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.kpi .v { display: block; font: 700 30px/1.1 var(--display); color: var(--ink); margin: 6px 0 8px; font-variant-numeric: tabular-nums; }
+.kpi p { margin: 0; font-size: 14px; color: var(--muted); }
+.journey { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+.steps li { position: relative; counter-increment: s; padding: 0 0 18px 52px; min-height: 40px; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 16px/36px var(--body); text-align: center; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: 17px; top: 38px; bottom: 2px; width: 2px; background: var(--rule); }
+.steps li strong { display: block; font: 700 18px/1.25 var(--display); padding-top: 6px; }
+.steps li span { font-size: 14px; color: var(--muted); }
+.steps li.goal::before { content: "✓"; background: var(--orange); color: #14272c; }
+.branch { margin-top: 144px; background: var(--warm); border: 1px solid var(--rule); border-left: 4px solid var(--orange); border-radius: 10px; padding: 16px 18px; }
+.branch .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+.branch h4 { font: 700 18px/1.2 var(--display); margin: 0 0 4px; }
+.branch > p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+.branch ol { margin: 0; padding-left: 20px; }
+.branch li { margin: 0 0 8px; }
+.branch li span { display: block; font-size: 14px; color: var(--muted); }
+@media (max-width: 760px) { .journey { grid-template-columns: 1fr; } .branch { margin-top: 0; } }
+.todo li { background: var(--paper); border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; }
+footer { margin-top: 60px; padding-top: 14px; border-top: 3px solid var(--ink); font-size: 13px; color: var(--muted); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 860px) { .ladder { grid-template-columns: 1fr; } .step .riser { height: 6px; } .step-body { min-height: 0; }
+  .ad { grid-template-columns: 1fr; } .media { max-width: 340px; } .offer-box { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div class="kicker">Prepared for Dr. Aaron Shaver, DPT · Boulder Body Solutions · by DigiGrowth · November 2026</div>
+  <h1>Your first campaign, <em>and why it's built this way</em></h1>
+  <p class="lede">Ten ads for people in Boulder whose pain keeps coming back, from runners and skiers who keep getting pulled out of their sport to people who have tried everything. Each ad speaks to a different person at a different point in deciding to book, and every one invites them to the same first visit.</p>
+  <div class="facts">
+    <div class="fact"><b>The ads</b><span>8 videos · 2 images</span></div>
+    <div class="fact"><b>Made from</b><span>Your photo, 6 of your patients' reviews, 4 AI actors and 6 AI scenes</span></div>
+    <div class="fact"><b>The offer</b><span>$49 Why-It-Keeps-Coming-Back Assessment, 10 a month</span></div>
+    <div class="fact"><b>Test budget</b><span>$30/day · 15 miles · ages 28-70</span></div>
+  </div>
+</header>
+<nav class="toc" aria-label="Sections"><a href="#offer">The offer</a><a href="#funnel">The funnel</a><a href="#research">Research</a><a href="#ads">The ads</a><a href="#plan">How it runs</a></nav>
+
+<section id="offer"><div class="sec-n">1 · The offer</div><h2>One clear first step, named for the problem</h2>
+<div class="offer-box">
+  <div><p class="offer-name">The Why-It-Keeps-Coming-Back Assessment</p>
+    <div class="price"><s>$120</s><b>$49</b></div>
+    <span class="badge">Only 10 a month</span>
+    <p>60 minutes, one on one with you the whole time: their full story and everything they've tried, a muscle-by-muscle MAT test to find the muscles that stopped doing their job, hands-on work on what you find, a re-test so they feel what changed, and a clear plan.</p>
+    <p class="g">"People choose MAT because it actually gets progressive, long term results. Not just symptom relief that lasts a day or a week." Your words, and the idea behind every ad.</p></div>
+  <div><b>Why this offer</b><ul>
+    <li>The name says the exact problem people told us about: it helps, then it comes back.</li>
+    <li>$120 is your real session price, so $49 reads as the deal it is.</li>
+    <li>The only urgency is real: you see every patient yourself, so it's 10 new patients each month, and every ad says "this month". No fake countdowns.</li><li>Proof is real too: your 5.0 Google rating and your #1 BusinessRate award (June 2026) sit on every end card and image ad.</li>
+    <li>Paying $49 at booking fills your schedule with people who show up.</li>
+    <li>The re-test answers the biggest doubt we found ("is this just short-term, like a massage?") in the first visit.</li></ul></div>
+</div></section>
+
+<section id="funnel"><div class="sec-n">2 · The funnel</div><h2>Where each person is, and which ad meets them there</h2>
+<div class="prose"><p>Nobody goes from "my knee is acting up again" to "book a visit" in one step. People move through stages of awareness, and an ad works best when it does the one job of the stage the viewer is in. That's why there are ten different ads instead of ten versions of one.</p></div>
+<div class="ladder">{{LADDER}}</div>
+<div class="prose"><p>Tap an ad's code to jump to it.</p></div></section>
+
+<section id="research"><div class="sec-n">3 · What we learned first</div><h2>Before writing a word</h2>
+<div class="grid3">
+  <div class="card"><div class="num">167</div><h3>Real comments and reviews</h3><p>From runner, climber and back-pain forums, YouTube, Boulder clinic reviews and your own patients. The ads use their exact words.</p></div>
+  <div class="card"><div class="num">43</div><h3>Ads that last</h3><p>Clinic ads that have been running 6+ months (advertisers only keep paying for what works). Every ad text borrows the structure of one of them.</p></div>
+  <div class="card"><div class="num">10</div><h3>Top Boulder clinics checked</h3><p>All rated 4.9 to 5.0 with hundreds of reviews. So your ads don't compete on stars. They compete on a different first visit.</p></div>
+</div>
+<div class="grid3">
+  <div class="card"><h3>It helps, then it comes back</h3><p>The most common complaint by far, across every source.</p><blockquote>"all help but don't fix the problem"</blockquote></div>
+  <div class="card"><h3>They can list everything they've tried</h3><p>Massage, chiro, PT, dry needling, injections. Your reviews say the same.</p><blockquote>"countless physical therapists that were unable to treat me effectively"</blockquote></div>
+  <div class="card"><h3>Active people fear losing their sport</h3><p>Being told to quit hurts more than the pain.</p><blockquote>"I'm only 40 and too young to give up on my passion"</blockquote></div>
+</div></section>
+
+
+<section id="ads"><div class="sec-n">4 · The ads</div><h2>The ten ads, in funnel order</h2>
+<div class="prose"><p>Each video comes in two sizes: tall for Reels and Stories, and 4:5 for the feed. Tap the size buttons to compare. The AI actors and scenes show situations, never you and never your patients. Every result shown comes from one of your real reviews, and you appear only in your own photo.</p></div>
+{{ADS}}
+</section>
+
+
+<section id="plan"><div class="sec-n">5 · How it runs</div><h2>How we'll run and judge it</h2>
+<div class="plan-h">The setup</div>
+<div class="kpis">
+  <div class="kpi"><b>Campaign</b><span class="v">10 ads, 1 form</span><p>One campaign and one ad group on Facebook and Instagram. Meta moves the budget toward the ads that bring in leads.</p></div>
+  <div class="kpi"><b>Who sees it</b><span class="v">Ages 28&ndash;70</span><p>Within about 15 miles of your office on Baseline Rd: Boulder, Louisville, Lafayette, Superior, Gunbarrel and Niwot.</p></div>
+  <div class="kpi"><b>Budget</b><span class="v">$30 a day</span><p>For 30 days, about $900. Each week we check paid assessments; if we're behind pace, we fix the weakest piece first.</p></div>
+  <div class="kpi"><b>What counts</b><span class="v">7&ndash;10 paid visits</span><p>Paid $49 assessments in 30 days. Not clicks, likes or form fills.</p></div>
+</div>
+<div class="plan-h">Exactly what happens after someone taps an ad</div>
+<div class="journey">
+  <ol class="steps">
+    <li><strong>Sees one of the ten ads</strong><span>On Facebook or Instagram, matched to where they are: a runner sees the running ad, someone who's tried everything sees that one.</span></li>
+    <li><strong>Fills in a short form, without leaving the app</strong><span>Name, phone and email are filled in by Meta. Two quick questions: what they've already tried, and a yes that they're OK with the $49 assessment. That screens out people who only want something free.</span></li>
+    <li><strong>The AI voice agent calls them within about a minute</strong><span>While they're still thinking about it. It answers their questions about the assessment, how you work and where you are, then helps them pick a time and texts them the link to book it.</span></li>
+    <li><strong>They land on your booking page</strong><span>Your Why-It-Keeps-Coming-Back page: what the 60 minutes include, your patients' reviews, the $49 price (normally $120), this month's open spots and your real times.</span></li>
+    <li><strong>They pick a time and pay $49</strong><span>Paid when they book, so it's a real commitment. The $49 goes to you. You get a notification with their name, time and what they've tried.</span></li>
+    <li><strong>Reminders before the visit</strong><span>Confirmation and reminder texts so they show up.</span></li>
+    <li class="goal"><strong>Their assessment with you</strong><span>60 minutes, one on one.</span></li>
+  </ol>
+  <div class="branch"><h4>If something doesn't happen</h4>
+    <ol><li><b>They don't answer the call</b><span>The AI text agent texts them right away instead, answers questions by text and sends the booking link.</span></li>
+      <li><b>They get the link but don't book</b><span>Follow-up texts over the next few days bring them back to the booking page. Anything only you can answer is passed to you.</span></li>
+      <li><b>They message your page instead</b><span>An AI agent answers Instagram and Facebook messages and sends the same booking link.</span></li></ol>
+    <p class="note">The AI agents never diagnose or promise results. They answer questions about the visit and help people book.</p></div>
+</div></section>
+
+
+<footer>Boulder Body Solutions · 2935 Baseline Rd, Suite 200, Boulder · Prepared by DigiGrowth</footer>
+</div>
+<script>
+document.querySelectorAll('.player').forEach(p => {
+  const v = p.querySelector('video'), k = p.dataset.k;
+  p.querySelectorAll('.sizes button').forEach(b => b.addEventListener('click', () => {
+    p.querySelectorAll('.sizes button').forEach(x => x.classList.toggle('on', x === b));
+    const t = v.currentTime, playing = !v.paused;
+    v.src = 'media/' + k + '-' + b.dataset.size + '.mp4';
+    p.classList.toggle('f45', b.dataset.size === '4x5');
+    v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(t, v.duration || t); if (playing) v.play(); }, { once: true });
+  }));
+});
+document.querySelectorAll('.ad').forEach(ad => ad.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  ad.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  ad.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.i !== b.dataset.i);
+})));
+</script>
+</body>
+</html>

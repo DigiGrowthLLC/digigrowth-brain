@@ -1,0 +1,8 @@
+{
+  "model": "fal-ai/nano-banana-pro",
+  "prompt": "Vertical front-camera selfie, regular guy about 42, slightly receding hair under a faded baseball cap, scruffy uneven stubble, plain sweaty navy running t-shirt with no logo, standing in a dusty gravel trailhead parking lot in Boulder Colorado at harsh midday sun, a couple of parked Subarus and a wooden trail sign (no readable text) behind him, foothills in the far background. Squinting in the sun, annoyed, mid-sentence. Shot on an older iPhone front camera by a regular person, NOT cinematic, NOT a model: ordinary average-looking face with uneven skin, a few blemishes, slightly crooked teeth, imperfect off-center framing, mild overexposure, flat unflattering light, slight motion blur and compression noise, no color grading, no shallow depth of field, everything in the background reasonably in focus. No phone visible in frame, no text, no logos on clothing, no watermark.",
+  "request_id": "01a1c270-d988-7410-aaed-8143aeadd13c",
+  "generated_at": "2026-11-09T22:32:17.375368+00:00",
+  "aspect": "9:16",
+  "ref": null
+}

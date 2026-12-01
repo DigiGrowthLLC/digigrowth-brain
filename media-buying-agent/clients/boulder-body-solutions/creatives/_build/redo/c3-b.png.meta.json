@@ -1,0 +1,8 @@
+{
+  "model": "fal-ai/nano-banana-pro",
+  "prompt": "Vertical front-camera selfie, ordinary man about 40, a bit sunburned, messy hair, plain gray cotton t-shirt with no logo, sitting on the tailgate of a dusty pickup at a trailhead after a run, overcast flat daylight, dirt and scrub behind him, water bottle in hand. Tired, frustrated, mid-sentence. Shot on an older iPhone front camera by a regular person, NOT cinematic, NOT a model: ordinary average-looking face with uneven skin, a few blemishes, slightly crooked teeth, imperfect off-center framing, mild overexposure, flat unflattering light, slight motion blur and compression noise, no color grading, no shallow depth of field, everything in the background reasonably in focus. No phone visible in frame, no text, no logos on clothing, no watermark.",
+  "request_id": "01a1c270-d987-7f42-882a-16b7cb940265",
+  "generated_at": "2026-11-09T22:32:17.380898+00:00",
+  "aspect": "9:16",
+  "ref": null
+}

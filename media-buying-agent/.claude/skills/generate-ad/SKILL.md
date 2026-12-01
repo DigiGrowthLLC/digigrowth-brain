@@ -382,7 +382,10 @@ and `copy.md` with the reusable voice/lighting lines).
 6. **Launch:** Meta's upload tools (`ads_creative_upload_media`) are still "being gradually rolled
    out" for the client accounts as of 2026-09-29, so Dylan uploads in Ads Manager. Hand over the
    files, primary text, headline and button, and name the ad set it belongs in (videos get their own
-   ad set). Launching via the Meta connector stays off unless Dylan explicitly asks for it in that
+   ad set).
+   **Button = "Get offer" on every client's ads (Dylan, 2026-11-30).** Meta no longer lists "Sign up"
+   for lead ads, and "Book now" was rejected with an Instant Form, so the CTA type is GET_OFFER
+   unless Dylan says otherwise for a client. Launching via the Meta connector stays off unless Dylan explicitly asks for it in that
    conversation. Even then, create everything **PAUSED** for him to review and switch on (see
    `CLAUDE.md`).
 7. **Read results (after 5-7 days of spend):** `ads_get_ad_entities` at `level: "ad"` for the ad set:

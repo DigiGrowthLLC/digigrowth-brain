@@ -1,0 +1,61 @@
+{
+ "slug": "c3-too-young-to-quit",
+ "takes": [
+  {
+   "path": "takes/c3-t1.mp4",
+   "in": 0.0,
+   "out": 7.3
+  },
+  {
+   "path": "takes/c3-t2.mp4",
+   "in": 0.0,
+   "out": 7.1
+  }
+ ],
+ "hook": "Told to stop running?",
+ "hook_pos": {
+  "9x16": 0.14,
+  "4x5": 0.16
+ },
+ "label": "",
+ "proof": {
+  "quote": "I've had recurring leg pain/injuries for years, and have been to countless physical therapists that were unable to treat me effectively. After just a few sessions with Aaron, my pain and mobility improved significantly.",
+  "attribution": "MAX \u00b7 REAL PATIENT REVIEW"
+ },
+ "end_card": {
+  "style": "simple",
+  "headline": "The Why-It-Keeps-Coming-Back Assessment",
+  "button": "SIGN UP",
+  "logo": "C:/Users/dylan/Videos/Business/AI Agents/DigiGrowth-Brain/design-agent/outputs/blueprints/boulder-body-solutions-blueprint/logo.png",
+  "eyebrow": "",
+  "lines": [],
+  "price": {
+   "was": "$120",
+   "now": "$49",
+   "badge": "Only 10 new-patient spots a month",
+   "note": "",
+   "urgency": ""
+  }
+ },
+ "crop_4x5_top": 220,
+ "palette": {
+  "card": [
+   16,
+   36,
+   31
+  ],
+  "accent": [
+   236,
+   178,
+   74
+  ],
+  "panel": [
+   24,
+   52,
+   44
+  ]
+ },
+ "caption_fixes": {
+  "test": "tests"
+ }
+}

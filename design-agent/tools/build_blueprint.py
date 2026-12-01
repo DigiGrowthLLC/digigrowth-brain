@@ -45,7 +45,7 @@ blueprint.json shape (paths are relative to the json file's folder):
   "step_blurbs": ["ads", "funnel", "agent", "database reactivation", "nothing leaks"],
   "ads": {"headline": "...", "intro": "...", "items": [
      {"image": "ads/ad1.png", "hook": "...", "primary_text": "...",
-      "headline": "...", "cta": "Book Now", "angle_label": "Top of funnel", "angle": "..."}],
+      "headline": "...", "cta": "Get Offer", "angle_label": "Top of funnel", "angle": "..."}],
    "video_items": [{"video": "social/cut1.mp4", "poster_at": 1.5, "primary_text": "...",
       "headline": "...", "cta": "Learn More", "angle_label": "...", "angle": "..."}]},
   "funnel": {"headline": "...", "intro": "...", "points": ["..."], "html_file": "funnel.html",
@@ -224,7 +224,7 @@ def main():
   <div class="ad-top"><div class="ad-av">{ad_avatar}</div><div><div class="ad-name">{esc(business)}</div><div class="ad-sp">Sponsored · {icon("globe")}</div></div></div>
   <div class="ad-copy{" clamp" if len(ad["primary_text"]) > 150 else ""}">{esc(ad["primary_text"])}</div>{'<div class="ad-more">See more</div>' if len(ad["primary_text"]) > 150 else ""}
   {media_html}
-  <div class="ad-foot"><div><div class="u">{esc(d.get("domain") or short)}</div><div class="h">{esc(ad["headline"])}</div></div><div class="ad-btn">{esc(ad.get("cta") or "Book Now")}</div></div>
+  <div class="ad-foot"><div><div class="u">{esc(d.get("domain") or short)}</div><div class="h">{esc(ad["headline"])}</div></div><div class="ad-btn">{esc(ad.get("cta") or "Get Offer")}</div></div>
 </div><div class="ad-angle"><span class="tag">{esc(ad.get("angle_label") or "Angle")}</span><span class="txt">{esc(ad.get("angle"))}</span></div></div>"""
 
     # Video ads (the prospect's own social videos, or AI UGC/POV videos) are

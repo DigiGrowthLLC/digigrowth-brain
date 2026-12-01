@@ -1,0 +1,63 @@
+{
+ "slug": "c6-clean-scan",
+ "takes": [
+  {
+   "path": "takes/c6-t1.mp4",
+   "in": 4.4,
+   "out": 7.0
+  },
+  {
+   "path": "takes/c6-t2.mp4",
+   "in": 0.0,
+   "out": 6.8
+  }
+ ],
+ "hook": "MRI says normal? Or 'wear and tear'?",
+ "hook_pos": {
+  "9x16": 0.14,
+  "4x5": 0.16
+ },
+ "label": "",
+ "proof": {
+  "quote": "Best PT in Boulder. Hands down. Aaron has been able to treat chronic pain that has stumped dozens of other medical professionals.",
+  "attribution": "AMIE · REAL PATIENT REVIEW"
+ },
+ "end_card": {
+  "style": "simple",
+  "headline": "The Why-It-Keeps-Coming-Back Assessment",
+  "button": "SIGN UP",
+  "logo": "C:/Users/dylan/Videos/Business/AI Agents/DigiGrowth-Brain/design-agent/outputs/blueprints/boulder-body-solutions-blueprint/logo.png",
+  "eyebrow": "",
+  "lines": [],
+  "price": {
+   "was": "$120",
+   "now": "$49",
+   "badge": "Only 10 new-patient spots this month",
+   "note": "",
+   "urgency": ""
+  },
+  "proof": "5.0 on Google · Ranked #1, BusinessRate 2026"
+ },
+ "crop_4x5_top": 220,
+ "palette": {
+  "card": [
+   16,
+   36,
+   31
+  ],
+  "accent": [
+   236,
+   178,
+   74
+  ],
+  "panel": [
+   24,
+   52,
+   44
+  ]
+ },
+ "caption_fixes": {
+  "test": "tests"
+ },
+ "hook_seconds": 2.6
+}
