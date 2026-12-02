@@ -210,6 +210,11 @@ async def send_client_sms(client_id: int, to_number: str, body: str, stage: str 
     response AI learns from those (client_ai_lessons.py)."""
     if manual and stage is None:
         stage = "manual_reply"
+    # Stored numbers come in every format ("'+13035073442" from a spreadsheet
+    # import, "3033847150" from a form): send and log E.164 so Twilio takes it
+    # and the thread lookups match (Boulder, 2026-12-02).
+    from client_reactivation import normalize_phone
+    to_number = normalize_phone(to_number) or to_number
     import lead_flags
     if not manual and await lead_flags.is_unqualified(client_id, phone=to_number):
         print(f"[client_sms] {to_number} (client={client_id}) is tagged Unqualified — skipping automated SMS ({stage or 'reply'})")
