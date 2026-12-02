@@ -11,9 +11,10 @@
   stays switched off.
 - create_instant_form(): builds the client's Meta Instant Form through the
   Graph API on their Page (needs the Page assigned to DigiGrowth's system
-  user): full name, phone, email, the text + AI-call consent disclaimer, a
-  privacy link to the clinic's hosted privacy page, thank-you button to their
-  booking link. Saves meta_form_id.
+  user), Pinnacle-style (Dylan, 2026-12-02): Higher intent, an intro card with
+  the offer, "What's bothering you most?", then full name, phone, email, the
+  text + AI-call consent disclaimer, a privacy link to the clinic's hosted
+  privacy page, thank-you button to their funnel. Saves meta_form_id.
 - run_test() / cleanup_test(): the one-click end-to-end test on Dylan's test
   number (TEST_PHONE): a fake Meta lead through the real intake (opener text
   or voice call), then a DigiGrowth booking on the next open slot (free visit
@@ -111,6 +112,38 @@ async def autosetup_voice(client_id: int) -> tuple[str, str]:
 
 # ---------------------------------------------------------------- instant form
 
+_ISSUE_QUESTION = {
+    "type": "CUSTOM", "key": "main_issue", "label": "What's bothering you most?",
+    "options": [{"key": k, "value": v} for k, v in (
+        ("back", "Back"), ("neck_shoulder", "Neck or shoulder"), ("hip_knee", "Hip or knee"),
+        ("foot_ankle", "Foot or ankle"), ("other", "Something else"))],
+}
+
+
+def _form_copy(practice: str, owner: str | None, ev: dict | None) -> tuple[dict, dict]:
+    """Intro card + thank-you text for the house Instant Form, from the
+    clinic's booking visit (name, price, regular price, monthly spots).
+    No visit length (assessment-naming rule)."""
+    ev = ev or {}
+    name = (ev.get("name") or "New Patient Assessment").strip()
+    price = int(ev.get("price_cents") or 0)
+    dollars = lambda c: f"${c / 100:,.0f}"
+    title = f"Your {dollars(price)} {name}" if price else f"Your {name}"
+    who = f"One-on-one with {owner}" if owner else f"One-on-one at {practice}"
+    lines = [f"{who}. Find out what's behind your pain and what to do about it."]
+    anchor = int(ev.get("anchor_price_cents") or 0)
+    if price and anchor > price:
+        lines.append(f"Normally {dollars(anchor)}.")
+    if ev.get("spots_per_month"):
+        lines.append(f"Only {ev['spots_per_month']} spots this month.")
+    intro = {"title": title[:60], "style": "PARAGRAPH_STYLE", "content": [" ".join(lines)],
+             "button_text": "Continue"}
+    thanks = {"title": "Last step: pick your time",
+              "body": (f"Choose a time that works for you and pay the {dollars(price)} to lock in your spot."
+                       if price else "Choose a time that works for you to lock in your spot.")}
+    return intro, thanks
+
+
 def _consent_text(practice: str) -> str:
     return (f"By submitting, you agree to be contacted by {practice} by phone, including automated calls, and by "
             f"text, about your request. Consent isn't required to receive care. Msg & data rates may apply. "
@@ -138,6 +171,10 @@ async def create_instant_form(client_id: int) -> dict:
         lp = await conn.fetchval(
             "SELECT slug FROM landing_pages WHERE client_id = $1 ORDER BY created_at DESC LIMIT 1", client_id)
         bs = await conn.fetchrow("SELECT booking_slug, enabled FROM booking_settings WHERE client_id = $1", client_id)
+        ev = await conn.fetchrow(
+            "SELECT name, price_cents, anchor_price_cents, spots_per_month FROM booking_event_types "
+            "WHERE client_id = $1 AND active ORDER BY sort_order, id LIMIT 1", client_id)
+        owner = ((await conn.fetchval("SELECT contact_name FROM clients WHERE id = $1", client_id)) or "").strip()
     page_id = (cfg.get("meta_page_id") or "").strip()
     if not page_id:
         raise ValueError("Save the client's Meta Page ID first (Meta access step)")
@@ -156,25 +193,36 @@ async def create_instant_form(client_id: int) -> dict:
         site = base
         book_url = (client["calendly_url"] or "").strip() or (f"{base}/book/{bs['booking_slug']}" if bs else base)
     privacy_url = f"{base}/privacy/{lp}" if lp else f"{base}/privacy"
+    intro, thanks = _form_copy(practice, owner, dict(ev) if ev else None)
 
     body = {
         # Time included: Meta refuses a duplicate form name, and a rebuild can land on the same day.
         "name": f"{practice} - New Patient (DigiGrowth {datetime.now().strftime('%Y-%m-%d %H%M')})",
         "locale": "en_US",
-        "questions": json.dumps([{"type": "FULL_NAME"}, {"type": "PHONE"}, {"type": "EMAIL"}]),
+        # House form = Pinnacle's (Dylan, 2026-12-02): Higher intent (a review
+        # screen before submit keeps bots and accidental taps out), an intro
+        # card with the offer, one qualifying question, then contact details.
+        "is_optimized_for_quality": "true",
+        "context_card": json.dumps(intro),
+        "questions": json.dumps([_ISSUE_QUESTION, {"type": "FULL_NAME"}, {"type": "PHONE"}, {"type": "EMAIL"}]),
         "privacy_policy": json.dumps({"url": privacy_url, "link_text": "Privacy Policy"}),
         "custom_disclaimer": json.dumps({"title": "Contact consent", "body": {"text": _consent_text(practice)}}),
         "thank_you_page": json.dumps({
-            "title": "Thanks! Pick a time now",
-            "body": "Grab a time that works for you. We'll also text you shortly.",
-            "button_type": "VIEW_WEBSITE", "button_text": "Book my visit", "website_url": book_url,
+            **thanks, "button_type": "VIEW_WEBSITE", "button_text": "Book my visit", "website_url": book_url,
         }),
         "follow_up_action_url": site,
         "block_display_for_non_targeted_viewer": "true",
     }
     async with httpx.AsyncClient() as http:
         token = await _page_token(page_id)
-        form = await _graph(http, "POST", f"{page_id}/leadgen_forms", token, data=body)
+        try:
+            form = await _graph(http, "POST", f"{page_id}/leadgen_forms", token, data=body)
+        except RuntimeError as e:
+            if "context_card" not in str(e).lower():
+                raise
+            print(f"[setup_automation] intro card refused for client={client_id} ({e}); building without it")
+            body.pop("context_card")
+            form = await _graph(http, "POST", f"{page_id}/leadgen_forms", token, data=body)
     form_id = form.get("id")
     async with pool.acquire() as conn:
         await conn.execute(

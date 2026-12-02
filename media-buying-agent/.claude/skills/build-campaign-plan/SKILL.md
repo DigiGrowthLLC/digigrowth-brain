@@ -235,6 +235,12 @@ signed off yet, continue with the flag "offer pending client approval" and list 
 before spend. If the offer needs payment and leads come through an Instant Form, that's a blocker
 too (an Instant Form can't take payment).
 
+**Instant Form type = Pinnacle's (Dylan, 2026-12-02).** Every Instant Form is **Higher intent**
+(a review screen before submit, to keep bots and accidental taps out), never "More volume", with an
+intro card stating the offer, one qualifying question ("What's bothering you most?") and then name,
+phone, email. Marketing Setup's "Create Instant Form" (`setup_automation.create_instant_form`) builds
+exactly this; spec it the same way in plans and when building a form by hand.
+
 **Instant Form consent line (growth package, Dylan 2026-11-16).** Every new campaign's Instant Form
 carries the call consent from day one, so the AI voice agent can call its leads without swapping
 forms mid-campaign (a published form can't be edited, and switching live ads to a new form means
