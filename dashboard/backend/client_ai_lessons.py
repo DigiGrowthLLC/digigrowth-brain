@@ -9,10 +9,11 @@ Dylan" loop (sms_setter_lessons).
   2. Once the human has stopped typing for COLLECT_MINUTES, analyze_due()
      (scheduled from main.py) distills it with the API into one reusable
      instruction, or marks it 'skipped' when nothing carries over.
-  3. Unlike Dylan's own setter, a lesson never goes live on its own: it waits
-     as 'pending' until Dylan approves it in Clients -> Agent -> Lessons,
-     because the client's texts can contain things that shouldn't become a
-     rule (a price, a one-off promise). Only 'active' lessons reach the prompt
+  3. Like Dylan's own setter, a useful lesson goes live right away
+     ('active', Dylan 2026-12-02). Prices, discounts and guarantees are never
+     written into one (the distiller's rule). The clinic sees, edits and turns
+     off lessons in its portal inbox (Lessons), Dylan in Clients -> Agent ->
+     Lessons. Only 'active' lessons reach the prompt
      (response_ai._active_lessons).
 
 Runs on the Anthropic API on Railway like the rest of response_ai.py, not
@@ -176,7 +177,7 @@ async def _analyze(row: dict) -> None:
         await conn.execute(
             "UPDATE client_ai_lessons SET status = $2, situation = $3, lesson = $4, analysis_note = $5, "
             "analyzed_at = now(), updated_at = now() WHERE id = $1",
-            row["id"], "pending" if useful else "skipped",
+            row["id"], "active" if useful else "skipped",
             (result.get("situation") or "").strip() or None, (result.get("lesson") or "").strip() or None,
             (result.get("rationale") or "").strip() or None,
         )

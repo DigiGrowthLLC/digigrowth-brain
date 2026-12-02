@@ -2384,8 +2384,9 @@ function AgentPerformance({ clientId }) {
   );
 }
 
-// Lessons drafted from human replies (client_ai_lessons.py). Pending ones
-// wait for approval; only Active ones go into the agent's prompt.
+// Lessons drafted from human replies (client_ai_lessons.py). New ones go
+// live right away (Dylan, 2026-12-02); older Pending ones still need APPROVE.
+// The clinic sees the same list in its portal inbox (Lessons learned).
 function AgentLessons({ clientId }) {
   const [lessons, setLessons] = useState(null);
   const [editingId, setEditingId] = useState(null);
@@ -3743,7 +3744,7 @@ function ClientAgentSetup({ clientId }) {
         )}
         {section(
           "Lessons Learned",
-          "When someone texts a lead by hand, the agent drafts a lesson from it. Nothing reaches the agent until you approve it.",
+          "When someone texts a lead by hand, the agent drafts a lesson from it and starts using it right away. Edit or turn off any here or in the clinic's portal inbox.",
           <AgentLessons clientId={clientId} />
         )}
         {section(

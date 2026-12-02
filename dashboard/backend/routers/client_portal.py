@@ -1989,11 +1989,14 @@ async def portal_inbox_thread(token: str, contact_id: str):
     pool = await get_pool()
     async with pool.acquire() as conn:
         contact = await conn.fetchrow(
-            "SELECT id, business, owner, phone, email FROM contacts WHERE id = $1 AND client_id = $2 AND NOT is_client_anchor",
+            "SELECT id, business, owner, phone, email, client_followup_snooze_until, client_followup_snooze_note, "
+            "client_followup_set_by FROM contacts WHERE id = $1 AND client_id = $2 AND NOT is_client_anchor",
             contact_id, client["id"],
         )
         if not contact:
             raise HTTPException(status_code=404, detail="Conversation not found")
+        from timezone_lookup import clinic_timezone
+        clinic_tz = await clinic_timezone(conn, client["id"])
 
         sms_msgs = []
         if contact["phone"]:
@@ -2054,7 +2057,12 @@ async def portal_inbox_thread(token: str, contact_id: str):
         })
     messages.sort(key=lambda m: m["sent_at"])
 
-    return {"contact": dict(contact), "messages": messages, "ai": dict(ai) if ai else None}
+    follow_up = ({"due_at": contact["client_followup_snooze_until"], "note": contact["client_followup_snooze_note"],
+                  "set_by": contact["client_followup_set_by"] or "ai", "timezone": clinic_tz}
+                 if contact["client_followup_snooze_until"] else None)
+    base = {k: contact[k] for k in ("id", "business", "owner", "phone", "email")}
+    return {"contact": base, "messages": messages, "ai": dict(ai) if ai else None,
+            "follow_up": follow_up, "timezone": clinic_tz}
 
 
 @router.post("/{token}/inbox/{contact_id}/resume-ai")
@@ -2129,6 +2137,122 @@ async def portal_send_message(token: str, contact_id: str, body: dict):
         return _NOT_CONNECTED
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"SMS send failed: {e}")
+    return {"ok": True}
+
+
+# ── AI follow-ups + lessons in the portal inbox (Dylan, 2026-12-02) ──────────
+# The client-side mirror of the OS inbox's Scheduled Follow-Ups and Lessons
+# Learned. A follow-up is the contact's client_followup_snooze_until/_note:
+# the AI books one with schedule_followup when a lead says "text me in
+# January", the clinic (or Dylan via the admin link) books, moves or cancels
+# one here. When it's due, client_followup_sequence writes a check-in from the
+# thread and the note and sends it, unless the lead texted first.
+
+async def _portal_contact(conn, client_id: int, contact_id: str):
+    c = await conn.fetchrow(
+        "SELECT id, owner, phone FROM contacts WHERE id = $1 AND client_id = $2 AND NOT is_client_anchor",
+        contact_id, client_id)
+    if not c or not (c["phone"] or "").strip():
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    return c
+
+
+@router.get("/{token}/follow-ups")
+async def portal_follow_ups(token: str):
+    from timezone_lookup import clinic_timezone
+    client = await get_client_from_token(token)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            f"""
+            WITH csm AS ({_client_sms_counterparty_sql('$1')})
+            SELECT c.id AS contact_id, c.owner, c.phone, c.client_followup_snooze_until AS due_at,
+                   c.client_followup_snooze_note AS note, coalesce(c.client_followup_set_by, 'ai') AS set_by,
+                   (SELECT csm.body FROM csm WHERE {sms_router._phone_match('csm.counterparty', 'c.phone')}
+                      AND csm.direction = 'inbound' ORDER BY csm.created_at DESC LIMIT 1) AS last_inbound
+            FROM contacts c
+            WHERE c.client_id = $1 AND NOT c.is_client_anchor AND c.client_followup_snooze_until IS NOT NULL
+            ORDER BY c.client_followup_snooze_until
+            """, client["id"])
+        tz = await clinic_timezone(conn, client["id"])
+    return {"timezone": tz, "follow_ups": [dict(r) for r in rows]}
+
+
+@router.post("/{token}/follow-ups")
+async def portal_schedule_follow_up(token: str, body: dict):
+    """Book or move a follow-up: {contact_id, date: YYYY-MM-DD, time: HH:MM
+    (clinic time), note}. The note is context for the AI, never sent."""
+    from datetime import timedelta as _td
+    from timezone_lookup import clinic_timezone
+    client = await get_client_from_token(token)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        c = await _portal_contact(conn, client["id"], (body or {}).get("contact_id") or "")
+        tz = _ZoneInfo(await clinic_timezone(conn, client["id"], c["phone"]))
+        try:
+            day = _dt.strptime(((body or {}).get("date") or "").strip(), "%Y-%m-%d").date()
+            hh, mm = (((body or {}).get("time") or "").strip() or "10:00").split(":")[:2]
+            when = _dt(day.year, day.month, day.day, int(hh), int(mm), tzinfo=tz)
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=400, detail="Pick a date and a time.")
+        if when <= _dt.now(tz) + _td(minutes=5):
+            raise HTTPException(status_code=400, detail="Pick a time in the future.")
+        if when > _dt.now(tz) + _td(days=400):
+            raise HTTPException(status_code=400, detail="Pick a date within the next year.")
+        note = ((body or {}).get("note") or "").strip()[:500] or None
+        await conn.execute(
+            "UPDATE contacts SET client_followup_snooze_until = $2, client_followup_snooze_note = coalesce($3, "
+            "CASE WHEN $4 THEN client_followup_snooze_note END), client_followup_set_by = CASE WHEN $4 "
+            "THEN coalesce(client_followup_set_by, 'team') ELSE 'team' END WHERE id = $1",
+            c["id"], when, note, bool((body or {}).get("keep_note")))
+    return {"ok": True, "due_at": when.isoformat()}
+
+
+@router.delete("/{token}/follow-ups/{contact_id}")
+async def portal_cancel_follow_up(token: str, contact_id: str):
+    client = await get_client_from_token(token)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        c = await _portal_contact(conn, client["id"], contact_id)
+        await conn.execute(
+            "UPDATE contacts SET client_followup_snooze_until = NULL, client_followup_snooze_note = NULL, "
+            "client_followup_set_by = NULL WHERE id = $1", c["id"])
+    return {"ok": True}
+
+
+@router.get("/{token}/lessons")
+async def portal_lessons(token: str):
+    """What the AI learned from the clinic's (and Dylan's) own replies. Live
+    as soon as they're drafted; edit or turn off any."""
+    import client_ai_lessons
+    client = await get_client_from_token(token)
+    rows = await client_ai_lessons.list_lessons(client["id"])
+    return [{k: r[k] for k in ("id", "situation", "lesson", "human_reply", "status", "created_at")}
+            for r in rows if r["status"] in ("active", "disabled", "pending")]
+
+
+@router.patch("/{token}/lessons/{lesson_id}")
+async def portal_update_lesson(token: str, lesson_id: int, body: dict):
+    import client_ai_lessons
+    client = await get_client_from_token(token)
+    fields = {k: v for k, v in (body or {}).items() if k in ("lesson", "situation", "status")}
+    if fields.get("status") not in (None, "active", "disabled"):
+        raise HTTPException(status_code=400, detail="status must be active or disabled")
+    try:
+        row = await client_ai_lessons.update_lesson(client["id"], lesson_id, fields)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not row:
+        raise HTTPException(status_code=404, detail="Lesson not found")
+    return row
+
+
+@router.delete("/{token}/lessons/{lesson_id}")
+async def portal_delete_lesson(token: str, lesson_id: int):
+    import client_ai_lessons
+    client = await get_client_from_token(token)
+    if not await client_ai_lessons.delete_lesson(client["id"], lesson_id):
+        raise HTTPException(status_code=404, detail="Lesson not found")
     return {"ok": True}
 
 

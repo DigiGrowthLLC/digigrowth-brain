@@ -3513,6 +3513,230 @@ function fmtMsgTime(iso) {
   return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
+// ── AI follow-ups + lessons (Dylan, 2026-12-02) ─────────────────────────────
+// Mirrors the OS inbox: the AI books a check-in when a lead says "text me in
+// January" (or the team books one here), and texts them then unless they
+// text first. Lessons are what the AI learned from replies the team typed
+// itself; they're in use right away and can be edited or turned off.
+// Backend: client_portal.py /follow-ups + /lessons.
+
+function fmtClinicTime(iso, timeZone) {
+  try {
+    return new Date(iso).toLocaleString("en-US", { timeZone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  } catch { return new Date(iso).toLocaleString(); }
+}
+function clinicParts(iso, timeZone) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+function tomorrowDate() {
+  const d = new Date(Date.now() + 86400000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Date + time (+ note) editor for one follow-up. `existing` = moving one.
+function FollowUpForm({ token, contactId, existing, timezone, onDone, onCancel }) {
+  const start = existing ? clinicParts(existing.due_at, timezone) : { date: tomorrowDate(), time: "10:00" };
+  const [date, setDate] = useState(start.date);
+  const [time, setTime] = useState(start.time);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const save = async () => {
+    setBusy(true); setErr(null);
+    const r = await fetch(`/portal-api/${token}/follow-ups`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contact_id: contactId, date, time, note: note.trim(), keep_note: !!existing && !note.trim() }),
+    });
+    const d = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) { setErr(d.detail || "Couldn't save that, try again."); return; }
+    onDone();
+  };
+  return (
+    <div style={{ padding: "10px 12px", borderRadius: 8, border: "1px solid rgba(224,160,48,0.35)", background: "rgba(224,160,48,0.05)" }}>
+      <div style={{ fontSize: 12, color: "#f0c070", fontWeight: 600, marginBottom: 8 }}>
+        {existing ? "Move the AI follow-up" : "AI follow-up: the AI texts them then, unless they text first"}
+      </div>
+      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>
+        <input className="dg-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: 150, fontSize: 12 }} />
+        <input className="dg-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} style={{ width: 110, fontSize: 12 }} />
+        <span style={{ fontSize: 11, color: "#5a7aa0" }}>clinic time</span>
+      </div>
+      <textarea className="dg-input" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
+        placeholder={existing ? "Optional: update the note for the AI" : "Optional note for the AI (never sent). e.g. wants to come in after her Dec 17 doctor visit, offer the week of Jan 7"}
+        style={{ width: "100%", boxSizing: "border-box", resize: "vertical", fontSize: 12 }} />
+      <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+        <button className="btn btn-primary" onClick={save} disabled={busy || !date} style={{ fontSize: 11 }}>{busy ? "Saving..." : existing ? "Save" : "Schedule"}</button>
+        <button className="btn btn-secondary" onClick={onCancel} disabled={busy} style={{ fontSize: 11 }}>Cancel</button>
+      </div>
+      {err && <div style={{ fontSize: 11.5, color: "#e05c5c", marginTop: 6 }}>{err}</div>}
+    </div>
+  );
+}
+
+// The follow-up strip at the top of a conversation.
+function ThreadFollowUp({ token, contactId, followUp, timezone, onChanged }) {
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { setEditing(false); }, [contactId]);
+  const cancel = async () => {
+    if (!window.confirm("Cancel this follow-up? The AI won't text them unless they reply.")) return;
+    await fetch(`/portal-api/${token}/follow-ups/${contactId}`, { method: "DELETE" });
+    onChanged();
+  };
+  if (editing) {
+    return (
+      <div style={{ padding: "10px 18px", borderBottom: "1px solid rgba(58,123,213,0.12)" }}>
+        <FollowUpForm token={token} contactId={contactId} existing={followUp} timezone={timezone}
+          onDone={() => { setEditing(false); onChanged(); }} onCancel={() => setEditing(false)} />
+      </div>
+    );
+  }
+  if (!followUp) {
+    return (
+      <div style={{ padding: "6px 18px", borderBottom: "1px solid rgba(58,123,213,0.08)" }}>
+        <button className="btn btn-secondary" style={{ fontSize: 10.5 }} onClick={() => setEditing(true)}>+ AI follow-up</button>
+      </div>
+    );
+  }
+  return (
+    <div style={{ padding: "10px 18px", borderBottom: "1px solid rgba(224,160,48,0.25)", background: "rgba(224,160,48,0.06)",
+                  display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+      <div style={{ fontSize: 12, color: "#f0c070", lineHeight: 1.5, minWidth: 0 }}>
+        AI follow-up <b>{fmtClinicTime(followUp.due_at, followUp.timezone || timezone)}</b>
+        <span style={{ color: "#8a7a50" }}> · {followUp.set_by === "team" ? "set by your team" : "the AI set this when they asked"}</span>
+        {followUp.note && <div style={{ color: "#c8b88a", marginTop: 2 }}>{followUp.note}</div>}
+      </div>
+      <div style={{ display: "flex", gap: 6 }}>
+        <button className="btn btn-secondary" style={{ fontSize: 10.5 }} onClick={() => setEditing(true)}>Change</button>
+        <button className="btn btn-secondary" style={{ fontSize: 10.5 }} onClick={cancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+// Every scheduled follow-up, soonest first.
+function FollowUpsPanel({ token, onOpen, onChanged }) {
+  const [data, setData] = useState(null);
+  const [moving, setMoving] = useState(null);
+  const load = async () => {
+    const r = await fetch(`/portal-api/${token}/follow-ups`);
+    if (r.ok) setData(await r.json());
+  };
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [token]);
+  const changed = () => { load(); onChanged?.(); };
+  const cancel = async (f) => {
+    if (!window.confirm(`Cancel the follow-up with ${f.owner || f.phone}? The AI won't text them unless they reply.`)) return;
+    await fetch(`/portal-api/${token}/follow-ups/${f.contact_id}`, { method: "DELETE" });
+    changed();
+  };
+  const list = data?.follow_ups || [];
+  return (
+    <div className="glass-card" style={{ padding: "14px 18px", marginBottom: 16 }}>
+      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14, fontWeight: 600, color: "#d0e8ff" }}>Scheduled follow-ups</div>
+      <div style={{ fontSize: 12, color: "#7a92b8", marginTop: 2, marginBottom: 12 }}>
+        Check-ins the AI will text, booked by the AI when a lead asked for later, or by your team. If they text first, the AI answers them instead.
+      </div>
+      {!data && <div style={{ fontSize: 12, color: "#5a7aa0" }}>Loading...</div>}
+      {data && list.length === 0 && <div style={{ fontSize: 12, color: "#5a7aa0" }}>No follow-ups scheduled right now. Add one from any conversation with "+ AI follow-up".</div>}
+      {list.map((f) => (
+        <div key={f.contact_id} style={{ padding: "10px 0", borderTop: "1px solid rgba(58,123,213,0.08)" }}>
+          {moving === f.contact_id ? (
+            <FollowUpForm token={token} contactId={f.contact_id} existing={f} timezone={data.timezone}
+              onDone={() => { setMoving(null); changed(); }} onCancel={() => setMoving(null)} />
+          ) : (
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ minWidth: 0, flex: "1 1 260px" }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "#f0f4ff" }}>{f.owner || f.phone}</div>
+                <div style={{ fontSize: 12, color: "#f0c070", marginTop: 2 }}>
+                  {fmtClinicTime(f.due_at, data.timezone)}
+                  <span style={{ color: "#5a7aa0" }}> · {f.set_by === "team" ? "set by your team" : "set by the AI"}</span>
+                </div>
+                {f.note && <div style={{ fontSize: 12, color: "#8fa3c4", marginTop: 3 }}>{f.note}</div>}
+                {f.last_inbound && <div style={{ fontSize: 11.5, color: "#5a7aa0", marginTop: 3 }}>They said: "{f.last_inbound.trim().slice(0, 160)}"</div>}
+              </div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button className="btn btn-secondary" style={{ fontSize: 10.5 }} onClick={() => onOpen(f.contact_id)}>Open</button>
+                <button className="btn btn-secondary" style={{ fontSize: 10.5 }} onClick={() => setMoving(f.contact_id)}>Change</button>
+                <button className="btn btn-secondary" style={{ fontSize: 10.5 }} onClick={() => cancel(f)}>Cancel</button>
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// What the AI learned from replies your team typed itself.
+function LessonsPanel({ token }) {
+  const [lessons, setLessons] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [text, setText] = useState("");
+  const load = async () => {
+    const r = await fetch(`/portal-api/${token}/lessons`);
+    if (r.ok) setLessons(await r.json());
+  };
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [token]);
+  const patch = async (id, body) => {
+    await fetch(`/portal-api/${token}/lessons/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    load();
+  };
+  const remove = async (l) => {
+    if (!window.confirm("Delete this lesson? The AI stops using it.")) return;
+    await fetch(`/portal-api/${token}/lessons/${l.id}`, { method: "DELETE" });
+    load();
+  };
+  return (
+    <div className="glass-card" style={{ padding: "14px 18px", marginBottom: 16 }}>
+      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14, fontWeight: 600, color: "#d0e8ff" }}>Lessons learned</div>
+      <div style={{ fontSize: 12, color: "#7a92b8", marginTop: 2, marginBottom: 12 }}>
+        When your team texts a lead yourselves, the AI learns how you handled it and does the same next time. Lessons are in use right away. Edit or turn off any that aren't right. Prices and promises are never turned into lessons.
+      </div>
+      {!lessons && <div style={{ fontSize: 12, color: "#5a7aa0" }}>Loading...</div>}
+      {lessons && lessons.length === 0 && <div style={{ fontSize: 12, color: "#5a7aa0" }}>No lessons yet. They appear a few minutes after your team replies to a lead from this inbox.</div>}
+      {(lessons || []).map((l) => {
+        const on = l.status === "active";
+        return (
+          <div key={l.id} style={{ padding: "10px 0", borderTop: "1px solid rgba(58,123,213,0.08)", opacity: on ? 1 : 0.6 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 12.5, fontWeight: 600, color: "#f0f4ff", flex: 1, minWidth: 0 }}>{l.situation || "Lesson"}</span>
+              <span style={{ fontSize: 11, color: on ? "#14c882" : "#7a92b8" }}>{on ? "In use" : l.status === "pending" ? "Not in use yet" : "Turned off"}</span>
+            </div>
+            {editing === l.id ? (
+              <div style={{ marginTop: 6 }}>
+                <textarea className="dg-input" rows={3} value={text} onChange={(e) => setText(e.target.value)}
+                  style={{ width: "100%", boxSizing: "border-box", resize: "vertical", fontSize: 12 }} />
+                <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                  <button className="btn btn-primary" style={{ fontSize: 10.5 }} disabled={!text.trim()}
+                    onClick={async () => { await patch(l.id, { lesson: text.trim() }); setEditing(null); }}>Save</button>
+                  <button className="btn btn-secondary" style={{ fontSize: 10.5 }} onClick={() => setEditing(null)}>Cancel</button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ fontSize: 12.5, color: "#c8d6ee", marginTop: 4, lineHeight: 1.5 }}>{l.lesson}</div>
+            )}
+            {l.human_reply && editing !== l.id && (
+              <div style={{ fontSize: 11.5, color: "#5a7aa0", marginTop: 4 }}>From your reply: "{l.human_reply.trim().slice(0, 200)}"</div>
+            )}
+            {editing !== l.id && (
+              <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+                <button className="btn btn-secondary" style={{ fontSize: 10.5 }} onClick={() => patch(l.id, { status: on ? "disabled" : "active" })}>
+                  {on ? "Turn off" : "Turn on"}
+                </button>
+                <button className="btn btn-secondary" style={{ fontSize: 10.5 }} onClick={() => { setEditing(l.id); setText(l.lesson || ""); }}>Edit</button>
+                <button className="btn btn-secondary" style={{ fontSize: 10.5 }} onClick={() => remove(l)}>Delete</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function InboxThread({ token, contactId, onSent, onBack }) {
   const [thread, setThread] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -3598,6 +3822,11 @@ function InboxThread({ token, contactId, onSent, onBack }) {
           {contact.phone || "No phone number on file"}
         </div>
       </div>
+
+      {contact.phone && (
+        <ThreadFollowUp token={token} contactId={contactId} followUp={thread.follow_up} timezone={thread.timezone}
+          onChanged={() => { refreshSilently(); onSent?.(); }} />
+      )}
 
       {thread.ai && ["escalated", "closed"].includes(thread.ai.status) && (
         <div style={{
@@ -3768,6 +3997,14 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
   // Read/Unread/All — same client-side filter as the internal InboxPanel's
   // readFilter (that one's client-side there too, not a backend param).
   const [readFilter, setReadFilter] = useState("all");
+  // "followups" | "lessons" | null: the panel open above the inbox.
+  const [panel, setPanel] = useState(null);
+  const [followUpCount, setFollowUpCount] = useState(null);
+  const loadFollowUpCount = async () => {
+    const r = await fetch(`/portal-api/${token}/follow-ups`);
+    if (r.ok) setFollowUpCount(((await r.json()).follow_ups || []).length);
+  };
+  useEffect(() => { loadFollowUpCount(); /* eslint-disable-next-line */ }, [token]);
 
   const load = async () => {
     setLoading(true);
@@ -3846,8 +4083,21 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
             {allTags.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
           </select>
           <PeriodToggle days={sinceFilter} setDays={setSinceFilter} options={PORTAL_PERIOD_OPTIONS} />
+          <button className={`btn ${panel === "followups" ? "btn-primary" : "btn-secondary"}`} style={{ fontSize: 11, padding: "6px 12px" }}
+            onClick={() => setPanel(panel === "followups" ? null : "followups")}>
+            Follow-ups{followUpCount ? ` (${followUpCount})` : ""}
+          </button>
+          <button className={`btn ${panel === "lessons" ? "btn-primary" : "btn-secondary"}`} style={{ fontSize: 11, padding: "6px 12px" }}
+            onClick={() => setPanel(panel === "lessons" ? null : "lessons")}>
+            Lessons learned
+          </button>
         </div>
       </div>
+      {panel === "followups" && (
+        <FollowUpsPanel token={token} onChanged={loadFollowUpCount}
+          onOpen={(id) => { openConvo(id); setPanel(null); }} />
+      )}
+      {panel === "lessons" && <LessonsPanel token={token} />}
       <CampaignActivityPanel token={token} />
       <div className="glass-card" style={{ padding: 0, overflow: "hidden", display: "grid", gridTemplateColumns: narrow ? "1fr" : "300px 1fr", height: paneHeight }}>
         <div style={{ borderRight: narrow ? "none" : "1px solid rgba(58,123,213,0.12)", overflowY: "auto", display: narrow && selected ? "none" : "block" }}>
@@ -3913,7 +4163,7 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
             past the glass-card and get clipped instead of scrolling. */}
         <div style={{ height: paneHeight, overflow: "hidden", display: narrow && !selected ? "none" : "block" }}>
           {selected ? (
-            <InboxThread token={token} contactId={selected} onSent={load} onBack={narrow ? () => setSelected(null) : null} />
+            <InboxThread token={token} contactId={selected} onSent={() => { load(); loadFollowUpCount(); }} onBack={narrow ? () => setSelected(null) : null} />
           ) : (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "#5a7aa0", fontSize: 13 }}>
               Select a conversation

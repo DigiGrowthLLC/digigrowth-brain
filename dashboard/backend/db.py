@@ -1998,6 +1998,8 @@ async def _create_schema(pool: asyncpg.Pool):
             -- check-in written from the thread.
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS client_followup_snooze_until TIMESTAMPTZ;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS client_followup_snooze_note TEXT;
+            -- Who booked the check-in: 'ai' (schedule_followup) or 'team' (portal inbox).
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS client_followup_set_by TEXT;
         """)
         # Why/when the client's response AI handed a thread to a human
         # (escalate_to_human), shown in the portal inbox with a "Hand back

@@ -2045,7 +2045,8 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
         async with pool.acquire() as conn:
             await conn.execute(
                 r"""
-                UPDATE contacts SET client_followup_snooze_until = $3, client_followup_snooze_note = $4
+                UPDATE contacts SET client_followup_snooze_until = $3, client_followup_snooze_note = $4,
+                                    client_followup_set_by = 'ai'
                 WHERE client_id = $1 AND NOT is_client_anchor AND coalesce(phone, '') != ''
                   AND right(regexp_replace(phone, '\D', '', 'g'), 10) = right(regexp_replace($2, '\D', '', 'g'), 10)
                 """,
