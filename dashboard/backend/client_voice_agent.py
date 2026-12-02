@@ -6,9 +6,10 @@ Call + text flow, as Dylan designed it (memory "voice-agent-call-text-flow"):
     New funnel lead who left a mobile number but didn't book (booking_partials)
     -> AI call when the unfinished-booking text would have gone (10 min), and
     that text waits for the call.
-  - No answer -> immediate double-dial. Still no answer -> voicemail on the
-    double-dial, THEN the text agent's opener goes out (Meta) or the
-    unfinished-booking text is released (funnel).
+  - No answer -> immediate double-dial. Still no answer -> the text agent's
+    opener goes out (Meta) or the unfinished-booking text is released
+    (funnel). No voicemails (Dylan, 2026-12-02: too synthetic); a machine
+    just gets a hang-up.
   - Retries: +2 hours, next day ~10:30, the day after ~16:30 (clinic time,
     calls only 8am-8pm). Then the normal SMS follow-up carries on.
   - Stops the moment they text back, book anywhere, opt out, get tagged
@@ -709,21 +710,11 @@ async def answer_twiml(row) -> str:
     async with pool.acquire() as conn:
         cfg = await _config(conn, row["client_id"])
     tz = await _tz(row["client_id"], row["phone"])
-    # Voicemail: leave one only on the double-dial; every other attempt hangs up.
+    # Voicemail: never leave one (Dylan, 2026-12-02: they sounded too
+    # synthetic). Every attempt that reaches a machine just hangs up; the
+    # text opener after the double-dial does the work.
     vm = {"action": {"type": "hangup"}}
     react = (row["agent_kind"] or "ads") == "react"
-    if react and (row["double_dial"] or row["source"] == "test"):
-        vm = {"action": {"type": "prompt", "text": (
-            "You reached voicemail. Leave one short, friendly message under 20 seconds: say your first name and "
-            "that you're calling from {{clinic_name}} because this is the final week of the offer they filled out "
-            "our form for, and you didn't want them to miss it. Say you'll send them a text in a moment and they "
-            "can just reply there. Never ask them to call back and never give a phone number. Don't mention prices.")}}
-    elif row["double_dial"] or row["source"] == "test":
-        vm = {"action": {"type": "prompt", "text": (
-            "You reached voicemail. Leave one short, friendly message under 20 seconds: say your first name and "
-            "that you're calling from {{clinic_name}} about their request, that you'll send them a text in a "
-            "moment, and they can just reply there whenever it suits them. Never ask them to call back and never "
-            "give a phone number. Don't mention prices.")}}
     body = {
         "agent_id": _agent_id(cfg, "react" if react else "ads"),
         "from_number": (_caller(cfg, row) or (None, None))[1], "to_number": row["phone"], "direction": "outbound",
@@ -868,8 +859,7 @@ async def _after_attempt(row, outcome: str) -> None:
                                       form_info=row["form_info"])
                 return
             if row["attempt"] == 1 or row["source"] == "callback":
-                await _release_text(conn, row, after_call=False,
-                                    voicemail=outcome == "voicemail")
+                await _release_text(conn, row, after_call=False)
             await _schedule_next(conn, row)
             return
         # A real conversation (or unknown): no more calls in this sequence.

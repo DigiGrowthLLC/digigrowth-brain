@@ -589,7 +589,7 @@ const OFFER_PRESETS = [
 const EMPTY_EVENT = {
   name: "New Patient Assessment", description: "", duration_min: 30, location_type: "in_person", location_text: "",
   price_cents: 0, anchor_price_cents: null, spots_per_month: null, ask_question: "What brings you in?",
-  buffer_before_min: 0, buffer_after_min: 15, min_notice_hours: 12, max_days_ahead: 30, daily_cap: null,
+  buffer_before_min: 0, buffer_after_min: 15, min_notice_hours: 12, max_days_ahead: 5, daily_cap: null,
   slot_interval_min: 30, active: true, sort_order: 0,
 };
 
@@ -668,7 +668,7 @@ function EventForm({ ev, setEv, onSave, onCancel, busy, clinicAddress }) {
       </div>
       <div style={{ ...row, marginTop: 8 }}>
         <Field name="Min notice (hrs)" width={120}><input className="dg-input" type="number" value={ev.min_notice_hours ?? ""} onChange={n("min_notice_hours")} /></Field>
-        <Field name="Book up to (days)" width={130}><input className="dg-input" type="number" value={ev.max_days_ahead ?? ""} onChange={n("max_days_ahead")} /></Field>
+        <Field name="Page shows next (days)" width={150}><input className="dg-input" type="number" value={ev.max_days_ahead ?? ""} onChange={n("max_days_ahead")} /></Field>
         <Field name="Max per day" width={110}><input className="dg-input" type="number" placeholder="no limit" value={ev.daily_cap ?? ""} onChange={n("daily_cap")} /></Field>
         <Field name="Start times every (min)" width={160}><input className="dg-input" type="number" value={ev.slot_interval_min ?? ""} onChange={n("slot_interval_min")} /></Field>
         <Field name="Buffer before" width={110}><input className="dg-input" type="number" value={ev.buffer_before_min ?? ""} onChange={n("buffer_before_min")} /></Field>

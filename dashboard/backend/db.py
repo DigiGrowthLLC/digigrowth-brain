@@ -2234,6 +2234,9 @@ async def _create_schema(pool: asyncpg.Pool):
             -- The offer named in the last text they got (last_call's 30-day
             -- update says "again" vs "our new one" from it).
             ALTER TABLE reactivation_enrollments ADD COLUMN IF NOT EXISTS offer_sent TEXT;
+            -- 'owner' / 'agent': whose name this person's texts went out under
+            -- (owner voice sticks to threads that started that way).
+            ALTER TABLE reactivation_enrollments ADD COLUMN IF NOT EXISTS sent_as TEXT;
             CREATE INDEX IF NOT EXISTS idx_reactivation_enrollments_next_checkin
                 ON reactivation_enrollments(campaign_id, next_checkin_at) WHERE next_checkin_at IS NOT NULL;
             -- Why the text agent closed a thread (close_conversation): 'doing_fine'
@@ -2596,7 +2599,10 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE booking_settings ADD COLUMN IF NOT EXISTS google_place_id TEXT;
             ALTER TABLE booking_settings ADD COLUMN IF NOT EXISTS reviews_fetched_at TIMESTAMPTZ;
             ALTER TABLE booking_settings ADD COLUMN IF NOT EXISTS abandon_followup BOOLEAN NOT NULL DEFAULT true;
-            ALTER TABLE booking_event_types ALTER COLUMN max_days_ahead SET DEFAULT 14;
+            -- Patient booking pages show only the next 5 days (Dylan, 2026-12-02);
+            -- the AI agents book further out (booking_engine.AGENT_MAX_DAYS_AHEAD).
+            ALTER TABLE booking_event_types ALTER COLUMN max_days_ahead SET DEFAULT 5;
+            CREATE TABLE IF NOT EXISTS schema_one_time (name TEXT PRIMARY KEY, ran_at TIMESTAMPTZ NOT NULL DEFAULT now());
             ALTER TABLE bookings ADD COLUMN IF NOT EXISTS session_id TEXT;
             -- When Page details were last auto-filled from portal/website/funnel (booking_autofill.py).
             ALTER TABLE booking_settings ADD COLUMN IF NOT EXISTS page_autofilled_at TIMESTAMPTZ;
@@ -2699,6 +2705,21 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE ad_spend_caps ALTER COLUMN cant_check_alerted SET DEFAULT false;
             ALTER TABLE ad_spend_caps ALTER COLUMN cant_pause_alerted SET DEFAULT false;
         """)
+        # One time (Dylan, 2026-12-02): every existing patient booking page
+        # drops to a 5-day window. Later edits in Booking setup stick.
+        if await conn.fetchval(
+            "INSERT INTO schema_one_time (name) VALUES ('booking_page_5_days') ON CONFLICT DO NOTHING RETURNING 1"
+        ):
+            await conn.execute("UPDATE booking_event_types SET max_days_ahead = 5")
+        # One time (2026-12-02): check-in texts sent before the switch to the
+        # agent's name went out as the owner; those threads keep the owner voice.
+        if await conn.fetchval(
+            "INSERT INTO schema_one_time (name) VALUES ('reactivation_sent_as_backfill') ON CONFLICT DO NOTHING RETURNING 1"
+        ):
+            await conn.execute(
+                "UPDATE reactivation_enrollments re SET sent_as = 'owner' FROM reactivation_campaigns rc "
+                "WHERE rc.id = re.campaign_id AND coalesce(rc.playbook, 'checkin') = 'checkin' "
+                "AND re.first_touch_at IS NOT NULL AND re.sent_as IS NULL")
 
         # Voice agent hold on the unfinished-booking text (client_voice_agent.py).
         await conn.execute("""

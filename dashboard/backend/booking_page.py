@@ -270,7 +270,7 @@ async function bookMode() {
   }
   const ymOf = (d) => d.slice(0, 7);
   const addMonth = (ym, n) => { const [y, m] = ym.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
-  const lastBookable = () => { const d = new Date(todayLocal() + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + (ev.max_days_ahead || 14)); return d.toISOString().slice(0, 10); };
+  const lastBookable = () => { const d = new Date(todayLocal() + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + (ev.max_days_ahead || 5)); return d.toISOString().slice(0, 10); };
 
   async function findNext() {
     let ym = ymOf(todayLocal());
@@ -292,7 +292,7 @@ async function bookMode() {
     wireTz(() => { for (const k in months) delete months[k]; state.day = null; state.ym = ymOf(todayLocal()); pickStep(note); });
     let next;
     try { next = await findNext(); } catch (e) { main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-    if (!next) { $("#nextwrap").innerHTML = `<p class="muted">No openings in the next ${ev.max_days_ahead || 14} days. Please call the clinic and they'll fit you in.</p>`; return; }
+    if (!next) { $("#nextwrap").innerHTML = `<p class="muted">No openings in the next ${ev.max_days_ahead || 5} days. Please call the clinic and they'll fit you in.</p>`; return; }
     $("#nextwrap").innerHTML = `<button class="next" id="nextbtn"><span><small>Next available</small><b>${esc(fmtDay(next.slot))} at ${esc(fmtTime(next.slot))}</b></span><span aria-hidden="true">→</span></button>`;
     $("#nextbtn").onclick = () => choose(next.slot);
     if (!state.day) { state.day = next.day; state.ym = ymOf(next.day); }

@@ -3,8 +3,9 @@ their records. Each campaign runs one PLAYBOOK (Dylan, 2026-11-16), because
 not every lead should get the same message:
 
 - checkin: the clinic's own list (past patients, old inquiries, imports,
-  people added by hand). Sent as the OWNER ("it's Brian from Pinnacle"), a
-  familiar face. A check-in on the issue they're tagged with ("how's that
+  people added by hand). Sent under the clinic's AI agent name ("it's Maddie
+  from Pinnacle"); until 2026-12-02 it went out as the OWNER, and threads
+  that started that way keep the owner voice (enrollment sent_as). A check-in on the issue they're tagged with ("how's that
   shoulder been?"), never a pitch. Doing fine -> "awesome, reach out if it
   acts up" and the thread closes. Hurting -> a couple of relaxed questions,
   then "you'd qualify for our <offer>". 2 texts. Text only, never called.
@@ -73,9 +74,12 @@ REACTIVATION_PAUSED = False
 PLAYBOOKS = {
     "checkin": {
         "label": "Check-in (clinic's own list)",
-        "description": "Past patients, old inquiries and lists the clinic gave us. Texts as the owner, checks in on "
-                       "their issue, and only offers a visit if something is bothering them.",
-        "sender": "owner",
+        "description": "Past patients, old inquiries and lists the clinic gave us. Texts as the clinic's agent, "
+                       "checks in on their issue, and only offers a visit if something is bothering them.",
+        # Was "owner" until 2026-12-02 (Dylan: the agent never impersonates
+        # the owner by default). Threads that already went out under the
+        # owner's name keep that voice (reactivation_enrollments.sent_as).
+        "sender": "agent",
         "sources": ["past_patient", "old_inquiry", "import", "manual"],
         "angle": "A friendly check-in from the clinic on how they've been doing. Only bring up a visit if "
                  "something is bothering them.",
@@ -385,10 +389,17 @@ async def _campaign_context(conn, campaign: dict) -> dict:
     import client_voice_agent
     names = await sender_names(conn, campaign["client_id"])
     sender = names["owner"] if PLAYBOOKS[playbook_of(campaign)]["sender"] == "owner" else names["agent"]
+    if (PLAYBOOKS[playbook_of(campaign)]["sender"] == "agent" and names["agent"] and names["owner"]
+            and names["agent"].lower() != names["owner"].lower()):
+        # Context on who's texting (Dylan, 2026-12-02): "it's Maddie, Brian's
+        # assistant from Pinnacle Physical Therapy".
+        sender = f"{names['agent']}, {names['owner']}'s assistant"
     offer = await current_offer(conn, campaign["client_id"])
     ends_on = campaign.get("ends_on")
     return {
         "sender": sender or names["agent"] or "the team",
+        "owner": names["owner"],
+        "sent_as": "owner" if PLAYBOOKS[playbook_of(campaign)]["sender"] == "owner" and sender else "agent",
         "business": campaign["client_name"] or "",
         "offer": offer["name"] or "special",
         "offer_detail": offer["detail"],
@@ -506,6 +517,9 @@ async def _send_touch(campaign: dict, enrollment: dict, touch_num: int, touches:
     import response_ai
 
     phone = normalize_phone(enrollment["phone"])
+    if enrollment.get("sent_as") == "owner" and ctx.get("owner"):
+        # This person first heard from the owner by name: keep that voice.
+        ctx = {**ctx, "sender": ctx["owner"], "sent_as": "owner"}
     template = fill(touches[touch_num - 1]["body"], enrollment, ctx)
     cycle = int(enrollment.get("cycle") or 1)
     text = await response_ai.write_reactivation_text(
@@ -514,7 +528,7 @@ async def _send_touch(campaign: dict, enrollment: dict, touch_num: int, touches:
             "playbook": playbook_of(campaign),
             "campaign_angle": campaign.get("angle"),
             "ends_on": f"{campaign['ends_on'].strftime('%A, %B')} {campaign['ends_on'].day}" if campaign.get("ends_on") else None,
-            "owner_name": ctx["sender"] if PLAYBOOKS[playbook_of(campaign)]["sender"] == "owner" else None,
+            "owner_name": ctx["sender"] if ctx.get("sent_as") == "owner" else None,
             "checkin_cycle": cycle if cycle > 1 else None,
             "offer_update": offer_change(enrollment, ctx) if cycle > 1 and playbook_of(campaign) == "last_call" else None,
             "previous_offer": enrollment.get("offer_sent") if cycle > 1 else None,
@@ -730,8 +744,10 @@ async def _run_campaign(campaign: dict, now: datetime) -> None:
             if result == "sent":
                 await conn.execute(
                     "UPDATE reactivation_enrollments SET status = 'active', touches_sent = $2, "
-                    "first_touch_at = coalesce(first_touch_at, now()), last_touch_at = now(), offer_sent = $3 WHERE id = $1",
+                    "first_touch_at = coalesce(first_touch_at, now()), last_touch_at = now(), offer_sent = $3, "
+                    "sent_as = coalesce(sent_as, $4) WHERE id = $1",
                     e["id"], sent + 1, ctx.get("offer") if ctx.get("offer") != "special" else None,
+                    ctx.get("sent_as") or "agent",
                 )
                 if sent == 0:
                     budget -= 1

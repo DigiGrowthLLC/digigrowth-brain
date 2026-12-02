@@ -283,10 +283,15 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
     # ---- Instant Form path
     a_form = appts[True] or empty
     has_page = bool(site_ids or lp_slugs or booking_on)
-    if leads["form"] or meta_form_leads or a_form["booked"] or (prelaunch and not has_page):
+    # Instant Form ads with no leads yet (Meta shows delivery but no landing
+    # page views) still get this path, so the journey shows the "Lead form
+    # submitted" step at 0 instead of an ad -> funnel path the ads don't use
+    # (Pinnacle, 2026-12-02).
+    form_ads_live = meta_connected and impressions and not meta_lpv
+    if leads["form"] or meta_form_leads or a_form["booked"] or form_ads_live or (prelaunch and not has_page):
         st = ad_stages("leads")
         lead_rate = _pct(leads["form"], link_clicks) if meta_connected else None
-        st.append({"key": "leads", "label": "Leads (form submitted)", "source": "funnel", "value": leads["form"],
+        st.append({"key": "leads", "label": "Lead form submitted", "source": "funnel", "value": leads["form"],
                    "rate": lead_rate, "status": _status(lead_rate, "leads_form", link_clicks),
                    "note": f"Meta reports {meta_form_leads}" if meta_connected and meta_form_leads != leads["form"] else None})
         rr = _pct(replied, leads["form"])

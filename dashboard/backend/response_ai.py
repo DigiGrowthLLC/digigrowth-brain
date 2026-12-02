@@ -655,14 +655,16 @@ async def _lead_origin(conn, client_id: int, phone: str, contact: dict | None = 
         contact = {**contact, **(dict(extra) if extra else {})}
     import client_reactivation
     campaign = await conn.fetchrow(
-        "SELECT rc.angle, rc.playbook, rc.ends_on FROM reactivation_enrollments re "
+        "SELECT rc.angle, rc.playbook, rc.ends_on, re.sent_as FROM reactivation_enrollments re "
         "JOIN reactivation_campaigns rc ON rc.id = re.campaign_id "
         "WHERE re.contact_id = $1 AND re.touches_sent > 0 ORDER BY re.last_touch_at DESC NULLS LAST LIMIT 1",
         contact["id"],
     )
     playbook = campaign["playbook"] if campaign else None
     owner_name = None
-    if playbook and client_reactivation.PLAYBOOKS.get(playbook, {}).get("sender") == "owner":
+    # Owner voice only for threads that went out under the owner's name
+    # (agent name by default since 2026-12-02).
+    if campaign and campaign["sent_as"] == "owner":
         owner_name = (await client_reactivation.sender_names(conn, client_id))["owner"] or None
     notes = (contact.get("notes") or "").strip()
     ends_on = campaign["ends_on"] if campaign else None
@@ -1524,6 +1526,8 @@ async def write_reactivation_text(client_id: int, phone: str, template: str, tou
         messages.append({"role": "user", "content": (
             f"[System note: write the outreach text now. {goal} The business's template for this text, "
             f"as a guide to its purpose and offer: \"{template}\"]"
+            + (" Introduce yourself exactly as the template does (your name, whose assistant you are, the clinic)."
+               if "'s assistant" in template else "")
         )})
         return await _complete_followup(system_prompt, messages, max_words, client_id,
                                                owner=(origin or {}).get("owner_name"))

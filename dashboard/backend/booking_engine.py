@@ -487,8 +487,16 @@ def compute_days(ev: dict, hours: list, overrides: dict, busy: list, per_day_cou
     return out_days
 
 
+# How far out the AI agents (text + voice) may book, whatever the booking
+# page's own max_days_ahead (Dylan, 2026-12-02: the page shows only the next
+# 5 days, but a lead who asks for a later date gets booked when they want).
+AGENT_MAX_DAYS_AHEAD = 365
+
+
 async def get_slots(client_id: int, event_type_id: int, from_day: date | None = None, days: int = 14,
-                    exclude_booking_id: int | None = None, use_cache: bool = True) -> dict:
+                    exclude_booking_id: int | None = None, use_cache: bool = True, agent: bool = False) -> dict:
+    """agent=True: an AI agent is asking, so the page's max_days_ahead is
+    lifted to AGENT_MAX_DAYS_AHEAD."""
     pool = await get_pool()
     async with pool.acquire() as conn:
         settings = await conn.fetchrow("SELECT * FROM booking_settings WHERE client_id = $1", client_id)
@@ -508,7 +516,7 @@ async def get_slots(client_id: int, event_type_id: int, from_day: date | None = 
         now = datetime.now(timezone.utc)
         today = now.astimezone(tz).date()
         first = max(from_day or today, today)
-        last_allowed = today + timedelta(days=ev["max_days_ahead"])
+        last_allowed = today + timedelta(days=AGENT_MAX_DAYS_AHEAD if agent else ev["max_days_ahead"])
         last = min(first + timedelta(days=days - 1), last_allowed)
         earliest = now + timedelta(hours=ev["min_notice_hours"])
         if last < first:
@@ -559,11 +567,12 @@ def _parse_start(start_iso: str) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
-async def _assert_slot_open(client_id: int, ev: dict, start: datetime, exclude_booking_id: int | None = None):
+async def _assert_slot_open(client_id: int, ev: dict, start: datetime, exclude_booking_id: int | None = None,
+                            agent: bool = False):
     # Fresh (uncached) check of the days around the requested start; a
     # +-1 day window covers any clinic timezone offset from UTC.
     tz_days = await get_slots(client_id, ev["id"], from_day=(start - timedelta(days=1)).date(), days=3,
-                              exclude_booking_id=exclude_booking_id, use_cache=False)
+                              exclude_booking_id=exclude_booking_id, use_cache=False, agent=agent)
     want = start.isoformat().replace("+00:00", "Z")
     if not any(want in d["slots"] for d in tz_days["days"]):
         raise BookingError("Sorry, that time was just taken. Please pick another.")
@@ -572,7 +581,7 @@ async def _assert_slot_open(client_id: int, ev: dict, start: datetime, exclude_b
 async def reserve(client_id: int, event_type_id: int, start_iso: str, name: str, phone: str, email: str | None,
                   answer: str | None, utm_source: str | None, utm_content: str | None,
                   return_base: str, session_id: str | None = None, sms_consent: bool = False,
-                  excluded: bool = False) -> dict:
+                  excluded: bool = False, agent: bool = False) -> dict:
     # Name + mobile only (Dylan, 2026-11-06): texts are how patients are
     # reached; email is optional (Stripe collects one for paid receipts).
     name, phone, email = (name or "").strip(), (phone or "").strip(), (email or "").strip() or None
@@ -599,7 +608,7 @@ async def reserve(client_id: int, event_type_id: int, start_iso: str, name: str,
                      and await stripe_usable_for(client_id)):
         raise BookingError("Online payment isn't set up for this clinic yet. Please call the clinic to book.")
 
-    await _assert_slot_open(client_id, ev, start)
+    await _assert_slot_open(client_id, ev, start, agent=agent)
     end = start + timedelta(minutes=ev["duration_min"])
     token = secrets.token_urlsafe(18)
 

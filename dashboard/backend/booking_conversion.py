@@ -434,7 +434,9 @@ async def ai_check_availability(client_id: int, after_date: str | None) -> list[
             start = _date.fromisoformat(after_date)
         except ValueError:
             start = None
-    out = await be.get_slots(client_id, ev["id"], from_day=start, days=min(ev["max_days_ahead"] + 1, 31))
+    # Agents aren't held to the page's window: search 31 days from the date
+    # the lead asked about (default today), up to AGENT_MAX_DAYS_AHEAD out.
+    out = await be.get_slots(client_id, ev["id"], from_day=start, days=31, agent=True)
     tz = ZoneInfo(out["timezone"])
     picked: list[datetime] = []
     for d in out["days"]:
@@ -494,12 +496,13 @@ async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, t
             if same:
                 return {**out, "link": be.pay_url(same["manage_token"]), "token": same["manage_token"]}
             res = await be.reserve(client_id, ev["id"], start_iso, name, phone, None, None, None, None,
-                                   f"{be.public_base()}/book/{s['booking_slug']}")
+                                   f"{be.public_base()}/book/{s['booking_slug']}", agent=True)
             return {**out, "link": be.pay_url(res["token"]), "token": res["token"]}
-        await be._assert_slot_open(client_id, ev, start_utc)
+        await be._assert_slot_open(client_id, ev, start_utc, agent=True)
         q = {"type": ev["slug"], "slot": start_iso, "phone": phone}
         return {**out, "link": f"{be.booking_page_url(s['booking_slug'])}?{urlencode(q)}"}
     if not name:
         raise be.BookingError("NEED_NAME")
-    await be.reserve(client_id, ev["id"], start_iso, name, phone, None, None, None, None, be.public_base())
+    await be.reserve(client_id, ev["id"], start_iso, name, phone, None, None, None, None, be.public_base(),
+                     agent=True)
     return {"booked": True, "tz": tz_name}
