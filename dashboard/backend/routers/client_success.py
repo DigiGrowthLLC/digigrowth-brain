@@ -121,6 +121,9 @@ async def report_live_numbers(slug: str):
     steps = [{"path": p.get("key"), "key": s.get("key"), "value": s.get("value"), "rate": s.get("rate"),
               "status": s.get("status"), "note": s.get("note")}
              for p in f.get("paths", []) for s in p.get("stages", []) if s.get("key") in ("showed", "patient")]
+    # Reports stored before 2026-12-02 tag these rows "form:" / "page:"; the
+    # numbers now live in the "outcomes" box, so send them under those too.
+    steps += [dict(s, path=old) for s in steps if s["path"] == "outcomes" for old in ("form", "page")]
     return {"patients": k.get("patients"), "shows": k.get("shows"), "steps": steps}
 
 

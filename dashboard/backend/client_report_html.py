@@ -375,6 +375,8 @@ STEP_HELP = {
     "link_clicks": "Clicked the ad",
     "leads": "Filled out the ad's form",
     "replied": "Texted back or picked up a call",
+    "outreach_leads": "Ad leads who didn't book themselves, plus past patients",
+    "reached_out": "Got a text or a call from us",
     "funnel_visits": "Landed on your page",
     "booking_views": "Opened the booking page",
     "booking_started": "Entered their name and number",

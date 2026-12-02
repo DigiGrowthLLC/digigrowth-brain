@@ -1,18 +1,20 @@
-"""Full-funnel breakdown for one client: Meta ad delivery → funnel page →
-DigiGrowth Booking → appointment outcomes, with step-by-step conversion,
-drop-off and cost KPIs. Backs the client portal's Analytics tab
-(GET /portal-api/{token}/funnel) and the OS (GET /api/clients/{id}/funnel).
+"""Full-funnel breakdown for one client, behind the client portal's Analytics
+tab (GET /portal-api/{token}/funnel), the OS (GET /api/clients/{id}/funnel)
+and the client reports.
 
-Two acquisition paths, chosen from the client's own data:
-  - "form": Meta Instant Form ads. Impressions → link clicks (form opens) →
-    leads (contacts.lead_source = 'meta_form') → reached (texted the clinic
-    back or picked up an AI call) → booked → showed → became a patient.
-  - "page": ads to the client's funnel page. Impressions → link clicks →
-    funnel page visits → booking page visits → started booking (name +
-    mobile typed) → [went to payment, paid offers] → booked → showed →
-    became a patient.
-A client running both gets both; appointments are split by the contact's
-lead_source so the two never double-count.
+Three parts (Dylan, 2026-12-02), returned as `paths`:
+  - "ads": what the ads do on their own. Impressions → clicks (form opened,
+    or link clicks for website ads) → lead form submitted (Instant Form ads)
+    → funnel page visits from Facebook/Instagram → booking page visits →
+    booked the visit themselves.
+  - "outreach" ("Texts & calls"): people the AI agents / team had to work.
+    Ad leads who didn't book themselves + past patients reached by database
+    reactivation → texted or called → replied or picked up → booked.
+  - "outcomes" (box: True, its own box under the tabs): every visit booked,
+    from both → showed up → became a patient.
+A booking is the patient's own when it was made on the booking page (a
+DigiGrowth Booking row with a browser session), or, with no such row
+(Calendly, entered by hand), when nobody had texted or called them first.
 
 Accuracy rules:
   - Nothing counts before the campaign launched (campaign_launched_at).
@@ -21,7 +23,8 @@ Accuracy rules:
     default test phone number).
   - Show/close rates divide by appointments with an outcome recorded, so an
     appointment that hasn't happened yet never reads as a no-show.
-  - Past patients (reactivation lists) are left out: they aren't ad traffic.
+  - Past patients (reactivation lists) are never ad leads; they count only in
+    the texts & calls tab and the bookings after it.
   - A stage with no data source for this client (no Meta access yet, no
     DigiGrowth Booking page) is flagged `available: false`, never a fake 0.
 """
@@ -43,7 +46,11 @@ TARGETS = {
     "link_clicks":     (1.0, 0.6),    # link CTR
     "leads_form":      (10.0, 5.0),   # form opens → submitted
     "replied":         (40.0, 20.0),  # leads → reached (texted back or picked up a call)
-    "booked_form":     (30.0, 15.0),  # replied → booked
+    "booked_form":     (30.0, 15.0),  # replied → booked (texts & calls)
+    "reached_out":     (95.0, 80.0),  # leads to follow up → texted or called
+    "responded":       (30.0, 15.0),  # texted/called → replied or picked up
+    "funnel_from_form": (40.0, 20.0), # lead form → tapped through to the funnel
+    "booked_self":     (20.0, 10.0),  # booking page → booked themselves
     "funnel_visits":   (70.0, 50.0),  # link clicks → page actually loaded
     "booking_views":   (25.0, 12.0),  # funnel page → booking page
     "booking_started": (35.0, 20.0),  # booking page → typed name + mobile
@@ -165,29 +172,27 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
                 FROM contacts WHERE client_id = $1 AND NOT is_client_anchor AND {_not_test('phone')}
                   AND {_NOT_ACQUISITION.format(col='lead_source', tags='tags')}
                 {since('created_at')}""", client_id)
-        # Form leads (from this period) we reached, ever: they texted the
-        # clinic back or picked up an AI voice call (Dylan, 2026-11-19).
-        reach = await conn.fetchrow(
-            f"""WITH l AS (
-                  SELECT DISTINCT right(regexp_replace(c.phone, '\\D', '', 'g'), 10) AS d FROM contacts c
-                  WHERE c.client_id = $1 AND NOT c.is_client_anchor AND c.lead_source = 'meta_form'
-                    AND {_not_test('c.phone')} {since('c.created_at')}),
-                -- one row per person: a lead reached by text AND call (or a duplicate contact) counts once
-                t AS (SELECT l.d, EXISTS (SELECT 1 FROM client_sms_messages m
-                               WHERE m.client_id = $1 AND m.direction = 'inbound'
-                                 AND right(regexp_replace(m.from_number, '\\D', '', 'g'), 10) = l.d) AS texted,
-                             EXISTS (SELECT 1 FROM client_voice_calls v
-                               WHERE v.client_id = $1 AND v.outcome IN ('answered', 'booked', 'not_interested')
-                                 AND right(regexp_replace(v.phone, '\\D', '', 'g'), 10) = l.d) AS called
-                      FROM l WHERE length(l.d) = 10)
-                SELECT count(*) FILTER (WHERE texted OR called) AS reached,
-                       count(*) FILTER (WHERE texted) AS by_text,
-                       count(*) FILTER (WHERE called) AS by_call
-                FROM t""", client_id)
-        replied = reach["reached"]
+        # ---- Who got each booking (Dylan, 2026-12-02). A booking is the
+        # patient's own ("ads" tab) when they booked on the booking page
+        # themselves (a DigiGrowth Booking row with a browser session), or,
+        # without a DigiGrowth booking row (Calendly / entered by hand), when
+        # nobody had texted or called them before it was made. Everything
+        # else (the AI agents' pay links and direct bookings, the team) is
+        # "texts & calls". Past patients reached by reactivation count too.
+        def phone_d(col: str) -> str:
+            return f"right(regexp_replace(coalesce({col}, ''), '\\D', '', 'g'), 10)"
 
+        touched_before = (
+            f"(EXISTS (SELECT 1 FROM client_sms_messages m WHERE m.client_id = $1 AND m.direction = 'outbound' "
+            f"AND {phone_d('m.to_number')} = {phone_d('c.phone')} AND m.created_at < ar.created_at) "
+            f"OR EXISTS (SELECT 1 FROM client_voice_calls v WHERE v.client_id = $1 AND v.dialed_at IS NOT NULL "
+            f"AND {phone_d('v.phone')} = {phone_d('c.phone')} AND v.dialed_at < ar.created_at))")
+        self_booked = (f"(CASE WHEN bk.id IS NOT NULL THEN bk.session_id IS NOT NULL "
+                       f"ELSE NOT {touched_before} END)")
+        in_scope = (f"({_NOT_ACQUISITION.format(col='c.lead_source', tags='c.tags')} OR EXISTS ("
+                    f"SELECT 1 FROM reactivation_enrollments re WHERE re.contact_id = c.id AND re.first_touch_at IS NOT NULL))")
         appt_rows = await conn.fetch(
-            f"""SELECT (coalesce(c.lead_source, '') = 'meta_form') AS is_form,
+            f"""SELECT {self_booked} AS self,
                        count(*) FILTER (WHERE ar.status != 'canceled') AS booked,
                        count(*) FILTER (WHERE ar.status = 'canceled') AS canceled,
                        count(*) FILTER (WHERE ar.status != 'canceled' AND ar.appointment_at > now()) AS upcoming,
@@ -199,11 +204,73 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
                        count(*) FILTER (WHERE ar.outcome_close = 'not_closed') AS not_closed
                 FROM appointment_reminders ar
                 JOIN contacts c ON c.id = ar.contact_id
-                WHERE c.client_id = $1 AND NOT c.is_client_anchor AND {_not_test('c.phone')}
-                  AND {_NOT_ACQUISITION.format(col='c.lead_source', tags='c.tags')}
+                LEFT JOIN LATERAL (SELECT b.id, b.session_id FROM bookings b WHERE b.appointment_id = ar.id
+                                   ORDER BY b.id LIMIT 1) bk ON true
+                WHERE c.client_id = $1 AND NOT c.is_client_anchor AND {_not_test('c.phone')} AND {in_scope}
                   AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.appointment_id = ar.id AND b.excluded)
                   {since('ar.created_at')}
                 GROUP BY 1""", client_id)
+
+        # Funnel visits that came from the ads (fbclid or a Facebook /
+        # Instagram referrer, flagged by the page's beacon). Visits from texts,
+        # Google or typing the address don't belong in the ads journey.
+        # Booking page visits that came through the funnel (its buttons tag
+        # utm_source=paid_ad) or straight from an ad link (utm_content=meta);
+        # visits from texted links belong to texts & calls.
+        booking_views_ads = await conn.fetchval(
+            f"SELECT count(DISTINCT session_id) FROM booking_events WHERE client_id = $1 AND step = 'view' "
+            f"AND (utm_source = 'paid_ad' OR utm_content = 'meta') {since('created_at')}", client_id)
+        site_views_meta = await conn.fetchval(
+            f"SELECT count(*) FROM content_view_events WHERE source = 'client_website' AND event_type = 'view' "
+            f"AND from_meta AND content_key = ANY($1::text[]) {since('occurred_at')}", site_ids) if site_ids else 0
+
+        # ---- Texts & calls: everyone the agents worked in this period, one
+        # row per person (phone). Ad leads who didn't book themselves, plus
+        # past patients the reactivation campaigns reached.
+        o = await conn.fetchrow(
+            f"""WITH ad AS (
+                  SELECT c.id, {phone_d('c.phone')} AS d FROM contacts c
+                  WHERE c.client_id = $1 AND NOT c.is_client_anchor AND {_not_test('c.phone')}
+                    AND {_NOT_ACQUISITION.format(col='c.lead_source', tags='c.tags')} {since('c.created_at')}
+                    AND NOT EXISTS (SELECT 1 FROM appointment_reminders ar2 JOIN bookings b2 ON b2.appointment_id = ar2.id
+                                    WHERE ar2.contact_id = c.id AND ar2.status != 'canceled' AND b2.session_id IS NOT NULL)),
+                rx AS (
+                  SELECT c.id, {phone_d('c.phone')} AS d FROM reactivation_enrollments re
+                  JOIN reactivation_campaigns rc ON rc.id = re.campaign_id
+                  JOIN contacts c ON c.id = re.contact_id
+                  WHERE rc.client_id = $1 AND re.first_touch_at IS NOT NULL AND {_not_test('c.phone')}
+                    {since('re.first_touch_at')}),
+                p AS (
+                  SELECT d, bool_or(src = 'ad') AS is_ad, bool_or(src = 'rx') AS is_rx, array_agg(id) AS ids
+                  FROM (SELECT id, d, 'ad' AS src FROM ad UNION ALL SELECT id, d, 'rx' FROM rx) x
+                  WHERE length(d) = 10 GROUP BY d),
+                z AS (
+                  SELECT p.*,
+                    EXISTS (SELECT 1 FROM client_sms_messages m WHERE m.client_id = $1 AND m.direction = 'outbound'
+                            AND {phone_d('m.to_number')} = p.d {since('m.created_at')}) AS texted_out,
+                    EXISTS (SELECT 1 FROM client_voice_calls v WHERE v.client_id = $1 AND v.dialed_at IS NOT NULL
+                            AND {phone_d('v.phone')} = p.d {since('v.dialed_at')}) AS called_out,
+                    EXISTS (SELECT 1 FROM client_sms_messages m WHERE m.client_id = $1 AND m.direction = 'inbound'
+                            AND {phone_d('m.from_number')} = p.d {since('m.created_at')}) AS texted_back,
+                    EXISTS (SELECT 1 FROM client_voice_calls v WHERE v.client_id = $1
+                            AND v.outcome IN ('answered', 'booked', 'not_interested')
+                            AND {phone_d('v.phone')} = p.d {since('v.dialed_at')}) AS picked_up,
+                    EXISTS (SELECT 1 FROM appointment_reminders ar WHERE ar.contact_id = ANY(p.ids)
+                            AND ar.status != 'canceled' {since('ar.created_at')}
+                            AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.appointment_id = ar.id
+                                            AND (b.excluded OR b.session_id IS NOT NULL))) AS booked
+                  FROM p)
+                SELECT count(*) AS total,
+                       count(*) FILTER (WHERE is_ad) AS ad_leads,
+                       count(*) FILTER (WHERE is_rx AND NOT is_ad) AS past_patients,
+                       count(*) FILTER (WHERE texted_out OR called_out OR is_rx) AS reached_out,
+                       count(*) FILTER (WHERE texted_out OR is_rx) AS by_text_out,
+                       count(*) FILTER (WHERE called_out) AS by_call_out,
+                       count(*) FILTER (WHERE texted_back OR picked_up) AS responded,
+                       count(*) FILTER (WHERE texted_back) AS by_text,
+                       count(*) FILTER (WHERE picked_up) AS by_call,
+                       count(*) FILTER (WHERE booked) AS booked
+                FROM z""", client_id)
 
     # ---- Meta
     spend = impressions = link_clicks = meta_form_leads = meta_lpv = 0
@@ -224,140 +291,127 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
     meta_connected = (bool(cfg and cfg["meta_ad_account_id"]) and last_sync is not None) or prelaunch
     meta_leads_total = sum(int(r["leads"] or 0) for r in ad_rows)
 
-    funnel_views = site_views or lp_views
-    appts = {True: None, False: None}
-    for r in appt_rows:
-        appts[bool(r["is_form"])] = dict(r)
     empty = {"booked": 0, "canceled": 0, "upcoming": 0, "shows": 0, "no_shows": 0,
              "awaiting_show": 0, "closed": 0, "not_closed": 0}
-
-    def outcome_stages(a: dict, booked_key: str, booked_prev: int, booked_label: str) -> list[dict]:
-        decided_show = a["shows"] + a["no_shows"]
-        decided_close = a["closed"] + a["not_closed"]
-        show_rate = _pct(a["shows"], decided_show)
-        close_rate = _pct(a["closed"], decided_close)
-        awaiting_close = max(a["shows"] - decided_close, 0)
-        book_rate = _pct(a["booked"], booked_prev)
-        return [
-            {"key": "booked", "tkey": booked_key, "label": booked_label, "source": "booking", "value": a["booked"],
-             "rate": book_rate, "status": _status(book_rate, booked_key, booked_prev),
-             "note": " · ".join(x for x in [
-                 f"{a['upcoming']} upcoming" if a["upcoming"] else "",
-                 f"{a['canceled']} canceled (not counted)" if a["canceled"] else "",
-             ] if x) or None},
-            {"key": "showed", "label": "Showed up", "source": "outcomes", "value": a["shows"],
-             "rate": show_rate, "rate_basis": "of appointments with an outcome", "drop_off": a["no_shows"],
-             "status": _status(show_rate, "showed", decided_show, MIN_BASE_OUTCOME),
-             "note": f"{a['awaiting_show']} past visit(s) still need show/no-show marked" if a["awaiting_show"] else None},
-            {"key": "patient", "label": "Became a patient", "source": "outcomes", "value": a["closed"],
-             "rate": close_rate, "rate_basis": "of shows with an outcome", "drop_off": a["not_closed"],
-             "status": _status(close_rate, "patient", decided_close, MIN_BASE_OUTCOME),
-             "note": f"{awaiting_close} show(s) still need an outcome" if awaiting_close else None},
-        ]
-
-    def ad_stages(third_key: str) -> list[dict]:
-        ctr = _pct(link_clicks, impressions)
-        return [
-            {"key": "impressions", "label": "Ad impressions", "source": "meta", "value": impressions,
-             "available": meta_connected, "rate": None, "status": None},
-            {"key": "link_clicks", "label": "Link clicks" if third_key != "leads" else "Clicks (form opened)",
-             "source": "meta", "value": link_clicks, "available": meta_connected,
-             "rate": ctr, "rate_basis": "click-through rate", "status": _status(ctr, "link_clicks", impressions)},
-        ]
+    appts = {True: dict(empty), False: dict(empty)}
+    for r in appt_rows:
+        appts[bool(r["self"])] = {k: int(r[k] or 0) for k in empty}
+    a_all = {k: appts[True][k] + appts[False][k] for k in empty}
 
     def chain(stages: list[dict]) -> list[dict]:
         top = next((s["value"] for s in stages if s.get("available", True) and s["value"]), 0)
         prev = None
         for s in stages:
             s.setdefault("available", True)
-            if s["available"] and prev is not None and prev["available"] and s.get("rate") is None and s["key"] != "impressions":
+            if s["available"] and prev is not None and prev["available"] and s.get("rate") is None \
+                    and s["key"] != "impressions" and s.get("rate_auto", True):
                 s["rate"] = _pct(s["value"], prev["value"])
             if "drop_off" not in s and s["available"] and prev is not None and prev["available"] and prev["value"]:
                 s["drop_off"] = max(prev["value"] - s["value"], 0)
             s["pct_of_top"] = _pct(s["value"], top) if s["available"] else None
+            s.pop("rate_auto", None)
             prev = s
         return stages
 
-    paths = []
+    def step(key: str, label: str, value: int, base: int, tkey: str | None = None, **extra) -> dict:
+        rate = extra.pop("rate") if "rate" in extra else _pct(value, base)
+        if rate is not None and rate > 100 and key != "link_clicks":
+            rate = None   # more here than at the step before: different sources, no honest rate
+            extra["rate_auto"] = False
+        tkey = tkey or key
+        return {"key": key, "tkey": tkey, "label": label, "value": value, "rate": rate,
+                "status": _status(rate, tkey, base or 0), **extra}
 
-    # ---- Instant Form path
-    a_form = appts[True] or empty
-    has_page = bool(site_ids or lp_slugs or booking_on)
-    # Instant Form ads with no leads yet (Meta shows delivery but no landing
-    # page views) still get this path, so the journey shows the "Lead form
-    # submitted" step at 0 instead of an ad -> funnel path the ads don't use
-    # (Pinnacle, 2026-12-02).
-    form_ads_live = meta_connected and impressions and not meta_lpv
-    if leads["form"] or meta_form_leads or a_form["booked"] or form_ads_live or (prelaunch and not has_page):
-        st = ad_stages("leads")
-        lead_rate = _pct(leads["form"], link_clicks) if meta_connected else None
-        st.append({"key": "leads", "label": "Lead form submitted", "source": "funnel", "value": leads["form"],
-                   "rate": lead_rate, "status": _status(lead_rate, "leads_form", link_clicks),
-                   "note": f"Meta reports {meta_form_leads}" if meta_connected and meta_form_leads != leads["form"] else None})
-        rr = _pct(replied, leads["form"])
-        st.append({"key": "replied", "label": "Reached", "source": "funnel", "value": replied,
-                   "rate": rr, "status": _status(rr, "replied", leads["form"]),
-                   "note": " · ".join(x for x in [
-                       f"{reach['by_text']} texted back" if reach["by_text"] else "",
-                       f"{reach['by_call']} picked up a call" if reach["by_call"] else "",
-                   ] if x) or None})
-        st += outcome_stages(a_form, "booked_form", replied, "Booked a visit")
-        paths.append({"key": "form", "label": "Instant Form ads", "stages": chain(st), "leads": leads["form"],
-                      "booked": a_form["booked"], "shows": a_form["shows"], "patients": a_form["closed"]})
+    # ---- 1. Ads: everything the ad does on its own, up to the patient
+    # booking themselves (Dylan, 2026-12-02).
+    has_page = bool(site_ids or lp_slugs)
+    form_ads = bool(leads["form"] or meta_form_leads or (meta_connected and impressions and not meta_lpv)
+                    or (prelaunch and not has_page))
+    ads = [{"key": "impressions", "label": "Ad impressions", "source": "meta", "value": impressions,
+            "available": meta_connected, "rate": None, "status": None}]
+    ctr = _pct(link_clicks, impressions)
+    ads.append(step("link_clicks", "Clicks (form opened)" if form_ads else "Link clicks", link_clicks, impressions,
+                    rate=ctr, rate_basis="click-through rate", source="meta", available=meta_connected))
+    prev_val = link_clicks
+    if form_ads:
+        lr = _pct(leads["form"], link_clicks) if meta_connected else None
+        ads.append(step("leads", "Lead form submitted", leads["form"], link_clicks, "leads_form", rate=lr,
+                        source="funnel",
+                        note=f"Meta reports {meta_form_leads}" if meta_connected and meta_form_leads != leads["form"] else None))
+        prev_val = leads["form"]
+    fv = site_views_meta if site_ids else lp_views
+    if has_page or prelaunch:
+        ads.append(step("funnel_visits", "Funnel page visits", fv, prev_val,
+                        "funnel_from_form" if form_ads else "funnel_visits", source="funnel",
+                        available=has_page or prelaunch,
+                        note=(f"From the ad (Facebook / Instagram) only; {site_views} visits in total"
+                              if site_ids and site_views != fv else None)))
+        prev_val = fv
+    if booking_on:
+        bv = booking_views_ads
+        ads.append(step("booking_views", "Booking page visits", bv, prev_val, source="booking",
+                        note=(f"Through the funnel only; {steps.get('view', 0)} visits in total"
+                              if steps.get("view", 0) != bv else None)))
+        prev_val = bv
+    a_self = appts[True]
+    ads.append(step("booked", "Booked the visit themselves", a_self["booked"], prev_val, "booked_self",
+                    source="booking",
+                    note=f"{a_self['canceled']} canceled (not counted)" if a_self["canceled"] else None))
 
-    # ---- Ad -> funnel -> booking page path (the standard flow going forward,
-    # Dylan 2026-11-17). Funnel page visits only form a path when ads send
-    # people there. When every ad is an Instant Form (Meta reports zero
-    # landing page views but form leads come in), the page's visits come from
-    # texts and links: measuring them against ad clicks (form opens) showed
-    # Advantage a fake 2% "leak" (9 of 438), so that path is left out. Its
-    # bookings still count in the totals below.
-    a_page = appts[False] or empty
-    page_from_ads = not (meta_connected and not meta_lpv and paths)
-    if page_from_ads and (funnel_views or steps or a_page["booked"] or (has_page and not paths)):
-        st = ad_stages("page")
-        fv_rate = _pct(funnel_views, link_clicks) if meta_connected else None
-        st.append({"key": "funnel_visits", "label": "Funnel page visits", "source": "funnel", "value": funnel_views,
-                   "available": bool(site_ids or lp_slugs) or prelaunch, "rate": fv_rate,
-                   "status": _status(fv_rate, "funnel_visits", link_clicks)})
-        prev_key_val = funnel_views
-        if booking_on:
-            bv, bs, sub = steps.get("view", 0), steps.get("details", 0), steps.get("submit", 0)
-            r1 = _pct(bv, funnel_views)
-            st.append({"key": "booking_views", "label": "Booking page visits", "source": "booking", "value": bv,
-                       "rate": r1, "status": _status(r1, "booking_views", funnel_views)})
-            r2 = _pct(bs, bv)
-            st.append({"key": "booking_started", "label": "Started booking", "source": "booking", "value": bs,
-                       "rate": r2, "status": _status(r2, "booking_started", bv)})
-            prev_key_val = bs
-            if paid_offer:
-                r3 = _pct(sub, bs)
-                st.append({"key": "checkout", "label": "Went to payment", "source": "booking", "value": sub,
-                           "rate": r3, "status": _status(r3, "checkout", bs)})
-                prev_key_val = sub
-        # Without DigiGrowth Booking (e.g. Calendly) there's no booking-page
-        # step to measure against, so funnel page -> booked gets no target.
-        st += outcome_stages(a_page, "booked_page" if booking_on else "booked_ext", prev_key_val,
-                             "Booked & paid" if paid_offer else "Booked a visit")
-        # First in the list: it's the main flow; Instant Forms are the older setup.
-        paths.insert(0, {"key": "page", "label": "Ad → funnel → booking page" if booking_on else "Ad → funnel page",
-                         "stages": chain(st), "leads": leads["total"] - leads["form"],
-                         "booked": a_page["booked"], "shows": a_page["shows"], "patients": a_page["closed"]})
+    # ---- 2. Texts & calls: leads the agents had to work (ad leads who
+    # didn't book themselves) plus past patients from reactivation.
+    def joined(*parts) -> str | None:
+        return " · ".join(x for x in parts if x) or None
 
-    # Meta reports delivery per ad account, so with both ad types running the
-    # top two stages are the same combined numbers on each path.
-    if len(paths) > 1:
-        for p in paths:
-            for s in p["stages"]:
-                if s["source"] == "meta" and s["available"]:
-                    s["note"] = "All ads combined (Instant Form + funnel ads)"
+    outreach = [
+        {"key": "outreach_leads", "label": "Leads to follow up", "source": "funnel", "value": o["total"],
+         "rate": None, "status": None,
+         "note": joined(f"{o['ad_leads']} ad leads who didn't book themselves" if o["ad_leads"] else "",
+                        f"{o['past_patients']} past patients (database reactivation)" if o["past_patients"] else "")},
+        step("reached_out", "Texted or called", o["reached_out"], o["total"], source="funnel",
+             note=joined(f"{o['by_text_out']} texted" if o["by_text_out"] else "",
+                         f"{o['by_call_out']} called" if o["by_call_out"] else "")),
+        step("replied", "Replied or picked up", o["responded"], o["reached_out"], "responded", source="funnel",
+             note=joined(f"{o['by_text']} texted back" if o["by_text"] else "",
+                         f"{o['by_call']} picked up a call" if o["by_call"] else "")),
+        step("booked", "Booked a visit", o["booked"], o["responded"], "booked_form", source="booking"),
+    ]
 
-    # ---- Totals + cost KPIs (all paths together)
-    # Counted from every appointment, not from the paths shown: bookings from
-    # funnel visits that came from texts/links count even without their own path.
-    booked = a_form["booked"] + a_page["booked"]
-    shows = a_form["shows"] + a_page["shows"]
-    patients = a_form["closed"] + a_page["closed"]
+    # ---- 3. After the visit is booked: every booking, from both tabs.
+    decided_show = a_all["shows"] + a_all["no_shows"]
+    decided_close = a_all["closed"] + a_all["not_closed"]
+    show_rate = _pct(a_all["shows"], decided_show)
+    close_rate = _pct(a_all["closed"], decided_close)
+    awaiting_close = max(a_all["shows"] - decided_close, 0)
+    outcomes = [
+        {"key": "booked", "label": "Visits booked", "source": "booking", "value": a_all["booked"],
+         "rate": None, "status": None,
+         "note": joined(f"{appts[True]['booked']} from ads" if appts[True]["booked"] else "",
+                        f"{appts[False]['booked']} from texts & calls" if appts[False]["booked"] else "",
+                        f"{a_all['upcoming']} upcoming" if a_all["upcoming"] else "",
+                        f"{a_all['canceled']} canceled (not counted)" if a_all["canceled"] else "")},
+        {"key": "showed", "label": "Showed up", "source": "outcomes", "value": a_all["shows"],
+         "rate": show_rate, "rate_basis": "of appointments with an outcome", "drop_off": a_all["no_shows"],
+         "status": _status(show_rate, "showed", decided_show, MIN_BASE_OUTCOME),
+         "note": f"{a_all['awaiting_show']} past visit(s) still need show/no-show marked" if a_all["awaiting_show"] else None},
+        {"key": "patient", "label": "Became a patient", "source": "outcomes", "value": a_all["closed"],
+         "rate": close_rate, "rate_basis": "of shows with an outcome", "drop_off": a_all["not_closed"],
+         "status": _status(close_rate, "patient", decided_close, MIN_BASE_OUTCOME),
+         "note": f"{awaiting_close} show(s) still need an outcome" if awaiting_close else None},
+    ]
+
+    paths = [
+        {"key": "ads", "label": "Ads", "stages": chain(ads), "leads": leads["total"], "booked": a_self["booked"]},
+        {"key": "outreach", "label": "Texts & calls", "stages": chain(outreach), "leads": o["total"],
+         "booked": o["booked"]},
+        # Its own box under the two tabs (portal) / its own section (reports).
+        {"key": "outcomes", "label": "After the visit is booked", "box": True, "stages": chain(outcomes),
+         "booked": a_all["booked"], "shows": a_all["shows"], "patients": a_all["closed"]},
+    ]
+
+    # ---- Totals + cost KPIs. Bookings, shows and new patients include the
+    # texts & calls bookings (reactivation is part of the service); leads are ad leads.
+    booked, shows, patients = a_all["booked"], a_all["shows"], a_all["closed"]
     all_leads = leads["total"]
 
     def cost(n):
@@ -374,6 +428,8 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
         "meta_reported_leads": meta_leads_total if meta_connected else None,
         "cost_per_lead": cost(all_leads),
         "booked": booked,
+        "booked_self": appts[True]["booked"],
+        "booked_outreach": appts[False]["booked"],
         "cost_per_booking": cost(booked),
         "shows": shows,
         "cost_per_show": cost(shows),
@@ -382,6 +438,8 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
         "prepaid_revenue": round(pay["cents"] / 100, 2) if paid_offer else None,
         "prepaid_count": pay["paid"] if paid_offer else None,
         "lead_to_booking": _pct(booked, all_leads),
+        "outreach_people": o["total"],
+        "outreach_responded": o["responded"],
     }
 
     # Attach each step's target, then find the biggest leak: the step furthest
@@ -389,7 +447,7 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
     worst = None
     for p in paths:
         for s in p["stages"]:
-            tkey = s.pop("tkey", None) or {"leads": "leads_form"}.get(s["key"], s["key"])
+            tkey = s.pop("tkey", None) or s["key"]
             if tkey in TARGETS:
                 s["target"] = {"good": TARGETS[tkey][0], "ok": TARGETS[tkey][1]}
             if s.get("status") in ("poor", "ok") and s.get("target") and s.get("rate") is not None:

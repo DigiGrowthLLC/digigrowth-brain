@@ -1986,6 +1986,8 @@ const STEP_HELP = {
   link_clicks:     "Clicked the ad",
   leads:           "Filled out the ad's form",
   replied:         "Texted back or picked up a call",
+  outreach_leads:  "Ad leads who didn't book themselves, plus past patients",
+  reached_out:     "Got a text or a call from us",
   funnel_visits:   "Landed on your page",
   booking_views:   "Opened the booking page",
   booking_started: "Entered their name and number",
@@ -2117,11 +2119,15 @@ function AnalyticsTab({ token }) {
   if (err && !data) return <div className="glass-card" style={{ padding: 24, color: "#e05c5c", fontSize: 13 }}>{err}</div>;
   if (!data) return null;
 
-  const paths = data.paths || [];
+  // Two tabs, Ads and Texts & calls; "After the visit is booked" (box: true)
+  // is its own card below them (Dylan, 2026-12-02).
+  const paths = (data.paths || []).filter((p) => !p.box);
+  const outcomes = (data.paths || []).find((p) => p.box);
   const path = paths.find((p) => p.key === pathKey) || paths[0];
   const k = data.kpis;
   const leak = data.biggest_leak;
-  const top = path ? Math.max(0, ...path.stages.filter((s) => s.available).map((s) => s.value || 0)) : 0;
+  const topOf = (p) => (p ? Math.max(0, ...p.stages.filter((s) => s.available).map((s) => s.value || 0)) : 0);
+  const top = topOf(path);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -2177,7 +2183,9 @@ function AnalyticsTab({ token }) {
 
         {leak && data.launched && (
           <div style={{ marginTop: 14, padding: "10px 14px", borderRadius: 8, background: "rgba(240,180,41,0.08)", fontSize: 13, color: "#e8d9b0" }}>
-            <b style={{ color: "#f0b429" }}>Biggest opportunity:</b> {leak.label.toLowerCase()} is at {leak.rate}% (target {leak.target}%).
+            <b style={{ color: "#f0b429" }}>Biggest opportunity:</b>{" "}
+            {leak.path === "outreach" ? "texts & calls, " : leak.path === "outcomes" ? "after booking, " : ""}
+            {leak.label.toLowerCase()} is at {leak.rate}% (target {leak.target}%).
           </div>
         )}
 
@@ -2200,6 +2208,19 @@ function AnalyticsTab({ token }) {
           <span>No dot = not enough data yet</span>
         </div>
       </div>
+
+      {/* After the visit is booked: every booking from both tabs */}
+      {outcomes && (
+        <div className="glass-card" style={{ padding: "18px 22px" }}>
+          <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 16, fontWeight: 700, color: "#f0f4ff" }}>{outcomes.label}</div>
+          <div style={{ fontSize: 12.5, color: "#7a92b8", marginTop: 2 }}>
+            Every visit booked, from the ads and from texts & calls. Show-ups and new patients come from what your team marks in Appointments.
+          </div>
+          <div style={{ marginTop: 10 }}>
+            {outcomes.stages.map((s, i) => <JourneyRow key={s.key} stage={s} index={i} top={topOf(outcomes)} first={i === 0} />)}
+          </div>
+        </div>
+      )}
 
       {/* Costs + ad performance */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>
