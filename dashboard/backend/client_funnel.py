@@ -9,7 +9,8 @@ Three parts (Dylan, 2026-12-02), returned as `paths`:
     booked the visit themselves.
   - "outreach" ("Texts & calls"): people the AI agents / team had to work.
     Ad leads who didn't book themselves + past patients reached by database
-    reactivation → texted or called → replied or picked up → booked.
+    reactivation → texted or called → replied or picked up → [payment link
+    sent, paid visits] → booked.
   - "outcomes" (box: True, its own box under the tabs): every visit booked,
     from both → showed up → became a patient.
 A booking is the patient's own when it was made on the booking page (a
@@ -51,6 +52,8 @@ TARGETS = {
     "responded":       (30.0, 15.0),  # texted/called → replied or picked up
     "funnel_from_form": (40.0, 20.0), # lead form → tapped through to the funnel
     "booked_self":     (20.0, 10.0),  # booking page → booked themselves
+    "pay_link":        (50.0, 25.0),  # replied → got the pay link (texts & calls, paid visits)
+    "booked_paid":     (50.0, 30.0),  # pay link sent → paid and booked
     "funnel_visits":   (70.0, 50.0),  # link clicks → page actually loaded
     "booking_views":   (25.0, 12.0),  # funnel page → booking page
     "booking_started": (35.0, 20.0),  # booking page → typed name + mobile
@@ -255,6 +258,13 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
                     EXISTS (SELECT 1 FROM client_voice_calls v WHERE v.client_id = $1
                             AND v.outcome IN ('answered', 'booked', 'not_interested')
                             AND {phone_d('v.phone')} = p.d {since('v.dialed_at')}) AS picked_up,
+                    -- A pay link went out: the agents' one-tap link holds a booking with no
+                    -- browser session (booking_conversion.ai_book), or a texted /pay link.
+                    (EXISTS (SELECT 1 FROM bookings b WHERE b.client_id = $1 AND b.session_id IS NULL
+                             AND NOT b.excluded AND {phone_d('b.phone')} = p.d {since('b.created_at')})
+                     OR EXISTS (SELECT 1 FROM client_sms_messages m WHERE m.client_id = $1 AND m.direction = 'outbound'
+                             AND {phone_d('m.to_number')} = p.d AND m.body ~ '/booking/[A-Za-z0-9_-]+/pay'
+                             {since('m.created_at')})) AS pay_link,
                     EXISTS (SELECT 1 FROM appointment_reminders ar WHERE ar.contact_id = ANY(p.ids)
                             AND ar.status != 'canceled' {since('ar.created_at')}
                             AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.appointment_id = ar.id
@@ -269,6 +279,7 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
                        count(*) FILTER (WHERE texted_back OR picked_up) AS responded,
                        count(*) FILTER (WHERE texted_back) AS by_text,
                        count(*) FILTER (WHERE picked_up) AS by_call,
+                       count(*) FILTER (WHERE pay_link) AS pay_links,
                        count(*) FILTER (WHERE booked) AS booked
                 FROM z""", client_id)
 
@@ -374,8 +385,13 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
         step("replied", "Replied or picked up", o["responded"], o["reached_out"], "responded", source="funnel",
              note=joined(f"{o['by_text']} texted back" if o["by_text"] else "",
                          f"{o['by_call']} picked up a call" if o["by_call"] else "")),
-        step("booked", "Booked a visit", o["booked"], o["responded"], "booked_form", source="booking"),
     ]
+    if paid_offer:
+        # Paid visits book through a pay link the agents text (Dylan, 2026-12-02).
+        outreach.append(step("pay_link", "Payment link sent", o["pay_links"], o["responded"], source="booking"))
+        outreach.append(step("booked", "Booked a visit", o["booked"], o["pay_links"], "booked_paid", source="booking"))
+    else:
+        outreach.append(step("booked", "Booked a visit", o["booked"], o["responded"], "booked_form", source="booking"))
 
     # ---- 3. After the visit is booked: every booking, from both tabs.
     decided_show = a_all["shows"] + a_all["no_shows"]
