@@ -102,6 +102,18 @@ SECTION_SERVICES = {
 # `services`: shown only when one of these is checked. `type`: choice
 # (single pick), multi (checkboxes) or text.
 INTAKE_QUESTIONS = [
+    # Which patient offers the clinic is OK running (Dylan, 2026-12-01). Asked of
+    # everyone: the funnel + booking page always run an offer. Feeds the offer
+    # picked on the sales call / Blueprint (client-context.md "## Offer").
+    {"key": "offers_ok", "type": "multi", "services": None,
+     "label": "Which of these offers are you okay with running?",
+     "options": ["$49 assessment", "$49 injury screen", "Free discovery call (phone)",
+                 "Free discovery visit (in clinic)", "Free consultation", "Free evaluation",
+                 "Free injury screen", "Discounted first visit", "Free workshop or class",
+                 "Free second opinion"]},
+    {"key": "offers_notes", "type": "text", "services": None, "optional": True, "multiline": True,
+     "label": "Any other offer you'd be open to, or anything that's off-limits? (optional)",
+     "placeholder": "e.g. Fine with a free screen, but no discounts on packages"},
     {"key": "meta_assets", "type": "multi", "services": META,
      "label": "Which of these do you already have?",
      "options": ["Facebook business Page", "Instagram account", "Meta (Facebook) ad account",
