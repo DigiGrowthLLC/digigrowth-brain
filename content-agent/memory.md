@@ -121,3 +121,9 @@ available — ranking/traffic notes. See `context/seo-keywords.md` for pillar de
   chatbot handles DMs and books calls 24/7), research cache stale (dated 2026-10-16), own web search
   (HBR lead-response study, Sprout Social response-time figure) — 2026-11-25 — pending approval
   (draft pushed to `content-agent/pending_approvals/blog-2026-11-25.json` on `main`)
+- "Your Happiest Clients Never Leave a Review. Here's How to Change That" (slug:
+  turn-google-reviews-into-new-clients-ai) — pillar: Client Acquisition Systems — topic: rotation #14
+  (turn Google reviews into a lead generation machine), research cache stale (dated 2026-10-16), own
+  web search (BrightLocal Local Consumer Review Survey: 97% read reviews for local businesses) —
+  2026-12-02 — pending approval (draft pushed to `content-agent/pending_approvals/blog-2026-12-02.json`
+  on `main`)
