@@ -1988,7 +1988,7 @@ const STEP_HELP = {
   replied:         "Texted back or picked up a call",
   outreach_leads:  "Ad leads who didn't book themselves, plus past patients",
   reached_out:     "Got a text or a call from us",
-  pay_link:        "Got a link to pay and lock in their visit",
+  booking_link:    "Got a link to book their visit",
   funnel_visits:   "Landed on your page",
   booking_views:   "Opened the booking page",
   booking_started: "Entered their name and number",
