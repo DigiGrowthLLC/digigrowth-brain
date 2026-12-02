@@ -249,6 +249,7 @@ def _overlaps(a0, a1, b0, b1) -> bool:
 # Prospects can only book (or reschedule into) the next 5 weekdays; anything later is kept for
 # Dylan and the AI setters, which book through their own paths, not this page (Dylan, 2026-11-22).
 PROSPECT_MAX_WEEKDAYS = 5
+AI_MAX_DAYS_AHEAD = 62
 
 
 def _weekdays_ahead(today: date, n: int) -> date:
@@ -279,7 +280,10 @@ async def get_slots(type_id: int, start_day: date | None = None, days: int = 31,
     earliest = now + timedelta(minutes=s["min_notice_min"])
     today = now.astimezone(tz).date()
     first = max(start_day or today, today)
-    last = min(first + timedelta(days=max(1, min(days, 62)) - 1), today + timedelta(days=s["max_days_ahead"]))
+    # The setters book any date a prospect names (AI_MAX_DAYS_AHEAD), the page
+    # stops at max_days_ahead and then 5 weekdays (Dylan, 2026-12-02).
+    horizon = s["max_days_ahead"] if prospect else max(s["max_days_ahead"], AI_MAX_DAYS_AHEAD)
+    last = min(first + timedelta(days=max(1, min(days, 62)) - 1), today + timedelta(days=horizon))
     if prospect:
         last = min(last, _weekdays_ahead(today, PROSPECT_MAX_WEEKDAYS))
     if last < first:
@@ -546,7 +550,8 @@ async def ai_busy(days: int) -> list[tuple[datetime, datetime]]:
         s = await get_settings(conn)
     tz = ZoneInfo(s["timezone"])
     today = datetime.now(timezone.utc).astimezone(tz).date()
-    last = min(today + timedelta(days=max(1, min(days, 62)) - 1), today + timedelta(days=s["max_days_ahead"]))
+    horizon = max(s["max_days_ahead"], AI_MAX_DAYS_AHEAD)
+    last = min(today + timedelta(days=max(1, min(days, 62)) - 1), today + timedelta(days=horizon))
     return await _busy(datetime.combine(today, datetime.min.time(), tz),
                        datetime.combine(last + timedelta(days=1), datetime.min.time(), tz))
 

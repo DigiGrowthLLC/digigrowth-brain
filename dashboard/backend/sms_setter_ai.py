@@ -68,7 +68,15 @@ MIN_REPLY_SECONDS = 60         # auto mode never replies sooner than this after 
 SECOND_TEXT_GAP = (10, 15)     # seconds between Dylan-style back-to-back texts
 QUEUE_LOOKBACK_DAYS = 14       # older unanswered threads aren't auto-drafted
 _HISTORY_LIMIT = 40
-_SLOT_DAYS = 10
+# The setters read SLOT_DAYS of openings so they can book any date a prospect
+# names (Dylan, 2026-12-02: Jordan McAmmond asked for Dec 17, 16 days out, and
+# got "I'll text you a couple times early that week" because the list stopped
+# at 10 days). Times they offer on their own still come from the first
+# _OFFER_DAYS; the rest is listed separately as "only when they ask for that
+# date". The public booking page stays capped at 5 weekdays
+# (personal_booking.PROSPECT_MAX_WEEKDAYS).
+_SLOT_DAYS = 60
+_OFFER_DAYS = 10
 _MIN_LEAD_HOURS = 3            # never offer/accept a call sooner than this
 
 # Auto-mode guardrails
@@ -249,35 +257,56 @@ def has_been_pitched(messages: list[dict]) -> bool:
     return any(m.get("stage") in ("curiosity_opener", "gatekeeper") for m in messages if m.get("direction") == "outbound")
 
 
-def format_open_slots(slots_utc: list[datetime] | None, tz_name: str, now: datetime) -> str:
+def format_open_slots(slots_utc: list[datetime] | None, tz_name: str, now: datetime,
+                      already_offered: set[datetime] | None = None) -> str:
     """Groups open slots by day in the prospect's timezone, dropping anything
     sooner than _MIN_LEAD_HOURS (V.1.4: same-hour offers got rescheduled
-    anyway). None = calendar unavailable."""
+    anyway). None = calendar unavailable.
+
+    already_offered = times this prospect was already offered (their holds).
+    Those stay listed down to the booking cutoff (_MIN_LEAD_HOURS - 1, same as
+    slot_is_open / _auto_book): Dr. Lindsey Meeks (2026-12-02) was offered 5pm
+    at 1:56, said yes at 2:11, and with 5pm now under 3h away it vanished from
+    the list, so the agent told her it "just got taken" while it was free."""
     if slots_utc is None:
         return "Calendar unavailable right now. Ask which day and time works for them instead of offering times."
     tz = ZoneInfo(tz_name)
     cutoff = now + timedelta(hours=_MIN_LEAD_HOURS)
+    book_cutoff = now + timedelta(hours=_MIN_LEAD_HOURS - 1)
+    offered = already_offered or set()
+    offer_until = now.astimezone(tz).date() + timedelta(days=_OFFER_DAYS)
     days: dict[str, tuple[list[str], list[str]]] = {}
+    later: dict[str, tuple[list[str], list[str]]] = {}
     for s in sorted(slots_utc):
-        if s < cutoff:
+        if s < cutoff and not (s in offered and s >= book_cutoff):
             continue
         local = s.astimezone(tz)
         key = f"{local.strftime('%A %b')} {local.day} ({local.date().isoformat()})"
-        best, backup = days.setdefault(key, ([], []))
+        best, backup = (days if local.date() < offer_until else later).setdefault(key, ([], []))
         (backup if is_backup_slot(s, tz_name) else best).append(_clock(local))
-    if not days:
-        return "No open times in the next couple of weeks. Ask which day works for them and set action to handoff."
-    lines = []
-    for day, (best, backup) in days.items():
-        parts = [", ".join(best)] if best else ["(only backup times)"]
-        if backup:
-            parts.append(f"backup: {', '.join(backup)}")
-        lines.append(f"- {day}: {' | '.join(parts)}")
+    if not days and not later:
+        return "No open times in the next few weeks. Ask which day works for them and set action to handoff."
+
+    def _lines(group):
+        out = []
+        for day, (best, backup) in group.items():
+            parts = [", ".join(best)] if best else ["(only backup times)"]
+            if backup:
+                parts.append(f"backup: {', '.join(backup)}")
+            out.append(f"- {day}: {' | '.join(parts)}")
+        return out
+
+    lines = _lines(days) or ["(nothing open in the next few days, offer from the later dates below)"]
+    if later:
+        lines.append("Later dates (offer these only when they ask for that date or week, or nothing above works; "
+                     "if they name a date here, book it like any other day, never \"I'll text you closer to then\"):")
+        lines += _lines(later)
     note = ("Times after \"backup:\" are less ideal for Dylan (right next to another call on his calendar, or very "
             "early / late). They're still real openings: offer them only when no regular time works (the prospect "
             "asked for that time or day, or the regular times don't suit them), and book one if they pick it. Never "
             "call them backup times to the prospect.")
-    return "\n".join(lines) + ("\n" + note if any(b for _, b in days.values()) else "")
+    has_backup = any(b for _, b in [*days.values(), *later.values()])
+    return "\n".join(lines) + ("\n" + note if has_backup else "")
 
 
 SEQUENCE_KEYS = ("gatekeeper", "curiosity_opener", "relevance", "guarantee", "ask", "cta")
@@ -773,7 +802,9 @@ async def build_queue(conn, limit: int = 5, phone: str | None = None) -> list[di
             "business": r["business"],
             "last_inbound_at": last_inbound.isoformat() if last_inbound else None,
             "prompt": build_user_message(
-                r, msgs, tz_name, now, format_open_slots(slots_for_thread(slots, holds, r["phone"]), tz_name, now),
+                r, msgs, tz_name, now, format_open_slots(
+                    slots_for_thread(slots, holds, r["phone"]), tz_name, now,
+                    {h["start"] for h in holds if _digits(h["phone"]) == _digits(r["phone"])}),
                 merge_sequence(sequence, r),
                 # Only _due_follow_ups() rows carry this column: those are check-ins.
                 follow_up_note=(r["ai_followup_note"] or "") if "ai_followup_note" in r else None,

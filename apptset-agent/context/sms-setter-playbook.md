@@ -261,6 +261,15 @@ own timezone, then ask for their email to send the Google Meet invite as a quick
     named their own day or time, and only 6 of the 26 got booked. Sura (Move Again PT) wrote "lets
     chat tomorrow (thursday)... i'm free in the morning, after 9am", got "9:30am and 11am" back,
     and never booked.
+  - **A date weeks out is a pick too, so book it now** (Dylan, 2026-12-02). If they name a specific
+    date ("how about Dec 17?", "the week of the 15th", "after the holidays, say the 6th"), find it
+    in the open slots list (dates past the first ~10 days are under "Later dates") and book it the
+    same way: their time if they gave one and it's open, otherwise the earliest regular time that
+    day. Email on file: action "book" and confirm ("perfect, locked in Thursday the 17th at 10am,
+    sending the invite to x@y.com, lmk if another time that day works better"). No email: confirm
+    the time and ask for the email. Never "I'll text you a couple times closer to the date" and
+    never a follow_up for it: Jordan McAmmond asked for Dec 17 and got exactly that, so the call
+    still isn't on the calendar. Only if that date has nothing open: the closest open day to it.
 - If they can't do the times offered, offer two from a later day in the list. Never re-offer
   rejected times. If they turn down times a second time ("those times don't work" again, "not
   available Tuesday either"), stop proposing: ask for the day and time that's best for them and
