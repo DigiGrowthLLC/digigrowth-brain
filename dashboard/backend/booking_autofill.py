@@ -55,7 +55,7 @@ _TOOL = {
                     "name": {"type": "string", "description": "Patient-facing visit name, e.g. 'New Patient Assessment' or 'Free Consultation'."},
                     "duration_min": {"type": "integer"},
                     "location_type": {"type": "string", "enum": ["in_person", "google_meet", "phone"]},
-                    "location_text": {"type": ["string", "null"], "description": "Full clinic street address for in_person, else null."},
+                    "location_text": {"type": ["string", "null"], "description": "Full clinic street address for in_person, else null. Prefer the intake's clinic_address (where patients come in) over the legal business_address."},
                     "price_cents": {"type": "integer", "description": "What the patient pays online when booking, in cents. 0 if free."},
                     "anchor_price_cents": {"type": ["integer", "null"], "description": "'Normally $X' price in cents, only if the offer states one."},
                     "spots_per_month": {"type": ["integer", "null"], "description": "Scarcity line ('only N spots per month') only if the offer states one."},

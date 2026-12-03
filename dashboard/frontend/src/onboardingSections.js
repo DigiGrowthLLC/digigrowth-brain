@@ -8,6 +8,7 @@ export const SECTIONS = [
     questions: [
       { key: "name_website", label: "Practice name & website" },
       { key: "service_area", label: "City/metro you serve, and do you treat multiple locations?" },
+      { key: "clinic_address", label: "Clinic address where patients come in (street, city, state, ZIP), plus any parking or entrance tips. More than one location? List each one." },
       { key: "top_conditions", label: "Top 3–5 conditions or complaints you treat most" },
       { key: "insurance", label: "Do you accept insurance, cash-pay, or both? If insurance, which panels?" },
     ],
