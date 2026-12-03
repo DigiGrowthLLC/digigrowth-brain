@@ -474,7 +474,7 @@ async def h_reviews(ctx: Ctx, ap: dict, conn):
 async def _default_domains(ctx: Ctx, ap: dict, conn) -> str | None:
     import meta_setup
     dom = meta_setup.domain_of(ctx.website)
-    if not dom:
+    if not dom or _own_domain(dom) or ctx.client.get("is_test"):
         return None
     updates = {}
     if ctx.shown("dns") and not ctx.cfg.get("funnel_domain"):
@@ -488,7 +488,20 @@ async def _default_domains(ctx: Ctx, ap: dict, conn) -> str | None:
     return dom
 
 
+OWN_DOMAINS = ("digigrowthllc.com",)
+
+
+def _own_domain(dom: str) -> bool:
+    dom = (dom or "").lower()
+    return any(dom == d or dom.endswith("." + d) for d in OWN_DOMAINS)
+
+
 async def h_dns(ctx: Ctx, ap: dict, conn):
+    import meta_setup
+    site = meta_setup.domain_of(ctx.website)
+    if ctx.client.get("is_test") or _own_domain(site):
+        # Never touch DNS for a test client or for DigiGrowth's own domain.
+        return "client", "Test client / DigiGrowth's own domain: no own-domain funnel, the hosted links are used"
     dom = await _default_domains(ctx, ap, conn)
     if not dom:
         return "client", "No website on file, so there's no domain to put the funnel on"

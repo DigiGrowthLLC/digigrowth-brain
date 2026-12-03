@@ -60,6 +60,8 @@ Put the funnel on `go.<domain>` and the booking page on `book.<domain>`. Payload
 `records` (list of `{type: CNAME, host, value}`), `dns_host` (what Resources detected, may be null),
 `funnel_domain`, `booking_domain`.
 
+0. `domain` is `digigrowthllc.com` (or any subdomain of it) or the client is a test client: `failed`
+   with "own domain", touching nothing. DigiGrowth's own DNS is never changed by a job.
 1. Deploy the proxy first (safe to re-run):
    `doppler run --project digigrowth --config prd -- python onboarding-agent/scripts/deploy_client_funnels.py`.
 2. Find where DNS is really edited: `nslookup -type=NS <domain> 8.8.8.8` (Cloudflare, GoDaddy
