@@ -114,10 +114,11 @@ async def gather(client_id: int) -> dict:
 # ---------------------------------------------------------------- public
 
 @router.get("/launch-review/{slug}", response_class=HTMLResponse)
-async def launch_review_page(slug: str):
+async def launch_review_page(slug: str, view: str = "internal"):
+    """?view=client hides everything internal (for the launch call with the client)."""
     import launch_review_html
     cid = await _client_for_slug(slug)
-    return HTMLResponse(launch_review_html.render(await gather(cid)),
+    return HTMLResponse(launch_review_html.render(await gather(cid), view="client" if view == "client" else "internal"),
                         headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store"})
 
 

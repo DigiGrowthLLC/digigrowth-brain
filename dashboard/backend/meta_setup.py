@@ -291,9 +291,11 @@ async def ensure_pixel(account: str, client_name: str) -> dict:
 # ---------------------------------------------------------------- campaign
 
 _ADSET_FIELDS = ("id,name,status,effective_status,daily_budget,lifetime_budget,bid_strategy,optimization_goal,"
-                 "billing_event,start_time,end_time,targeting,promoted_object,destination_type,attribution_spec,bid_amount")
+                 "billing_event,start_time,end_time,targeting,promoted_object,destination_type,attribution_spec,bid_amount,"
+                 "pacing_type,adset_schedule,dsa_beneficiary,dsa_payor,daily_min_spend_target,daily_spend_cap,"
+                 "lifetime_min_spend_target,lifetime_spend_cap,frequency_control_specs")
 _AD_FIELDS = ("id,name,status,effective_status,ad_review_feedback,"
-              "creative{id,title,body,call_to_action_type,object_story_spec,asset_feed_spec,thumbnail_url,image_url}")
+              "creative{id,title,body,call_to_action_type,object_story_spec,asset_feed_spec,thumbnail_url,image_url,url_tags}")
 
 
 def _money(cents) -> str | None:
@@ -339,6 +341,74 @@ def _targeting_lines(t: dict) -> list[str]:
     return lines
 
 
+_SPEC_LABEL = {"interests": "Interests", "behaviors": "Behaviors", "life_events": "Life events",
+               "family_statuses": "Parents / family", "industries": "Job industry", "income": "Income",
+               "work_positions": "Job title", "education_statuses": "Education", "relationship_statuses": "Relationship"}
+
+
+def _names(spec: dict) -> list[str]:
+    out = []
+    for k, v in (spec or {}).items():
+        if isinstance(v, list):
+            names = [i.get("name") for i in v if isinstance(i, dict) and i.get("name")]
+            if names:
+                out.append(f'{_SPEC_LABEL.get(k, k.replace("_", " ").capitalize())}: {", ".join(names)}')
+    return out
+
+
+def _targeting_detail(t: dict) -> list[tuple[str, str]]:
+    """Every audience setting on an ad set, as (label, value) rows for the launch review."""
+    rows: list[tuple[str, str]] = []
+    geo = t.get("geo_locations") or {}
+    places = []
+    for c in geo.get("custom_locations") or []:
+        place = c.get("address_string") or c.get("name") or f"{c.get('latitude')}, {c.get('longitude')}"
+        places.append(f"{c.get('radius')} {c.get('distance_unit', 'mile')}s around {place}")
+    for c in geo.get("cities") or []:
+        places.append(f"{c.get('name')}, {c.get('region')}" + (f" + {c.get('radius')} {c.get('distance_unit', 'mile')}s" if c.get("radius") else ""))
+    places += [f"ZIP {z.get('name') or z.get('key')}" for z in geo.get("zips") or []]
+    places += [r.get("name", "") for r in geo.get("regions") or []]
+    places += [f"Country: {c}" for c in geo.get("countries") or []]
+    rows.append(("Locations", "; ".join(places) or "Not set"))
+    lt = geo.get("location_types") or []
+    rows.append(("Location type", "People who live there" if lt == ["home"] else
+                 "People who live there or were recently there" if set(lt) == {"home", "recent"} else
+                 ", ".join(lt) or "People who live there or were recently there"))
+    ex = t.get("excluded_geo_locations") or {}
+    ex_places = [c.get("name") or c.get("address_string") for k in ("custom_locations", "cities", "regions", "zips") for c in ex.get(k) or []]
+    if ex_places:
+        rows.append(("Excluded locations", ", ".join(p for p in ex_places if p)))
+    rows.append(("Age", f"{t.get('age_min', 18)} to {t.get('age_max', 65)}{'+' if t.get('age_max', 65) >= 65 else ''}"))
+    g = t.get("genders")
+    rows.append(("Gender", {1: "Men", 2: "Women"}.get(g[0], "All") if g and len(g) == 1 else "All"))
+    rows.append(("Languages", f"{len(t['locales'])} selected" if t.get("locales") else "All languages"))
+    groups = [", ".join(_names(spec)) for spec in t.get("flexible_spec") or []]
+    groups = [x for x in groups if x]
+    rows.append(("Detailed targeting", " AND ".join(groups) if groups else "None (broad: Meta finds the people most likely to respond)"))
+    if t.get("exclusions"):
+        rows.append(("Excluded interests", ", ".join(_names(t["exclusions"])) or "Set"))
+    adv = (t.get("targeting_automation") or {}).get("advantage_audience")
+    rows.append(("Advantage+ audience", "On (Meta can widen the audience when it finds more likely patients)" if adv == 1 else "Off"))
+    if t.get("custom_audiences"):
+        rows.append(("Custom audiences", ", ".join(a.get("name", a.get("id", "")) for a in t["custom_audiences"])))
+    if t.get("excluded_custom_audiences"):
+        rows.append(("Excluded audiences", ", ".join(a.get("name", a.get("id", "")) for a in t["excluded_custom_audiences"])))
+    return rows
+
+
+def _placements(t: dict) -> list[tuple[str, str]]:
+    if not t.get("publisher_platforms"):
+        return [("Placements", "Advantage+ placements: Meta shows the ads wherever they perform best (Facebook, Instagram, Messenger, Audience Network)")]
+    rows = [("Platforms", ", ".join(p.replace("_", " ").title() for p in t["publisher_platforms"]))]
+    for k, label in (("facebook_positions", "Facebook"), ("instagram_positions", "Instagram"),
+                     ("messenger_positions", "Messenger"), ("audience_network_positions", "Audience Network")):
+        if t.get(k):
+            rows.append((label, ", ".join(x.replace("_", " ").capitalize() for x in t[k])))
+    if t.get("device_platforms"):
+        rows.append(("Devices", ", ".join(x.capitalize() for x in t["device_platforms"])))
+    return rows
+
+
 def _ad_copy(creative: dict) -> dict:
     spec = creative.get("object_story_spec") or {}
     data = spec.get("video_data") or spec.get("link_data") or {}
@@ -355,6 +425,7 @@ def _ad_copy(creative: dict) -> dict:
         # Full-size first (the launch review shows the ads big); thumbnail_url is 64px.
         "thumbnail": creative.get("image_url") or data.get("image_url") or data.get("picture") or creative.get("thumbnail_url"),
         "is_video": bool(spec.get("video_data")) or bool(feed.get("videos")),
+        "url_tags": creative.get("url_tags"),
         "link": ((data.get("call_to_action") or {}).get("value") or {}).get("link") or data.get("link"),
     }
 
@@ -364,7 +435,8 @@ async def campaign_summary(campaign_id: str) -> dict:
     async with httpx.AsyncClient() as http:
         c = await _call(http, "GET", campaign_id,
                         fields="id,name,objective,status,effective_status,daily_budget,lifetime_budget,"
-                               "bid_strategy,special_ad_categories,buying_type,start_time,stop_time,account_id")
+                               "bid_strategy,special_ad_categories,special_ad_category_country,buying_type,"
+                               "start_time,stop_time,account_id,spend_cap")
         adsets = await _all(http, f"{campaign_id}/adsets", fields=_ADSET_FIELDS)
         ads = await _all(http, f"{campaign_id}/ads", fields=_AD_FIELDS)
     out_sets = []
@@ -379,6 +451,13 @@ async def campaign_summary(campaign_id: str) -> dict:
                                      for a in s.get("attribution_spec") or []),
             "promoted": s.get("promoted_object") or {},
             "targeting": _targeting_lines(s.get("targeting") or {}),
+            "audience": _targeting_detail(s.get("targeting") or {}),
+            "placements": _placements(s.get("targeting") or {}),
+            "pacing": ", ".join(s.get("pacing_type") or []),
+            "dayparting": bool(s.get("adset_schedule")),
+            "beneficiary": s.get("dsa_beneficiary"), "payor": s.get("dsa_payor"),
+            "frequency": ", ".join(f'{f.get("max_frequency")} per {f.get("interval_days")} days'
+                                   for f in s.get("frequency_control_specs") or []),
         })
     out_ads = []
     for a in ads:
@@ -391,7 +470,8 @@ async def campaign_summary(campaign_id: str) -> dict:
         "daily_budget": _money(c.get("daily_budget")), "lifetime_budget": _money(c.get("lifetime_budget")),
         "bid_strategy": c.get("bid_strategy"), "special_ad_categories": c.get("special_ad_categories") or [],
         "account_id": c.get("account_id"), "buying_type": c.get("buying_type"),
-        "start": c.get("start_time"), "stop": c.get("stop_time"), "adsets": out_sets, "ads": out_ads,
+        "start": c.get("start_time"), "stop": c.get("stop_time"), "spend_cap": _money(c.get("spend_cap")),
+        "adsets": out_sets, "ads": out_ads,
     }
 
 
