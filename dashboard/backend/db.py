@@ -1746,6 +1746,29 @@ async def _create_schema(pool: asyncpg.Pool):
                 "{portal_api}/stripe/connect",
             )
 
+        # 2026-12-03: the setup autopilot (setup_autopilot.py / meta_setup.py)
+        # only sees Meta assets shared with DigiGrowth's business as a PARTNER,
+        # and accepts DNS either as records the client adds or as an invite.
+        # The two guides (same links) were rewritten to match; these keep the
+        # portal rows' text in step. Titles stay: they key the services map below.
+        for _title, _desc in (
+            ("Give Meta Ads Manager Access",
+             "Share your Facebook Page, Instagram account and ad account (plus your Pixel, if you have one) with "
+             "DigiGrowth as a partner, with Full control: in your Meta business settings, Users → Partners → Add → "
+             "\"Give a partner access to your assets\", Business ID 695946576605909. About 5 minutes, and we set up "
+             "the pixel, lead form, ads and DM replies ourselves. Please don't invite us as a person: our setup only "
+             "sees assets shared with our business. The guide shows every click."),
+            ("Give Us Access to Your Domain Settings",
+             "Put your landing page on go.<your domain> and your booking page on book.<your domain>: add two CNAME "
+             "records (go and book, both pointing to cname.vercel-dns.com) where your domain's DNS is managed, or "
+             "invite us there and we'll add them. New records only, so your website and email stay untouched. The "
+             "guide shows how to find the right platform and exactly where to click."),
+        ):
+            await conn.execute(
+                "UPDATE onboarding_action_items SET description = $2 WHERE title = $1 AND description IS DISTINCT FROM $2",
+                _title, _desc,
+            )
+
         # booked_at: a permanent record of "an appointment was booked from
         # this conversation", separate from `disposition`. Analytics'
         # Booked count used to read disposition='booked' directly, but

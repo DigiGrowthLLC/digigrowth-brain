@@ -61,8 +61,9 @@ STEPS = [
     # ---- handover
     {"id": "meta_access", "long_lead": "Waits on the client + Meta permissions (took Pinnacle weeks)", "services": META, "phase": "handover", "package": "growth", "title": "Meta access: Page, Instagram, ad account",
      "how": "Client: Business Settings → Partners → add DigiGrowth (business ID 695946576605909) with the Page, "
-            "Instagram and ad account, Full control / Manage campaigns. You: accept the portfolio invite, then "
-            "DigiGrowth Business Settings → System users → DigiGrowth OS Integration → Assign assets: the ad account "
+            "Instagram and ad account, Full control / Manage campaigns (portal guide: Give Meta Ads Manager Access). "
+            "The setup autopilot finds the share, requests Page access from their website if nothing is shared yet, "
+            "and assigns the system user + you itself. By hand: DigiGrowth Business Settings → System users → DigiGrowth OS Integration → Assign assets: the ad account "
             "(Manage campaigns: the spend cap pauses through it), the Page (Full control: Messages, Content, Ads, "
             "Leads) and the Instagram account (Content + Messages). Without the Page and Instagram on the system "
             "user, the DM agent and Page reads fail even though the partner share looks fine (Pinnacle, 2026-11-25). "
