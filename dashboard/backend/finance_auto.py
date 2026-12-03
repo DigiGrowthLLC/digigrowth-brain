@@ -949,6 +949,35 @@ async def monthly_summary_todo() -> None:
                            text, "\n".join(lines), today)
 
 
+BANK_FEED_STALE_DAYS = 3
+
+
+async def bank_feed_watchdog() -> None:
+    """The Zapier feed can die silently: from 2026-11-22 to 12-03 the Zap ran
+    "successfully" every time but wrote blank rows, so the sheet sync found
+    nothing new and never errored. If no bank transaction newer than
+    BANK_FEED_STALE_DAYS has arrived (sheet or CSV), put one To-Do on Dylan's
+    list (once, until he ticks it off)."""
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        if not await conn.fetchval("SELECT sheet_id FROM finance_settings WHERE id = 1"):
+            return
+        newest = await conn.fetchval("SELECT max(date) FROM transactions WHERE source IN ('zapier', 'csv')")
+        today = datetime.now(ET).date()
+        if newest and (today - newest).days < BANK_FEED_STALE_DAYS:
+            return
+        text = "Bank feed stalled: no new Novo transactions in the OS"
+        if await conn.fetchval("SELECT 1 FROM todos WHERE NOT done AND text = $1", text):
+            return
+        since = newest.isoformat() if newest else "ever"
+        await conn.execute(
+            "INSERT INTO todos (text, description, due_date) VALUES ($1, $2, $3)", text,
+            f"The newest bank transaction in Finances is from {since}. Zapier's Novo -> Google Sheet "
+            "Zap may be off, disconnected, or writing blank rows (check a run's Google Sheets step "
+            "logs for \"values\": [[null]]). Check zapier.com Zap History, then fill the gap with a "
+            "Novo CSV on Finances -> import (duplicates are skipped).", today)
+
+
 async def run_sync() -> dict:
     """Hourly: sheet + Stripe, then sort anything still unsorted."""
     out = {}
@@ -961,4 +990,8 @@ async def run_sync() -> dict:
         out["sorted"] = await categorize_pending()
     except Exception as e:  # noqa: BLE001
         out["sorted"] = {"error": str(e)[:300]}
+    try:
+        await bank_feed_watchdog()
+    except Exception as e:  # noqa: BLE001
+        print(f"[finance] bank feed watchdog failed: {e}", flush=True)
     return out
