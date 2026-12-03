@@ -69,6 +69,8 @@ async def gather(client_id: int) -> dict:
         await ctx.load(conn)
         mail = await sa.go_live_email(conn, ctx)
         ap_raw = await sa._load_ap(conn, client_id)
+        voice = await _voice(conn, client_id)
+        react = {"count": react, **await _reactivation(conn, client_id, client["name"])}
     state = await sa.get_state(client_id)
     state["data"] = ap_raw.get("data") or {}
     setup = await setup_steps.status(client_id)
@@ -100,11 +102,12 @@ async def gather(client_id: int) -> dict:
         "funnel_url": f"{base}/lp/{lp}" if lp else None,
         "funnel_domain_url": f"https://{cfg['funnel_domain']}" if cfg.get("funnel_domain") else None,
         "booking_url": booking_engine.booking_page_url(bs["booking_slug"]) if bs.get("booking_slug") else None,
-        "portal_url": portal, "review_count": len(reviews), "react_contacts": react,
+        "portal_url": portal, "review_count": len(reviews), "react_contacts": react["count"], "reactivation": react,
+        "voice": voice, "dm": _dm(),
         "cap": {"cap": cap["cap"]} if cap else {}, "meta_page": page if page and not page.get("error") else page,
         "meta_ad_account": acct, "campaign": camp, "campaign_ready_why": ready_why,
         "form": form if form and not form.get("error") else {},
-        "organic": await organic_posts.list_for(client_id), "go_live_email": mail,
+        "organic": await _with_media(await organic_posts.list_for(client_id)), "go_live_email": mail,
     }
 
 
@@ -243,3 +246,76 @@ async def browser_jobs_list(status: str | None = None):
             "SELECT j.*, c.name AS client_name FROM setup_browser_jobs j JOIN clients c ON c.id = j.client_id "
             + ("WHERE j.status = $1 " if status else "") + "ORDER BY j.id DESC LIMIT 100", *([status] if status else []))
     return {"jobs": [{k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in dict(r).items()} for r in rows]}
+
+
+# ---------------------------------------------------------------- messaging previews
+# What the launch review shows for each channel (Dylan, 2026-12-03: "all the
+# messaging on display for me to approve"). Read-only: never calls a model.
+
+async def _voice(conn, client_id: int) -> dict:
+    import client_voice_agent as cva
+    cfg = await cva._config(conn, client_id)
+    if not cfg:
+        return {}
+    visit = await cva._visit_info(client_id)
+    return {"agent_name": cva.agent_name(cfg), "voice_id": cfg["voice_id"] or cva.DEFAULT_VOICE_ID,
+            "offer": (visit or {}).get("name") or "",
+            "paid": bool((visit or {}).get("price_cents")), "price_cents": (visit or {}).get("price_cents"),
+            "edited": bool((cfg["voice_script_ads"] or "").strip()),
+            "script": cva.script_for(cfg, "ads"), "react_script": cva.script_for(cfg, "react")}
+
+
+async def _reactivation(conn, client_id: int, client_name: str) -> dict:
+    """The reactivation texts as a patient would read them (first name "Sarah")."""
+    import client_reactivation as cr
+    names = await cr.sender_names(conn, client_id)
+    sender = names["agent"] or "the team"
+    if names["agent"] and names["owner"] and names["agent"].lower() != names["owner"].lower():
+        sender = f"{names['agent']}, {names['owner']}'s assistant"
+    row = await conn.fetchrow("SELECT reactivation_offer_name FROM client_marketing_config WHERE client_id = $1", client_id)
+    offer = (row and (row["reactivation_offer_name"] or "").strip()) or (
+        await conn.fetchval("SELECT name FROM booking_event_types WHERE client_id = $1 AND active ORDER BY sort_order, id LIMIT 1",
+                            client_id)) or "special"
+    ctx = {"sender": sender, "business": client_name, "offer": offer, "end_day": "Friday"}
+    sample = {"owner": "Sarah", "tags": []}
+    camps = {r["playbook"]: dict(r) for r in await conn.fetch(
+        "SELECT playbook, status, touches FROM reactivation_campaigns WHERE client_id = $1 ORDER BY id", client_id)}
+    out = []
+    for key, pb in cr.PLAYBOOKS.items():
+        if key == "social":
+            continue
+        camp = camps.get(key)
+        touches = cr.touches_of(camp) if camp and cr.touches_of(camp) else pb["touches"]
+        texts = [{"day": t.get("day", 0), "call": bool(t.get("call")), "body": cr.fill(t["body"], sample, ctx)} for t in touches]
+        if key in cr.CYCLES:
+            later = (cr.OFFER_UPDATE_TOUCHES["same"] if key == "last_call" else None)
+            if later:
+                texts.append({"day": None, "call": False, "repeat": f"every {cr.CYCLES[key].days} days until they book",
+                              "body": cr.fill(later, sample, ctx)})
+        out.append({"key": key, "label": pb["label"], "description": pb["description"],
+                    "status": (camp or {}).get("status"), "cycle_days": cr.CYCLES.get(key).days if key in cr.CYCLES else None,
+                    "texts": texts})
+    return {"playbooks": out, "offer": offer, "sender": sender}
+
+
+def _dm() -> dict:
+    import client_dm_agent as dm
+    return {"rules": dm._DM_CHANNEL_ADDITION.replace("{platform}", "Instagram / Facebook").strip(),
+            "nudge_hours": dm._NUDGE_AFTER.total_seconds() / 3600, "last_hours": dm._LAST_CALL_AT.total_seconds() / 3600,
+            "handoff_hours": dm._HANDOFF_AFTER.total_seconds() / 3600}
+
+
+async def _with_media(posts: list[dict]) -> list[dict]:
+    """Adds a short-lived preview URL to each organic post (R2 presign)."""
+    try:
+        import r2_storage
+    except Exception:
+        return posts
+    for p in posts:
+        if p.get("r2_key"):
+            try:
+                p["preview_url"] = await asyncio.to_thread(r2_storage.presign_get, p["r2_key"])
+            except Exception:
+                pass
+    return posts
+

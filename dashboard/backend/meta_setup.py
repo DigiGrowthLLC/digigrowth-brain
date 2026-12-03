@@ -291,7 +291,7 @@ async def ensure_pixel(account: str, client_name: str) -> dict:
 # ---------------------------------------------------------------- campaign
 
 _ADSET_FIELDS = ("id,name,status,effective_status,daily_budget,lifetime_budget,bid_strategy,optimization_goal,"
-                 "billing_event,start_time,end_time,targeting,promoted_object,destination_type")
+                 "billing_event,start_time,end_time,targeting,promoted_object,destination_type,attribution_spec,bid_amount")
 _AD_FIELDS = ("id,name,status,effective_status,ad_review_feedback,"
               "creative{id,title,body,call_to_action_type,object_story_spec,asset_feed_spec,thumbnail_url,image_url}")
 
@@ -352,7 +352,10 @@ def _ad_copy(creative: dict) -> dict:
         "primary_text": bodies or ([data.get("message")] if data.get("message") else ([creative.get("body")] if creative.get("body") else [])),
         "headlines": titles or ([data.get("title") or data.get("name")] if (data.get("title") or data.get("name")) else ([creative.get("title")] if creative.get("title") else [])),
         "cta": cta, "form_id": form_id,
-        "thumbnail": creative.get("thumbnail_url") or creative.get("image_url") or data.get("image_url") or data.get("picture"),
+        # Full-size first (the launch review shows the ads big); thumbnail_url is 64px.
+        "thumbnail": creative.get("image_url") or data.get("image_url") or data.get("picture") or creative.get("thumbnail_url"),
+        "is_video": bool(spec.get("video_data")) or bool(feed.get("videos")),
+        "link": ((data.get("call_to_action") or {}).get("value") or {}).get("link") or data.get("link"),
     }
 
 
@@ -371,7 +374,9 @@ async def campaign_summary(campaign_id: str) -> dict:
             "daily_budget": _money(s.get("daily_budget")), "lifetime_budget": _money(s.get("lifetime_budget")),
             "optimization": s.get("optimization_goal"), "billing": s.get("billing_event"),
             "bid_strategy": s.get("bid_strategy"), "start": s.get("start_time"), "end": s.get("end_time"),
-            "destination": s.get("destination_type"),
+            "destination": s.get("destination_type"), "bid_amount": _money(s.get("bid_amount")),
+            "attribution": ", ".join(f'{a.get("window_days")}-day {str(a.get("event_type", "")).replace("_", " ").lower()}'
+                                     for a in s.get("attribution_spec") or []),
             "promoted": s.get("promoted_object") or {},
             "targeting": _targeting_lines(s.get("targeting") or {}),
         })
@@ -385,7 +390,8 @@ async def campaign_summary(campaign_id: str) -> dict:
         "id": c["id"], "name": c.get("name"), "objective": c.get("objective"), "status": c.get("effective_status"),
         "daily_budget": _money(c.get("daily_budget")), "lifetime_budget": _money(c.get("lifetime_budget")),
         "bid_strategy": c.get("bid_strategy"), "special_ad_categories": c.get("special_ad_categories") or [],
-        "account_id": c.get("account_id"), "adsets": out_sets, "ads": out_ads,
+        "account_id": c.get("account_id"), "buying_type": c.get("buying_type"),
+        "start": c.get("start_time"), "stop": c.get("stop_time"), "adsets": out_sets, "ads": out_ads,
     }
 
 
@@ -421,15 +427,31 @@ async def publish_campaign(campaign_id: str) -> dict:
 
 
 async def form_summary(form_id: str, page_id: str) -> dict:
+    """The Instant Form as the patient sees it (launch review)."""
     from client_dm_agent import _page_token
     token = await _page_token(page_id)
     async with httpx.AsyncClient() as http:
         f = await _call(http, "GET", form_id, access_token=token,
-                        fields="id,name,status,questions,thank_you_page,is_optimized_for_quality,context_card,"
-                               "privacy_policy_url,legal_content{custom_disclaimer}")
+                        fields="id,name,status,locale,questions,thank_you_page,is_optimized_for_quality,context_card,"
+                               "privacy_policy_url,legal_content{custom_disclaimer},follow_up_action_url")
     ty = f.get("thank_you_page") or {}
+    card = f.get("context_card") or {}
+    qs = []
+    for q in f.get("questions") or []:
+        qs.append({"label": q.get("label") or (q.get("type") or "").replace("_", " ").capitalize(),
+                   "type": q.get("type"), "options": [o.get("value") for o in q.get("options") or [] if o.get("value")]})
     return {"id": f["id"], "name": f.get("name"), "status": f.get("status"),
             "higher_intent": bool(f.get("is_optimized_for_quality")),
-            "questions": [q.get("label") or q.get("type") for q in f.get("questions") or []],
+            "questions": [q["label"] for q in qs], "question_detail": qs,
+            "intro_title": card.get("title"), "intro_lines": card.get("content") or [],
+            "intro_style": card.get("style"),
+            "thank_you_title": ty.get("title"), "thank_you_body": ty.get("body"),
             "thank_you_button": ty.get("button_text"), "thank_you_url": ty.get("website_url"),
-            "privacy_url": f.get("privacy_policy_url")}
+            "privacy_url": f.get("privacy_policy_url"),
+            "disclaimer": _disclaimer(f.get("legal_content"))}
+
+
+def _disclaimer(legal) -> str | None:
+    cd = legal.get("custom_disclaimer") if isinstance(legal, dict) else None
+    body = cd.get("body") if isinstance(cd, dict) else None
+    return body.get("text") if isinstance(body, dict) else (body if isinstance(body, str) else None)
