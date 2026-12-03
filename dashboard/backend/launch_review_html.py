@@ -414,9 +414,20 @@ def render(d: dict) -> str:
                 rows += (f'<div class="srow"><b>{_e(steps[sid]["title"])}</b>{_pill(stt)}'
                          + (f'<div class="d">{_e(detail_of(sid))}</div>' if detail_of(sid) else "") + "</div>")
         notes = snotes.get(key) or []
-        for lv, txt in notes:
-            if lv == "fix":
-                todo.append((key, i, txt, ""))
+        stage_fixes = [txt for lv, txt in notes if lv == "fix"]
+        if stage_fixes:
+            # One line per stage on top ("5 things to fix: Funnel (3), Booking (2)"); the full text stays in the stage.
+            areas: dict[str, int] = {}
+            for txt in stage_fixes:
+                h, sep, _ = txt.partition(":")
+                a = h.strip() if sep and len(h) <= 30 else "Other"
+                areas[a] = areas.get(a, 0) + 1
+            todo.append((key, i, f'{len(stage_fixes)} thing{"s" if len(stage_fixes) > 1 else ""} to fix in {title}',
+                         ", ".join(f"{a} ({n})" if n > 1 else a for a, n in areas.items())))
+            if key != "launch" and SEVERITY.index(sst) > SEVERITY.index("dylan"):
+                sst = "dylan"
+                cls = STATE_LABEL["dylan"][0]
+                chips[-1] = f'<a class="{cls}" href="#{key}"><span class="tdotc"></span><span class="num">{i}</span>{_e(title)}</a>'
         order = {"fix": 0, "judgment": 1, "info": 2}
         notes_html = "".join(
             f'<div class="note {"fix" if lv == "fix" else "call" if lv == "judgment" else "info"}">'
