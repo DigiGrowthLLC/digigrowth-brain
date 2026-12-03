@@ -10,8 +10,29 @@ One folder per prospect. The live page is what you open on the sales call; the f
 | Aaron Shaver | Boulder Body Solutions, Boulder CO | Main offer + voice agent + social (first on the 2026-10-28 format) | https://pages.digigrowthllc.com/lp/boulder-body-solutions-blueprint |
 | BettyLou DeYoung | Rise & Reframe Physical Therapy, Temecula + Murrieta CA | Main offer + voice agent + social (**THE DEFAULT FORMAT**, 2026-11-22) | https://pages.digigrowthllc.com/lp/rise-reframe-physical-therapy-blueprint |
 | Dr. Morgan Gese | Evolve Physical Therapy, Richland WA | Main offer + voice agent + social (default format, 2026-11-26, auto-run after a two-call close) | https://pages.digigrowthllc.com/lp/evolve-physical-therapy-blueprint |
+| Dr. Lindsey Meeks | End Range Performance & Recovery, Fort Lauderdale FL | Main offer + voice agent + social (default format, 2026-12-02, auto-run after a two-call close) | https://pages.digigrowthllc.com/lp/end-range-performance-recovery-blueprint |
 
 None of these links has been sent to the prospect yet.
+
+---
+
+## Dr. Lindsey Meeks · End Range Performance & Recovery
+
+`end-range-performance-recovery-blueprint/` · full notes: [../blueprint-end-range-performance-recovery-blueprint-2026-12-02.md](../blueprint-end-range-performance-recovery-blueprint-2026-12-02.md)
+
+**On the page (default format):** 3 ads from her own content in three different formats (her talking-head "knee catching or locking up?" reel with captions, a fast-cut clinic tour from her day-in-the-life reel + website photoshoot, a review-card ad with Sadhu, Tammy and Mike) · the 3 default AI ads (**short versions: fal.ai was out of credit**) · $49 funnel (normally $175, her real eval price) + the booking page we build · live text agent · live voice demo · reactivation + follow-up · social · outcomes + Google review campaign · guarantee.
+
+**Worth knowing for the call**
+- Solo, cash-based, every visit one-on-one with Dr. Meeks (DPT, certified orthopedic manual therapist, dry needling + spinal manipulation, strength coach background). Her clinic is inside Symmetry Fitness, a gym pro fighters and NFL athletes train at. Athletes, lifters, MMA, golfers. 5.0 on Google, 40 reviews. Books through Jane.
+- Real prices (Jane): $175 new-client evaluation (75 min), $150 follow-up (60 min), $80 30-min focused session, $125/session membership (4 a month), $100 online consult. So the anchor is $175 (SAVE $126), not our default $150.
+- Her site contradicts itself on the first visit: 75 min on the services page, 60 min in the FAQ. The page never states the assessment length.
+- No insurance billing (PPO superbills, HSA/FSA), no referral (Florida direct access), $60 late-cancel/no-show fee, Mon-Fri 8-6 (Google).
+- **The two AI UGCs are short versions without the per-prospect "PT in Fort Lauderdale" line**: fal.ai returned 403 "Exhausted balance". Thursday = generic line + Kara's review + end card (15s); Square One = generic line + the cached "first visit's 49 bucks, 10 spots" take + Daniel's review + end card (19s). After a top-up, run `default_ai_ads.py blueprint.json --generate` (~$3.60: the 2 city lines + Thursday's "$175 -> $49" line; copy `design-agent/references/default-ads/takes/sq-offer.mp4` to `ai_ads_work/takes/sq-t3.mp4` first so Square One's offer line stays free), rebuild and republish with `--assets`.
+- The tour and review ads use her Instagram audio as the music bed: fine for the preview, swap for licensed audio before running. The knee reel was filmed at home in a hoodie; it's her real voice and story (two knee surgeries).
+- Sadhu, Gregory, Mike C., Aida, Leslie and Alan are from her website's review carousel (it says "40+ Google reviews"); the Places API only returns 5, so those 6 aren't confirmed on Google. Ad copy calls them "real patient review". Alan's review mentions spinal cancer: drop it from the booking page if that feels too personal.
+- The live chat is a demo: booking is simulated, nothing hits a calendar.
+
+`scripts/build_own.py` rebuilds the 3 own-content ads (expects `vids/<id>.mp4`, downloaded with `python -m yt_dlp -f "bv*+ba/b" --merge-output-format mp4 -o "<id>.%(ext)s" https://www.instagram.com/p/<id>/`, which worked without a login; reel ids were collected by loading the profile in headless Chromium). `scripts/make_funnel.py` regenerates `funnel.html`, `scripts/make_blueprint_json.py` writes `blueprint.json`, `scripts/ugc_nofal.py` is the no-fal UGC build. Videos in R2: `/lp/end-range-performance-recovery-blueprint/a/video1-5.mp4` = own-meniscus, own-tour, own-reviews, ugc-thursday, ugc-square-one.
 
 ---
 
@@ -121,7 +142,7 @@ python design-agent/tools/build_blueprint.py design-agent/outputs/blueprints/<sl
 doppler run --project digigrowth --config prd -- python design-agent/tools/publish_landing_page.py "<slug>" "<out_dir>/page.html" "<Business>" "<contact_id>" --chat-context "<out_dir>/chat_context.txt"
 ```
 
-Contact ids: Pinnacle `2f90a865-e412-4508-8fdb-b9a922af97c8`, Exceptional Solutions `68881152-2562-4587-94e9-c04f909c1984`, Duende `fca0ef62-764f-490a-9de5-6b8c66425479`, Boulder Body Solutions `52f1ce67-6c38-4545-8c73-cbbb6bf98c33`.
+Contact ids: End Range `5ba4fed1-6328-4f52-96ca-6e588d64c1f7`, Pinnacle `2f90a865-e412-4508-8fdb-b9a922af97c8`, Exceptional Solutions `68881152-2562-4587-94e9-c04f909c1984`, Duende `fca0ef62-764f-490a-9de5-6b8c66425479`, Boulder Body Solutions `52f1ce67-6c38-4545-8c73-cbbb6bf98c33`.
 
 **Duende's ad videos aren't in its folder either** (~3.5 MB): `/lp/duende-physical-therapy-blueprint/a/video1.mp4` and `video2.mp4` are `libads/duende-ugc-thursday-web.mp4` and `libads/duende-ugc-tried-everything-web.mp4`. Rebuild them with `scripts/rebrand_ugc.py` (expects CrosaCore's `video-back-by-thursday/video-9x16.mp4` copied to `crosa/video-back-by-thursday.mp4` next to it) and `media-buying-agent/tools/library_ad.py` with its `practice.json`.
 

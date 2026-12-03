@@ -24,34 +24,34 @@
   ],
   "ads": {
     "headline": "Ads built from what already works",
-    "intro": "Your own videos, plus AI ads that already ran in our campaigns, rebuilt with your real reviews.",
+    "intro": "Your own photoshoot, plus AI ads that already ran in our campaigns, rebuilt with your real reviews.",
     "video_items": [
       {
-        "video": "ads/own-clinic-web.mp4",
-        "poster_at": 4.5,
-        "primary_text": "This isn't your typical clinic.\n\nAt Evolve, pain relief is just the start. Dr. Morgan Gese, DPT gets the treatment done, then it's time to train, so you get back to lifting and stay there.\n\nFull-hour, one-on-one visits in Richland. Rated 4.9 on Google.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
+        "video": "ads/own-meet-web.mp4",
+        "poster_at": 1.2,
+        "primary_text": "A full hour, one-on-one, with a Doctor of Physical Therapy. Every single visit.\n\nNo aides, no double-booking, no 15-minute check-ins. Dr. Morgan Gese, DPT, OCS finds what's actually going on, treats it, then trains you back to full strength.\n\nRichland and the Tri-Cities. Rated 4.9 on Google.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
+        "headline": "One-on-one PT in Richland",
+        "cta": "Learn More",
+        "angle_label": "Your photos · meet Dr. Morgan",
+        "angle": "hook + name card + Jennifer's review + offer end card"
+      },
+      {
+        "video": "ads/own-tour-web.mp4",
+        "poster_at": 1.0,
+        "primary_text": "This isn't a typical PT clinic.\n\nTurf, barbells, kettlebells, and a Doctor of Physical Therapy who builds your plan around how you actually train. A full hour, one-on-one, every visit.\n\nRichland and the Tri-Cities. Rated 4.9 on Google.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
         "headline": "PT that ends in a gym",
         "cta": "Learn More",
-        "angle_label": "Your video · clinic tour",
-        "angle": "hook + name card + offer end card"
+        "angle_label": "Your clinic footage · fast-cut tour",
+        "angle": "your clinic-tour video + photos, punchy captions + offer end card"
       },
       {
-        "video": "ads/own-pushup-web.mp4",
-        "poster_at": 8,
-        "primary_text": "Modifying isn't cheating, it's smart training.\n\nDr. Morgan scales the movement to where you are, then builds you back through full range. No \"just rest\", no generic handout.\n\nOne-on-one in Richland. Rated 4.9 on Google.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
-        "headline": "Scale it, don't skip it",
+        "video": "ads/own-reviews-web.mp4",
+        "poster_at": 2.5,
+        "primary_text": "Don't take our word for it.\n\n\"I had a soft tissue injury to my knee that would not go away on its own. With Dr Gese's treatment and knowledge I am 100 per cent healed.\" Mark\n\nOne-on-one with Dr. Morgan Gese, DPT, OCS in Richland. Rated 4.9 on Google.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
+        "headline": "Rated 4.9 by Richland patients",
         "cta": "Learn More",
-        "angle_label": "Your video · training tip",
-        "angle": "hook + name card + offer end card"
-      },
-      {
-        "video": "ads/own-sideplank-web.mp4",
-        "poster_at": 4.5,
-        "primary_text": "Hip that keeps nagging every time you train?\n\nDr. Morgan Gese, DPT, OCS finds the pain generator, eases it with hands-on care, then builds the strength so it doesn't come back.\n\nRichland and the Tri-Cities. Rated 4.9 on Google.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
-        "headline": "Stronger hips, fewer flare-ups",
-        "cta": "Learn More",
-        "angle_label": "Your video · exercise progression",
-        "angle": "hook + name card + offer end card"
+        "angle_label": "Your reviews · review cards",
+        "angle": "Casey, Mark + Abby's real Google reviews + offer end card"
       }
     ],
     "items": [
@@ -82,7 +82,7 @@
         "angle": "\"Back to Square One\" + Mark's review"
       }
     ],
-    "video_label": "Cut from your own videos",
+    "video_label": "Built from your own photos, videos + reviews",
     "static_label": "AI ads from our live campaigns, rebuilt for you"
   },
   "funnel": {
@@ -136,8 +136,8 @@
         "label": "Past patient",
         "icon": "database",
         "status": "SMS · reactivation campaign",
-        "note": "Chris was a patient last year. A reactivation text went out.",
-        "opener": "Hi Chris, it's Evolve Physical Therapy. It's been a while since your last session with Dr. Morgan! How's the shoulder holding up?",
+        "note": "Chris was a patient last year. A check-in text went out in Morgan's name.",
+        "opener": "Hey Chris, it's Morgan from Evolve. It's been a while! How's the shoulder been holding up with training?",
         "chips": [
           "honestly its been creeping back since I upped my bench",
           "I moved to Spokane actually",
@@ -210,7 +210,19 @@
       },
       {
         "from": "practice",
-        "text": "Sorry to hear that! I'd love to take a look. Right now you can start with a $49 New Patient Assessment (normally $175). I have Tuesday at 10:15am or Thursday at 1:30pm. Which works better?"
+        "text": "Ugh, sorry to hear that, bench will do it. Just wanted to let you know you qualify for our $49 Assessment right now, basically a check-in visit, instead of the usual $175."
+      },
+      {
+        "from": "practice",
+        "text": "It's something I'm only offering to the first 10 people who sign up, so I wanted to let you know in case you were interested. Is that something you want to get scheduled in?"
+      },
+      {
+        "from": "lead",
+        "text": "yeah let's do it"
+      },
+      {
+        "from": "practice",
+        "text": "Awesome! I have Tuesday at 10:15am or Thursday at 1:30pm. Which works better?"
       }
     ],
     "sms2_label": "Last call, when the ad budget is spent",
@@ -246,7 +258,7 @@
         "messages": [
           {
             "from": "practice",
-            "text": "Jess, quick heads up: a first visit with us is normally $175, and right now you can start with a $49 New Patient Assessment. We only open 10 of those each month. Want me to send you a few times?"
+            "text": "Jess, quick heads up: a first visit with us is normally $175, and right now you can start with a $49 New Patient Assessment. We only open 10 of those each month. Is that something you want to get scheduled in?"
           },
           {
             "from": "lead",
@@ -303,7 +315,7 @@
     ],
     "grid": [
       {
-        "image": "ads/own-clinic_poster.jpg",
+        "image": "ads/own-meet_poster.jpg",
         "reel": true
       },
       {
@@ -329,7 +341,7 @@
         "attr": "CASEY"
       },
       {
-        "image": "ads/own-pushup_poster.jpg",
+        "image": "ads/own-tour_poster.jpg",
         "reel": true
       },
       {
@@ -377,8 +389,44 @@
         "count": 11,
         "items": [
           {
-            "text": "After working with several physical therapists, she stands out by a mile. Morgan has taken the time to understand what's actually going on rather than applying a standard formula based on where I am hurt.",
+            "text": "I can't recommend PT Morgan Gese highly enough. After working with several physical therapists, she stands out by a mile. Morgan has taken the time to understand what's actually going on rather than applying a standard formula based on where I am hurt.",
             "author": "Jennifer"
+          },
+          {
+            "text": "For years I have experienced chronic knee pain and slowly but surely hindered my hyper-active lifestyle. After just one consult and a session my knee mobility improved and somehow pain and inflammation removed.",
+            "author": "Dylan"
+          },
+          {
+            "text": "I had seen a number of physical therapists over the years for a back injury incurred during my time in the Marines. Morgan is different, her means, her methods, and her results.",
+            "author": "Kevin"
+          },
+          {
+            "text": "She helped me recover successfully from a sprained ankle, and increased my hip mobility and strength to levels I only dreamed of. No more pain and can do activities I want to now, including running and full depth squats.",
+            "author": "Alison"
+          },
+          {
+            "text": "I had a soft tissue injury to my knee that would not go away on its own. With Dr Gese's treatment and knowledge I am 100 per cent healed.",
+            "author": "Mark"
+          },
+          {
+            "text": "Her experience and knowledge of the body helped determine that what I thought was strained muscle in my leg was actually issues with my nervous system. She was also able to correct years of bad lifting habits and form in my upper body (specifically shoulder) and alleviate the pain was experiencing in both areas.",
+            "author": "Megan"
+          },
+          {
+            "text": "I had the joy of being Morgans patient through running related hip soreness, staying strong during pregnancy, and getting back into exercise postpartum. There is no doubt she gives her clients attentive, personal, and exceptional care that is truly life changing.",
+            "author": "Abby"
+          },
+          {
+            "text": "10/10!! I went to Morgan for Achilles tendonitis. She took the time to figure out what was going on, tested my range of motion, walked me through some exercises and then gave me a strength plan that I can do on my own.",
+            "author": "Casey"
+          },
+          {
+            "text": "I had the chance to meet Dr. Morgan, and she was incredibly kind and easy to talk to. She made me feel comfortable right away and explained things clearly.",
+            "author": "Heather"
+          },
+          {
+            "text": "Very knowledgeable, friendly. Definitely recommend the Doctor highly!",
+            "author": "David"
           }
         ]
       },
@@ -482,5 +530,51 @@
       "body_part": "shoulder"
     },
     "segs": {}
+  },
+  "reviews": {
+    "now": "Today: 4.9 stars from 11 Google reviews",
+    "sender": "Morgan",
+    "link": "search.google.com/local/writereview?placeid=ChIJUyGdo10UzyMRdtgvu_ifETM"
+  },
+  "outcomes": {
+    "lead": {
+      "name": "Jess R.",
+      "sub": "New Patient Assessment, Thu 1:30 PM",
+      "source": "\"Back by Thursday\" ad",
+      "trail": [
+        "Saw the ad",
+        "Texted back in 40 sec",
+        "Booked online",
+        "Paid $49",
+        "Showed up"
+      ],
+      "fields": [
+        [
+          "Showed up",
+          "Yes"
+        ],
+        [
+          "Became a patient",
+          "Yes"
+        ],
+        [
+          "Package",
+          "6-visit plan"
+        ],
+        [
+          "Deal value",
+          "$1,050"
+        ],
+        [
+          "Length of care",
+          "6 weeks, ends Feb 12"
+        ],
+        [
+          "Good fit?",
+          "Yes"
+        ]
+      ]
+    },
+    "screenshot": "photos/outcome_card.png"
   }
 }

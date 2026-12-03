@@ -1,0 +1,579 @@
+{
+  "slug": "end-range-performance-recovery-blueprint",
+  "business": "End Range Performance & Recovery",
+  "business_short": "End Range",
+  "domain": "endrangeperformance.com",
+  "brand": {
+    "primary": "#00b5c5",
+    "primary_text": "#0a0a0a",
+    "avatar_bg": "#0a0a0a"
+  },
+  "logo": "logo.png",
+  "logo_mark": "logo_mark.png",
+  "hero": {
+    "headline": "*7-10 paid assessments* on End Range's calendar in your first 30 days"
+  },
+  "engine_headline": "Every lead runs into one agent. Nothing leaks.",
+  "engine_intro": "Every session is you, one-on-one, for an hour. That's an hour no new lead hears back.",
+  "step_blurbs": [
+    "Your videos + proven AI ads, across Fort Lauderdale",
+    "One page, one offer, plus a booking page we build",
+    "Texts every lead in seconds and books them",
+    "Calls every ad lead within 3 minutes",
+    "Old leads, unbooked leads, no-shows: all texted back",
+    "10 posts + an agent in your DMs"
+  ],
+  "ads": {
+    "headline": "Ads built from what already works",
+    "intro": "Your own videos and photos, plus AI ads that already ran in our campaigns, rebuilt with your real reviews.",
+    "video_label": "Cut from your own videos",
+    "static_label": "AI ads from our live campaigns, rebuilt for you",
+    "video_items": [
+      {
+        "video": "ads/own-meniscus-web.mp4",
+        "poster_at": 4.3,
+        "primary_text": "Knee catching or locking up on you? Don't push through it.\n\nDr. Lindsey Meeks, DPT has been through knee surgeries herself. She finds what's actually driving your pain, one-on-one, never with an aide.\n\nFort Lauderdale. Rated 5.0 on Google.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
+        "headline": "Knee locking up? Don't force it",
+        "cta": "Learn More",
+        "angle_label": "Your video · knee tip, in your words",
+        "angle": "hook + name card + captions + offer end card"
+      },
+      {
+        "video": "ads/own-tour-web.mp4",
+        "poster_at": 1.0,
+        "primary_text": "This isn't a typical PT clinic.\n\nDr. Lindsey Meeks, DPT treats you one-on-one inside a real training gym: hands-on work, dry needling, cupping and strength training in one place.\n\nFort Lauderdale. Rated 5.0 on Google.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
+        "headline": "PT inside a training gym",
+        "cta": "Learn More",
+        "angle_label": "Your video + photos · clinic tour",
+        "angle": "fast cuts + one-line captions + offer end card"
+      },
+      {
+        "video": "ads/own-reviews-web.mp4",
+        "poster_at": 2.0,
+        "primary_text": "\"I started feeling relief and less pain after my first session. After a couple more sessions I felt back at 100% with no pain.\" Sadhu, real patient review\n\nNeck, back, knee or shoulder pain getting in the way of training? Dr. Lindsey Meeks, DPT works one-on-one to find the cause.\n\nRated 5.0 on Google. Fort Lauderdale.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
+        "headline": "What her patients say",
+        "cta": "Learn More",
+        "angle_label": "Your photos · real reviews",
+        "angle": "3 review cards + offer end card"
+      }
+    ],
+    "items": [
+      {
+        "video": "ads/ugc-thursday-web.mp4",
+        "poster_at": 1.2,
+        "primary_text": "Massage. Stretching. Rest. And a few days later it's right back?\n\nWhen pain keeps coming back, the sore spot usually isn't the whole story. Dr. Lindsey Meeks, DPT finds what's driving it, one-on-one, never with an aide.\n\nFort Lauderdale. Rated 5.0 on Google.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
+        "headline": "One-on-one PT in Fort Lauderdale",
+        "cta": "Learn More",
+        "angle_label": "AI UGC · ran for CrosaCore",
+        "angle": "\"Back by Thursday\" + Kara's review"
+      },
+      {
+        "image": "ads/static_review.jpg",
+        "primary_text": "\"A bad shoulder awaiting replacement. After just one session, I felt so much better.\" Gregory, real patient review\n\nTired of working around the same pain? Dr. Lindsey Meeks, DPT works one-on-one with hands-on care, dry needling and a plan to get you training again. No aides, no rushing.\n\nRated 5.0 on Google. Fort Lauderdale.\n\nStart with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
+        "headline": "$49 assessment · 10 spots",
+        "cta": "Book Now",
+        "angle_label": "AI static · review-card layout",
+        "angle": "Review card: Gregory + AI clinic photo"
+      },
+      {
+        "video": "ads/ugc-square-one-web.mp4",
+        "poster_at": 1.2,
+        "primary_text": "A few good weeks back in the gym, then a flare-up, and it's square one again?\n\nThat cycle usually needs a plan that rebuilds you step by step, not another round of resting and starting over.\n\n\"Within a few days my range of motion improved, and I was able to return to doing pull ups.\" Daniel, real Google review\n\nOne-on-one with Dr. Meeks in Fort Lauderdale. Start with a $49 New Patient Assessment (normally $175). Only 10 spots this month.",
+        "headline": "Back in the gym, for good",
+        "cta": "Learn More",
+        "angle_label": "AI UGC · ran for CrosaCore",
+        "angle": "\"Back to Square One\" + Daniel's review"
+      }
+    ]
+  },
+  "funnel": {
+    "headline": "Ads go to a funnel, not your website",
+    "intro": "Your website is for research. A funnel is built for one thing: booking.",
+    "html_file": "funnel.html",
+    "url": "endrangeperformance.com/assessment",
+    "why": [
+      {
+        "icon": "target",
+        "title": "Matches the ad",
+        "text": "Same promise they just clicked."
+      },
+      {
+        "icon": "ban",
+        "title": "No distractions",
+        "text": "No menu, no articles, no links away."
+      },
+      {
+        "icon": "pointer",
+        "title": "One button",
+        "text": "Every button books the $49 visit."
+      }
+    ]
+  },
+  "booking": {
+    "headline": "Then a booking page we build for you",
+    "intro": "Built in our own software, on your calendar. Every visit paid, every click tracked.",
+    "url": "booking.digigrowthllc.com/end-range",
+    "accent": "#008896",
+    "timezone": "America/New_York",
+    "profile": {
+      "photo_url": "booking_avatar.jpg",
+      "logo_url": "logo_booking.png",
+      "provider_name": "Dr. Lindsey Meeks",
+      "provider_title": "PT, DPT",
+      "reviews": {
+        "rating": 5.0,
+        "count": 40,
+        "items": [
+          {
+            "text": "I can't say enough good about Dr. Lindsey! She is knowledgeable and takes time to actually listen to what you're saying and feeling. She was able to help my lower back pain immensely with dry needling, physical therapy, exercises to work on throughout the week, and stretches that no one else has given me.",
+            "author": "Kara"
+          },
+          {
+            "text": "After struggling with forearm pain and limited mobility, I booked a consultation with Lindsey. Almost immediately my pain decreased significantly and within a few days my range of motion improved, and I was able to return to doing pull ups.",
+            "author": "Daniel"
+          },
+          {
+            "text": "I had a torn meniscus, major hip pain and my back was extremely bad. She takes the time to listen to you and explain what is going on in your body. You won't regret it!",
+            "author": "Tammy"
+          },
+          {
+            "text": "Dr Meeks has been a life saver. I came to her with a pinched nerve. Each week I feel better than the last.",
+            "author": "James"
+          },
+          {
+            "text": "I booked the sessions due to having neck issues from MMA practice. I started feeling relief and less pain after my first session to the point where I felt I had full range of motion in my neck. After a couple more sessions I felt back at 100% with no pain.",
+            "author": "Sadhu"
+          },
+          {
+            "text": "Being a national champion powerlifter, I push my body to its limit often. Lindsey always goes out of her way to help me work through my setbacks so I can keep training, no matter how small the issue is.",
+            "author": "Mike"
+          },
+          {
+            "text": "I met Lindsey through my golf coach, who noticed some limitations in my flexibility affecting my game. After just one session using her techniques, I felt so much better and have already delayed my surgery. This is not your standard physical therapist.",
+            "author": "Gregory"
+          },
+          {
+            "text": "I have a pretty rare condition she hadn't seen before, and she did a ton of research and reached out to colleagues to come up with the best treatment plan possible for me. I used to not be able to walk for long periods of time or even drive without immense pain, and I am doing both of those activities and more now!",
+            "author": "Aida"
+          },
+          {
+            "text": "She's such an important part of my overall wellness routine. I have had great results, more mobility, and improved workouts since working with Dr. Lindsey.",
+            "author": "Leslie"
+          },
+          {
+            "text": "Due to her considerable medical knowledge and professional competence, I am today able to walk short distances rollator-assisted versus 100% wheelchair dependency, and that is huge.",
+            "author": "Alan"
+          }
+        ]
+      },
+      "what_to_expect": [
+        "One-on-one with Dr. Meeks, never an aide",
+        "She finds what's actually driving your pain",
+        "You leave with a plan"
+      ]
+    },
+    "event": {
+      "name": "New Patient Assessment",
+      "duration_min": 60,
+      "location_text": "Inside Symmetry Fitness, Fort Lauderdale",
+      "price_cents": 4900,
+      "anchor_price_cents": 17500,
+      "spots_per_month": 10
+    },
+    "demo_note": "Demo only. On the live page this goes to secure $49 payment, straight to your Stripe, then a confirmation text.",
+    "benefits": [
+      {
+        "icon": "star",
+        "title": "Proof where they decide",
+        "text": "Your 5.0 rating, real reviews and your photo, right next to the times."
+      },
+      {
+        "icon": "pointer",
+        "title": "Built to convert",
+        "text": "Next available time up top, 3 quick steps, just name and mobile."
+      },
+      {
+        "icon": "card",
+        "title": "Paid when they book",
+        "text": "$49 collected upfront, straight to your Stripe. Fewer no-shows."
+      },
+      {
+        "icon": "chart",
+        "title": "Every click tracked",
+        "text": "Which ad booked, where people dropped off, and a text to finish if they stall."
+      },
+      {
+        "icon": "calendar",
+        "title": "On your calendar",
+        "text": "Synced with your Google Calendar. No double booking, no manual entry."
+      }
+    ]
+  },
+  "agent": {
+    "headline": "Texts every lead back in seconds",
+    "intro": "Answers questions, handles objections and books the $49 assessment while you're with a patient.",
+    "greeting": "Hi! Thanks for checking out End Range. What's been going on?",
+    "chips": [
+      "My knee locks up when I squat",
+      "Why don't you take insurance?",
+      "Can I book the $49 assessment?"
+    ],
+    "scenarios": [
+      {
+        "key": "meta_lead",
+        "label": "Meta ad lead",
+        "icon": "megaphone",
+        "status": "SMS · texted them first",
+        "note": "Jordan just filled out your ad form. The agent texts first.",
+        "opener": "Hi Jordan, it's End Range Performance & Recovery! Thanks for grabbing a $49 assessment spot. What's been bothering you?",
+        "chips": [
+          "lower back. tweaked it deadlifting and it keeps flaring up",
+          "$49 sounds great but whats it cost after that?",
+          "can you text me thursday, slammed at work"
+        ]
+      },
+      {
+        "key": "reactivation",
+        "label": "Past patient",
+        "icon": "database",
+        "status": "SMS · reactivation campaign",
+        "note": "Chris was a patient last year. A check-in text went out in Lindsey's name.",
+        "opener": "Hey Chris, it's Lindsey from End Range. It's been a while! How's the shoulder been holding up with training?",
+        "chips": [
+          "honestly its been creeping back since I started boxing again",
+          "I moved to Tampa actually",
+          "not interested, please stop texting"
+        ]
+      },
+      {
+        "key": "missed_call",
+        "label": "Missed call",
+        "icon": "phone",
+        "status": "SMS · missed-call text-back",
+        "note": "Someone called mid-session. The agent texted back.",
+        "opener": "Hi, it's End Range Performance & Recovery. Sorry we missed your call, Dr. Meeks is with a patient right now. Can I help with a question or get you booked?",
+        "chips": [
+          "do I need a referral from my doctor?",
+          "I fell this morning and now I cant feel my left leg",
+          "where do I park?"
+        ]
+      }
+    ]
+  },
+  "voice": {
+    "headline": "Calls every new lead within 3 minutes",
+    "intro": "A real phone conversation that books the $49 assessment. Try it: it'll call you right here.",
+    "flow_title": "New Meta lead",
+    "flow_sub": "voice + SMS, one handoff",
+    "steps": [
+      {
+        "t": "0:00",
+        "title": "Lead fills out the form",
+        "text": "Name, number, what hurts."
+      },
+      {
+        "t": "3:00",
+        "title": "The agent calls",
+        "text": "Asks what's going on."
+      },
+      {
+        "t": "6:00",
+        "title": "Books the assessment",
+        "text": "Two times, they pick one."
+      },
+      {
+        "t": "No answer",
+        "sms": true,
+        "title": "Text takes over",
+        "text": "Redial, then a text."
+      },
+      {
+        "t": "After",
+        "sms": true,
+        "title": "Reminders",
+        "text": "No-shows go to follow-up."
+      }
+    ],
+    "demo": true
+  },
+  "reactivation": {
+    "headline": "Old leads, unbooked leads, no-shows: all get booked back in",
+    "intro": "People who already raised their hand get another shot, automatically.",
+    "sms_label": "Check-in, from Dr. Lindsey",
+    "sms_when": "Past patients and old leads, every 90 days",
+    "sms": [
+      {
+        "from": "practice",
+        "text": "Hey Chris, it's Lindsey from End Range. Just reaching out, how's your shoulder been holding up with training?"
+      },
+      {
+        "from": "lead",
+        "text": "honestly it's been cranky again since I started boxing"
+      },
+      {
+        "from": "practice",
+        "text": "Ugh, sorry to hear that, boxing will do it. Just wanted to let you know you qualify for our $49 Assessment right now, basically a check-in visit, instead of the usual $175."
+      },
+      {
+        "from": "practice",
+        "text": "It's something I'm only offering to the first 10 people who sign up, so I wanted to let you know in case you were interested. Is that something you want to get scheduled in?"
+      },
+      {
+        "from": "lead",
+        "text": "yeah let's do it"
+      },
+      {
+        "from": "practice",
+        "text": "Awesome! I have Tuesday at 9am or Thursday at 4pm. Which works better?"
+      }
+    ],
+    "sms2_label": "Last call, when the ad budget is spent",
+    "sms2_when": "Ad leads who never came in",
+    "sms2": [
+      {
+        "from": "practice",
+        "text": "Hey Dana, it's Jamie from End Range Performance & Recovery. Just a heads up, our $49 New Patient Assessment is wrapping up. Didn't want you to miss out."
+      },
+      {
+        "from": "event",
+        "text": "No reply? Next day the AI voice agent calls her"
+      },
+      {
+        "from": "lead",
+        "text": "oh good timing, can I still get in this week?"
+      },
+      {
+        "from": "practice",
+        "text": "You can! Dr. Meeks has Wednesday at 11am or Friday at 2pm. Which works better?"
+      }
+    ]
+  },
+  "recovery": {
+    "headline": "Plus three automatic follow-ups",
+    "intro": "Unbooked leads, unfinished bookings and no-shows, all on autopilot.",
+    "items": [
+      {
+        "icon": "clock",
+        "label": "Lead didn't book",
+        "when": "4 texts over 7 days, stops when they reply",
+        "messages": [
+          {
+            "from": "practice",
+            "text": "Jess, quick heads up: a first visit with us is normally $175, and right now you can start with a $49 New Patient Assessment. We only open 10 of those each month. Is that something you want to get scheduled in?"
+          },
+          {
+            "from": "lead",
+            "text": "yes please! mornings are best"
+          }
+        ]
+      },
+      {
+        "icon": "pointer",
+        "label": "Started booking, didn't finish",
+        "when": "Minutes after they leave the booking page",
+        "messages": [
+          {
+            "from": "practice",
+            "text": "Hi Mike, it's End Range Performance & Recovery. Looks like you started booking your New Patient Assessment for Thursday at 4:00 PM but didn't get to finish. Want to grab it? It only takes a few seconds: booking.digigrowthllc.com/end-range"
+          }
+        ]
+      },
+      {
+        "icon": "calendarx",
+        "label": "No-show",
+        "when": "Same day, then 2 more touches",
+        "messages": [
+          {
+            "from": "practice",
+            "text": "Hi Sam, sorry we missed you for your New Patient Assessment at End Range Performance & Recovery today. No worries, these things happen! Reply here or give us a call and we'll find a new time that works for you."
+          }
+        ]
+      }
+    ]
+  },
+  "social": {
+    "headline": "Social that makes the *ads work harder*",
+    "intro": "People check your profile after an ad. We make sure it looks active.",
+    "handle": "endrangeperformance",
+    "bio": "1:1 sports PT inside Symmetry Fitness, Fort Lauderdale. Dr. Lindsey Meeks, DPT. Book a $49 assessment below.",
+    "button": "Book now",
+    "cards": [
+      {
+        "icon": "grid",
+        "title": "10 posts",
+        "text": "Reformatted from the ads. No filming for you."
+      },
+      {
+        "icon": "message",
+        "title": "AI agent in your DMs",
+        "text": "Books the $49 assessment in the chat."
+      },
+      {
+        "icon": "usercheck",
+        "title": "Looks like a real practice",
+        "text": "Recent posts, real reviews, fast replies."
+      }
+    ],
+    "grid": [
+      {
+        "image": "ads/own-meniscus_poster.jpg",
+        "reel": true
+      },
+      {
+        "image": "ads/static_review.jpg"
+      },
+      {
+        "quote": "Stretches that no one else has given me.",
+        "attr": "KARA"
+      },
+      {
+        "image": "ads/tile_lindsey.jpg"
+      },
+      {
+        "quote": "After a couple more sessions I felt back at 100%.",
+        "attr": "SADHU"
+      },
+      {
+        "image": "ads/ugc-square-one_poster.jpg",
+        "reel": true
+      },
+      {
+        "quote": "This is not your standard physical therapist.",
+        "attr": "GREGORY"
+      },
+      {
+        "image": "ads/own-tour_poster.jpg",
+        "reel": true
+      },
+      {
+        "quote": "Each week I feel better than the last.",
+        "attr": "JAMES"
+      }
+    ],
+    "dm_label": "AI agent in the DMs",
+    "dm_when": "Someone messages after seeing an ad",
+    "dm": [
+      {
+        "from": "lead",
+        "text": "hey saw your ad, do you work with lifters? my lower back gets angry every time I deadlift"
+      },
+      {
+        "from": "practice",
+        "text": "We do! Dr. Meeks works with a lot of lifters, powerlifters included, and the goal is to keep you training, not tell you to stop. Want me to find you a time for the $49 assessment?"
+      },
+      {
+        "from": "lead",
+        "text": "yes, next week if possible"
+      },
+      {
+        "from": "practice",
+        "text": "She has Tuesday at 10am or Thursday at 4pm. Which works better?"
+      }
+    ]
+  },
+  "outcomes": {
+    "lead": {
+      "name": "Jess R.",
+      "sub": "New Patient Assessment, Thu 4:00 PM",
+      "source": "\"Knee locking up?\" video ad",
+      "trail": [
+        "Saw the ad",
+        "Texted back in 40 sec",
+        "Booked online",
+        "Paid $49",
+        "Showed up"
+      ],
+      "fields": [
+        [
+          "Showed up",
+          "Yes"
+        ],
+        [
+          "Became a patient",
+          "Yes"
+        ],
+        [
+          "Package",
+          "8 follow-up visits"
+        ],
+        [
+          "Deal value",
+          "$1,200"
+        ],
+        [
+          "Length of care",
+          "8 weeks, ends Feb 4"
+        ],
+        [
+          "Good fit?",
+          "Yes"
+        ]
+      ]
+    }
+  },
+  "reviews": {
+    "now": "Today: 5.0 stars from 40 Google reviews",
+    "sender": "Lindsey",
+    "link": "search.google.com/local/writereview?placeid=ChIJ3_2royG12YgRORl0wKsevUs"
+  },
+  "close_intro": "Your patients say you listen, then get them back to training. We put that in front of more of Fort Lauderdale.",
+  "chat_context": "End Range Performance & Recovery is a cash-based, one-on-one physical therapy, sports rehab and performance practice in Fort Lauderdale, Florida, owned and run by Dr. Lindsey Meeks, PT, DPT, CMPT, DN cert. Every service is delivered personally by Dr. Meeks: no aides, no group sessions, no handoffs. Follow-up sessions are 60 minutes of direct one-on-one care.\n\nDr. Meeks: Doctor of Physical Therapy, B.S. in Physiology & Kinesiology (University of Florida), Certified Orthopedic Manual Physical Therapist, dry needling certified, spinal manipulation certified, licensed personal trainer, background in strength & conditioning. Had recurrent knee injuries and knee surgeries as a teen athlete herself. Works with professional, collegiate and high school athletes, active adults, weekend warriors, lifters and powerlifters, combat sports and MMA athletes, golfers and overhead athletes, team sport athletes, post-surgical patients, yoga and movement practitioners.\n\nApproach: movement is the medicine. A movement assessment finds what's driving the pain, then hands-on treatment (manual therapy, joint mobilization and manipulation, soft tissue work, dry needling, cupping) plus progressive strength work coached in real time. Recovery tools: percussion, compression, red light therapy. Patients get a home program. No vague timelines, no unnecessary visits.\n\nWhat she treats: ACL and knee injuries, meniscus issues, shoulder impingement and rotator cuff, hip impingement and labral issues, low back pain, neck pain, tendinopathies, plantar fasciitis, ankle sprains and instability, post-surgical rehab, tension headaches, sports injuries, return to sport, injury prevention.\n\nFirst visit offer: the $49 New Patient Assessment (normally $175, her regular new client evaluation price), one-on-one with Dr. Meeks, paid when booking. Only 10 open each month. It covers health and movement history, posture and movement analysis, injury screening, hands-on treatment the same day in most cases, and a clear plan of care. Regular prices: follow-up session (60 min) $150, focused recovery session (30 min) $80, Performance & Recovery Membership $125 a session (4 sessions a month), online consultation (45 min) $100.\n\nInsurance: cash-based, does not bill insurance. PPO patients can get a superbill for out-of-network reimbursement. HSA and FSA cards accepted. No referral needed: Florida is a direct access state.\n\nCancellation: 24 hours notice; same-day cancellations and no-shows have a $60 fee.\n\nLocation: inside Symmetry Fitness & Performance, 1226 NE 8th Ave, Fort Lauderdale, FL 33304, a training facility used by professional fighters and NFL athletes. Free parking in any \"Symmetry\" or \"Customer\" spot and free street parking. Wait in the main lobby and Dr. Meeks comes to get you. Hours Monday to Friday, 8am to 6pm. Phone (850) 445-4622. Email endrangepr@gmail.com. Rated 5.0 on Google (40 reviews).\n\nReal Google reviews:\n- Kara: \"She is knowledgeable and takes time to actually listen to what you're saying and feeling. She was able to help my lower back pain immensely with dry needling, physical therapy, exercises to work on throughout the week, and stretches that no one else has given me.\"\n- Daniel: \"After struggling with forearm pain and limited mobility... within a few days my range of motion improved, and I was able to return to doing pull ups.\"",
+  "ai_ads": {
+    "city": "Fort Lauderdale",
+    "areas": "Fort Lauderdale",
+    "doctor_short": "Dr. Meeks",
+    "doctor_spoken": "Doctor Meeks",
+    "doctor_line": "Dr. Lindsey Meeks, PT, DPT · one-on-one",
+    "offer": {
+      "name": "New Patient Assessment",
+      "was": "$175",
+      "now": "$49",
+      "spots": 10,
+      "spoken_was": "a hundred seventy-five",
+      "spoken_now": "forty-nine",
+      "spoken_spots": "ten"
+    },
+    "rating": "5.0 on Google",
+    "end_footer": "Fort Lauderdale · no referral needed",
+    "palette": {
+      "card": [
+        14,
+        18,
+        20
+      ],
+      "accent": [
+        0,
+        181,
+        197
+      ],
+      "panel": [
+        22,
+        30,
+        33
+      ],
+      "warm": [
+        178,
+        236,
+        242
+      ]
+    },
+    "reviews": {
+      "thursday": {
+        "quote": "She takes time to actually listen to what you're saying and feeling. She was able to help my lower back pain immensely with dry needling, physical therapy, exercises and stretches that no one else has given me.",
+        "attr": "KARA · REAL GOOGLE REVIEW"
+      },
+      "square_one": {
+        "quote": "After struggling with forearm pain and limited mobility... Almost immediately my pain decreased significantly and within a few days my range of motion improved, and I was able to return to doing pull ups.",
+        "attr": "DANIEL · REAL GOOGLE REVIEW"
+      },
+      "static": {
+        "quote": "A bad shoulder awaiting replacement. After just one session, I felt so much better."
+      }
+    },
+    "photo": {
+      "therapist": "female",
+      "body_part": "shoulder"
+    },
+    "segs": {}
+  }
+}

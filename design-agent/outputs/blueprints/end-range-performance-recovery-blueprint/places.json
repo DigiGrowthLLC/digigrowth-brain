@@ -1,0 +1,195 @@
+{
+ "id": "ChIJ3_2royG12YgRORl0wKsevUs",
+ "nationalPhoneNumber": "(850) 445-4622",
+ "formattedAddress": "1226 NE 8th Ave, Fort Lauderdale, FL 33304, USA",
+ "rating": 5,
+ "googleMapsUri": "https://maps.google.com/?cid=5457552046459984185&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+ "websiteUri": "http://endrangeperformance.com/",
+ "regularOpeningHours": {
+  "openNow": true,
+  "periods": [
+   {
+    "open": {
+     "day": 1,
+     "hour": 8,
+     "minute": 0
+    },
+    "close": {
+     "day": 1,
+     "hour": 18,
+     "minute": 0
+    }
+   },
+   {
+    "open": {
+     "day": 2,
+     "hour": 8,
+     "minute": 0
+    },
+    "close": {
+     "day": 2,
+     "hour": 18,
+     "minute": 0
+    }
+   },
+   {
+    "open": {
+     "day": 3,
+     "hour": 8,
+     "minute": 0
+    },
+    "close": {
+     "day": 3,
+     "hour": 18,
+     "minute": 0
+    }
+   },
+   {
+    "open": {
+     "day": 4,
+     "hour": 8,
+     "minute": 0
+    },
+    "close": {
+     "day": 4,
+     "hour": 18,
+     "minute": 0
+    }
+   },
+   {
+    "open": {
+     "day": 5,
+     "hour": 8,
+     "minute": 0
+    },
+    "close": {
+     "day": 5,
+     "hour": 18,
+     "minute": 0
+    }
+   }
+  ],
+  "weekdayDescriptions": [
+   "Monday: 8:00 AM – 6:00 PM",
+   "Tuesday: 8:00 AM – 6:00 PM",
+   "Wednesday: 8:00 AM – 6:00 PM",
+   "Thursday: 8:00 AM – 6:00 PM",
+   "Friday: 8:00 AM – 6:00 PM",
+   "Saturday: Closed",
+   "Sunday: Closed"
+  ],
+  "nextCloseTime": "2026-12-02T23:00:00Z"
+ },
+ "userRatingCount": 40,
+ "displayName": {
+  "text": "End Range Performance & Recovery",
+  "languageCode": "en"
+ },
+ "reviews": [
+  {
+   "name": "places/ChIJ3_2royG12YgRORl0wKsevUs/reviews/ChdDSUhNMG9nS0VJQ0FnTUNZbUtXX19RRRAB",
+   "relativePublishTimeDescription": "a year ago",
+   "rating": 5,
+   "text": {
+    "text": "I can’t say enough good about Dr. Lindsey! She is knowledgeable and takes time to actually listen to what you’re saying and feeling. She is incredibly talented and was able to help my lower back pain immensely with dry needling, physical therapy, exercises to work on throughout the week, and stretches that no one else has given me. My sessions with her always leave me feeling great and my chronic pain has improved. I always feel comfortable with Lindsey, her people skills are unmatched. Her office is super clean and conveniently located off of 13th street in a cool gym (Symmetry Fitness) with free parking. Other PTs I’ve seen you have to fight for a parking spot or pay to park. It sounds like a minor detail, but when you’re in pain and struggling to walk, being able to park right in front of the business and easily walk in is very appreciated. Overall, I love End Range Performance + Dr. Lindsey and will be a forever client!",
+    "languageCode": "en"
+   },
+   "originalText": {
+    "text": "I can’t say enough good about Dr. Lindsey! She is knowledgeable and takes time to actually listen to what you’re saying and feeling. She is incredibly talented and was able to help my lower back pain immensely with dry needling, physical therapy, exercises to work on throughout the week, and stretches that no one else has given me. My sessions with her always leave me feeling great and my chronic pain has improved. I always feel comfortable with Lindsey, her people skills are unmatched. Her office is super clean and conveniently located off of 13th street in a cool gym (Symmetry Fitness) with free parking. Other PTs I’ve seen you have to fight for a parking spot or pay to park. It sounds like a minor detail, but when you’re in pain and struggling to walk, being able to park right in front of the business and easily walk in is very appreciated. Overall, I love End Range Performance + Dr. Lindsey and will be a forever client!",
+    "languageCode": "en"
+   },
+   "authorAttribution": {
+    "displayName": "Kara K.",
+    "uri": "https://www.google.com/maps/contrib/101165765382163503952/reviews",
+    "photoUri": "https://lh3.googleusercontent.com/a/ACg8ocJrpRJVAmcb0wUStAyzP1TFg10NGiiS35X1_JVoFrWbhUQpxA=s128-c0x00000000-cc-rp-mo-ba7"
+   },
+   "publishTime": "2025-05-01T01:23:31.234268Z",
+   "flagContentUri": "https://www.google.com/local/content/rap/report?postId=ChdDSUhNMG9nS0VJQ0FnTUNZbUtXX19RRRAB&d=17924085&t=1&wv=1",
+   "googleMapsUri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sChdDSUhNMG9nS0VJQ0FnTUNZbUtXX19RRRAB!2m1!1s0x88d9b521a3abfddf:0x4bbd1eabc0741939"
+  },
+  {
+   "name": "places/ChIJ3_2royG12YgRORl0wKsevUs/reviews/Ci9DQUlRQUNvZENodHljRjlvT2pnemQzTkpYM2h0UlhWaFNtZFpPV3c1VDBKcGVWRRAB",
+   "relativePublishTimeDescription": "5 months ago",
+   "rating": 5,
+   "text": {
+    "text": "Dr Meeks has been a life saver. I came to her with a pinched nerve. She has been very attentive and easy to communicate with. Appreciate the time and effort she puts in reading reports from my other doctors. Her knowledge and the therapy she provides to me has made this whole experience tolerable. Each week I feel better than the last.",
+    "languageCode": "en"
+   },
+   "originalText": {
+    "text": "Dr Meeks has been a life saver. I came to her with a pinched nerve. She has been very attentive and easy to communicate with. Appreciate the time and effort she puts in reading reports from my other doctors. Her knowledge and the therapy she provides to me has made this whole experience tolerable. Each week I feel better than the last.",
+    "languageCode": "en"
+   },
+   "authorAttribution": {
+    "displayName": "James Galinaitis",
+    "uri": "https://www.google.com/maps/contrib/114937463780352879716/reviews",
+    "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjXtiD-LPeR8Zzdu_S3bIKmPuftNwjQFDdkfBU984kbFilWwfDQ3=s128-c0x00000000-cc-rp-mo-ba2"
+   },
+   "publishTime": "2026-06-30T20:20:39.831741237Z",
+   "flagContentUri": "https://www.google.com/local/content/rap/report?postId=Ci9DQUlRQUNvZENodHljRjlvT2pnemQzTkpYM2h0UlhWaFNtZFpPV3c1VDBKcGVWRRAB&d=17924085&t=1&wv=1",
+   "googleMapsUri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sCi9DQUlRQUNvZENodHljRjlvT2pnemQzTkpYM2h0UlhWaFNtZFpPV3c1VDBKcGVWRRAB!2m1!1s0x88d9b521a3abfddf:0x4bbd1eabc0741939"
+  },
+  {
+   "name": "places/ChIJ3_2royG12YgRORl0wKsevUs/reviews/Ci9DQUlRQUNvZENodHljRjlvT214WGVTMUNPRWxXUkRkV1Z6Umxaak4xU25GQ1RYYxAB",
+   "relativePublishTimeDescription": "6 months ago",
+   "rating": 5,
+   "text": {
+    "text": "I had a torn meniscus, major hip pain and my back was extremely bad. Let’s just say “ I was a mess”! Lol Met Linsey and what a breath of fresh air. Her knowledge gave me peace, her direction allowed me to feel empowered and her skills gave immediate relaxation to my body. I have taken all that I’ve learned from her and applied it daily. What a difference it has made! She takes the time to listen to you and explain what is going on in your body. She is present and focused on you the whole time which helps you build a trust with her. I would highly recommend End Range Performance & Recovery. You won’t regret it!",
+    "languageCode": "en"
+   },
+   "originalText": {
+    "text": "I had a torn meniscus, major hip pain and my back was extremely bad. Let’s just say “ I was a mess”! Lol Met Linsey and what a breath of fresh air. Her knowledge gave me peace, her direction allowed me to feel empowered and her skills gave immediate relaxation to my body. I have taken all that I’ve learned from her and applied it daily. What a difference it has made! She takes the time to listen to you and explain what is going on in your body. She is present and focused on you the whole time which helps you build a trust with her. I would highly recommend End Range Performance & Recovery. You won’t regret it!",
+    "languageCode": "en"
+   },
+   "authorAttribution": {
+    "displayName": "Tammy Herring",
+    "uri": "https://www.google.com/maps/contrib/115443435614209438298/reviews",
+    "photoUri": "https://lh3.googleusercontent.com/a-/ALV-UjU2ms6n-hLncTayPNZ5EIw5BeJAfQtk9wCVRfKD10ApzTyJi2w=s128-c0x00000000-cc-rp-mo"
+   },
+   "publishTime": "2026-05-14T17:48:17.293291487Z",
+   "flagContentUri": "https://www.google.com/local/content/rap/report?postId=Ci9DQUlRQUNvZENodHljRjlvT214WGVTMUNPRWxXUkRkV1Z6Umxaak4xU25GQ1RYYxAB&d=17924085&t=1&wv=1",
+   "googleMapsUri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sCi9DQUlRQUNvZENodHljRjlvT214WGVTMUNPRWxXUkRkV1Z6Umxaak4xU25GQ1RYYxAB!2m1!1s0x88d9b521a3abfddf:0x4bbd1eabc0741939"
+  },
+  {
+   "name": "places/ChIJ3_2royG12YgRORl0wKsevUs/reviews/ChZDSUhNMG9nS0VJQ0FnTUNZbElLOGVnEAE",
+   "relativePublishTimeDescription": "a year ago",
+   "rating": 5,
+   "text": {
+    "text": "I’ve had a great experience with Dr. Lindsey. She is a truly skilled and compassionate physical therapist. After struggling with forearm pain and limited mobility, I booked a consultation with Lindsey. After a thorough assessment she recommended I try dry needling, and I’m so glad I did.\n\nLindsey explained the process thoroughly, made me feel completely at ease, and did a great job relieving my anxiety. Almost immediately my pain decreased significantly and within a few days my range of motion improved, and I was able to return to doing pull ups.\n\nI highly recommend her to anyone seeking effective and personalized care.",
+    "languageCode": "en"
+   },
+   "originalText": {
+    "text": "I’ve had a great experience with Dr. Lindsey. She is a truly skilled and compassionate physical therapist. After struggling with forearm pain and limited mobility, I booked a consultation with Lindsey. After a thorough assessment she recommended I try dry needling, and I’m so glad I did.\n\nLindsey explained the process thoroughly, made me feel completely at ease, and did a great job relieving my anxiety. Almost immediately my pain decreased significantly and within a few days my range of motion improved, and I was able to return to doing pull ups.\n\nI highly recommend her to anyone seeking effective and personalized care.",
+    "languageCode": "en"
+   },
+   "authorAttribution": {
+    "displayName": "Daniel Espina",
+    "uri": "https://www.google.com/maps/contrib/116773863228335713040/reviews",
+    "photoUri": "https://lh3.googleusercontent.com/a/ACg8ocKxKfFULgutfwOjsNhJ8jBIn7qauAOC1wlgG9OZ2NtBKtpP4Q=s128-c0x00000000-cc-rp-mo-ba2"
+   },
+   "publishTime": "2025-05-01T16:05:48.642891Z",
+   "flagContentUri": "https://www.google.com/local/content/rap/report?postId=ChZDSUhNMG9nS0VJQ0FnTUNZbElLOGVnEAE&d=17924085&t=1&wv=1",
+   "googleMapsUri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sChZDSUhNMG9nS0VJQ0FnTUNZbElLOGVnEAE!2m1!1s0x88d9b521a3abfddf:0x4bbd1eabc0741939"
+  },
+  {
+   "name": "places/ChIJ3_2royG12YgRORl0wKsevUs/reviews/Ci9DQUlRQUNvZENodHljRjlvT21SMmRXaFhaVEIwWTFWbVMxaG5ZMm95VUc5eWRYYxAB",
+   "relativePublishTimeDescription": "6 months ago",
+   "rating": 5,
+   "text": {
+    "text": "Dr. Lindsey  is always a pressure  to work with and always brings a positive  attitude. Her attention  to detail  on even the smallest  issues has help me to be able to continue  to compete in my sport at the highest level",
+    "languageCode": "en"
+   },
+   "originalText": {
+    "text": "Dr. Lindsey  is always a pressure  to work with and always brings a positive  attitude. Her attention  to detail  on even the smallest  issues has help me to be able to continue  to compete in my sport at the highest level",
+    "languageCode": "en"
+   },
+   "authorAttribution": {
+    "displayName": "Mike",
+    "uri": "https://www.google.com/maps/contrib/108211952242661018445/reviews",
+    "photoUri": "https://lh3.googleusercontent.com/a/ACg8ocK7YGM4selR6MQTQu_rrmRqd39MD4KvMrF5TAcjy5bmrM422w=s128-c0x00000000-cc-rp-mo"
+   },
+   "publishTime": "2026-05-15T14:25:42.601057977Z",
+   "flagContentUri": "https://www.google.com/local/content/rap/report?postId=Ci9DQUlRQUNvZENodHljRjlvT21SMmRXaFhaVEIwWTFWbVMxaG5ZMm95VUc5eWRYYxAB&d=17924085&t=1&wv=1",
+   "googleMapsUri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sCi9DQUlRQUNvZENodHljRjlvT21SMmRXaFhaVEIwWTFWbVMxaG5ZMm95VUc5eWRYYxAB!2m1!1s0x88d9b521a3abfddf:0x4bbd1eabc0741939"
+  }
+ ]
+}

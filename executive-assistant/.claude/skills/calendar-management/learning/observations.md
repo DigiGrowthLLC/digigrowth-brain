@@ -18,3 +18,5 @@ Patterns seen in how Dylan changes the planner's calendar. Format: `- [count] pa
 - [1] Final campaign report review = 30 min, not 1 hr | 2026-11-21 | watching (estimate correction #1) | "final report should only take about 30 min"
 - [1] Blocks start only on :00 or :30, never :15/:45 | 2026-11-22 | PROMOTED (Dylan said) | "not 12:45 but 1"; exception: tasks under 30 min may start on :15/:45; SKILL.md grid rule
 - [1] 1-hr Clean Car block right after the Gym | 2026-11-22 | watching (Dylan said, today) | "need an hour after the gym to clean car"
+- [1] On a Gym + Meal Prep day, Meal Prep moved BEFORE the Gym (16:30-18:00, Gym 18:00-20:00) and the Groceries block deleted | 2026-11-25 | watching (contradicts the promoted "Gym first" rule; promote on a 2nd time) | snapshot 2026-11-25-1231
+- [1] Deleted the "Re-record VSL V.1.3 + Loom V.1.2" to-do block (to-do still open 12-03) | 2026-11-25 | watching | maybe not a same-day item; with the 11-17 email-campaign deletion, to-do blocks get dropped when the day is full

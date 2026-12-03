@@ -102,3 +102,5 @@ Reuse: same `actor.jpg` + the voice line in `../_veo-takes-reference.sh` for ite
 > Dr. Aaron Shaver, DPT, uses Muscle Activation Techniques to find which ones went quiet. He tests, works on them, then re-tests, so you know what changed before you leave.
 >
 > Only 10 new-patient spots this month. Book your $49 Why-It-Keeps-Coming-Back Assessment.
+
+**Organic Reel (Dec 27, 2026):** `c8-managed-never-fixed-organic-9x16.mp4` uses a trimmed Sandro card, "I came to him for a shoulder injury and ... he had it moving better than it had been in months." (visit length cut, 2026-12-01). The live ad and its primary text 2 still quote the full review.

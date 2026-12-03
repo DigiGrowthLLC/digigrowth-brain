@@ -1,0 +1,21 @@
+{
+  "city": "Fort Lauderdale",
+  "areas": "Fort Lauderdale",
+  "doctor_short": "Dr. Meeks",
+  "doctor_spoken": "Doctor Meeks",
+  "doctor_line": "Dr. Lindsey Meeks, PT, DPT · one-on-one",
+  "offer": {"name": "New Patient Assessment", "was": "$175", "now": "$49", "spots": 10,
+            "spoken_was": "a hundred seventy-five", "spoken_now": "forty-nine", "spoken_spots": "ten"},
+  "rating": "5.0 on Google",
+  "end_footer": "Fort Lauderdale · no referral needed",
+  "palette": {"card": [14, 18, 20], "accent": [0, 181, 197], "panel": [22, 30, 33], "warm": [178, 236, 242]},
+  "reviews": {
+    "thursday": {"quote": "She takes time to actually listen to what you're saying and feeling. She was able to help my lower back pain immensely with dry needling, physical therapy, exercises and stretches that no one else has given me.",
+                 "attr": "KARA · REAL GOOGLE REVIEW"},
+    "square_one": {"quote": "After struggling with forearm pain and limited mobility... Almost immediately my pain decreased significantly and within a few days my range of motion improved, and I was able to return to doing pull ups.",
+                   "attr": "DANIEL · REAL GOOGLE REVIEW"},
+    "static": {"quote": "A bad shoulder awaiting replacement. After just one session, I felt so much better."}
+  },
+  "photo": {"therapist": "female", "body_part": "shoulder"},
+  "segs": {}
+}
