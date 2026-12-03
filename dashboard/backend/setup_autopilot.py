@@ -540,6 +540,11 @@ async def h_lead_form(ctx: Ctx, ap: dict, conn):
     if not ctx.cfg.get("make_scenario_id") or ctx.cfg.get("lead_ads_error"):
         from routers.client_marketing import _connect_lead_ads
         err = await _connect_lead_ads(ctx.id)
+        if err and any(k in str(err).lower() for k in ("402", "active scenarios", "plan limit", "operations limit")):
+            # A Make plan limit, not a login problem: reauthorizing would only
+            # disturb the shared FB connection every client's relay uses.
+            return ("dylan", "Make plan limit hit (" + str(err)[:160] + "). Turn off an unused "
+                             "scenario or upgrade Make, then press Retry.")
         if err:
             job = await queue_browser_job(conn, ctx.id, "make_reauthorize", {
                 "page_id": ctx.cfg["meta_page_id"], "page_name": page.get("name"), "error": err})
