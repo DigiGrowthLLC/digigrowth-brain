@@ -160,7 +160,9 @@ async def _graph(http: httpx.AsyncClient, method: str, path: str, token: str, **
     return data
 
 
-async def create_instant_form(client_id: int) -> dict:
+async def create_instant_form(client_id: int, own_domain: bool = True) -> dict:
+    """own_domain=False: ignore funnel_domain (the setup autopilot passes it
+    until the go.<domain> DNS is proven live, so the form never links a dead host)."""
     from client_dm_agent import _page_token
     from booking_engine import public_base
 
@@ -183,7 +185,7 @@ async def create_instant_form(client_id: int) -> dict:
     # The thank-you button opens the client's funnel (Dylan, 2026-12-01): their
     # own go.<domain> once it's set, else the hosted funnel. Only a client with
     # no funnel at all falls back to the booking page.
-    if cfg.get("funnel_domain"):
+    if own_domain and cfg.get("funnel_domain"):
         site = f"https://{cfg['funnel_domain'].strip().removeprefix('https://').strip('/')}"
         book_url = site
     elif lp:

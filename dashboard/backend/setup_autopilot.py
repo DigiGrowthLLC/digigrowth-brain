@@ -466,8 +466,12 @@ async def h_reviews(ctx: Ctx, ap: dict, conn):
     # The job imported every 5-star review the clinic has (can be under 20).
     import setup_steps
     await setup_steps.set_tick(ctx.id, "reviews", True)
-    n = (_decode(job.get("result"), {}) or {}).get("imported")
-    _log(ap, "reviews", f"Imported every 5-star Google review onto the booking page ({n or 'all'})")
+    res = _decode(job.get("result"), {}) or {}
+    n = res.get("imported")
+    if not n and res.get("note"):
+        _log(ap, "reviews", f"Google reviews: {res['note']}, nothing imported")
+        return "done", f"Nothing to import ({res['note']})"
+    _log(ap, "reviews", f"Imported every 5-star Google review onto the booking page ({n if n is not None else 'all'})")
     return "done", "Every 5-star Google review is on the booking page"
 
 
@@ -542,10 +546,16 @@ async def h_lead_form(ctx: Ctx, ap: dict, conn):
     built_for = ap["data"].get("form_built_for")
     # Rebuild only a form the autopilot made itself, and only before launch:
     # a hand-built form or one live ads already use is never replaced.
-    rebuild = bool(want_url and built_for and built_for != want_url and not ctx.cfg.get("launch_approved_at"))
+    # A form built on an own domain that isn't proven live points at a dead host: rebuild it on the hosted funnel.
+    from urllib.parse import urlparse
+    stale = bool(built_for and not funnel_live and (ap["data"].get("form_own_domain")
+                 or (urlparse(built_for).hostname or "").startswith("go.")))
+    rebuild = bool(built_for and not ctx.cfg.get("launch_approved_at")
+                   and ((want_url and built_for != want_url) or stale))
     if not ctx.cfg.get("meta_form_id") or rebuild:
-        res = await setup_automation.create_instant_form(ctx.id)
+        res = await setup_automation.create_instant_form(ctx.id, own_domain=bool(funnel_live))
         ap["data"]["form_built_for"] = res.get("booking_url")
+        ap["data"]["form_own_domain"] = bool(funnel_live)
         _log(ap, "lead_form", f"Built the Instant Form {res['form_id']} (thank-you button → {res['booking_url']})")
         if not funnel_live:
             _note(ap, "lead_form", "The form's thank-you button points at the hosted funnel for now; the autopilot "
