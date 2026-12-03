@@ -638,10 +638,24 @@ async def h_organic_access(ctx: Ctx, ap: dict, conn):
 
 
 async def _signed_amount(conn, client_id: int) -> float | None:
+    """The client's first payment: Stripe revenue matched to them (finance_auto
+    writes it to `transactions`), else income entered by hand on their ledger."""
     v = await conn.fetchval(
-        "SELECT amount FROM client_transactions WHERE client_id = $1 AND is_income AND amount > 0 "
-        "ORDER BY date, id LIMIT 1", client_id)
+        """SELECT amount FROM (
+             SELECT date, amount FROM transactions WHERE client_id = $1 AND is_income AND amount > 0
+               AND category = 'Client Revenue'
+             UNION ALL
+             SELECT date, amount FROM client_transactions WHERE client_id = $1 AND is_income AND amount > 0
+           ) x ORDER BY date LIMIT 1""", client_id)
     return float(v) if v is not None else None
+
+
+async def _unmatched_payments(conn) -> list[str]:
+    """Recent Stripe payments nobody's been matched to, for the ad cap's ask."""
+    rows = await conn.fetch(
+        "SELECT date, amount, description FROM transactions WHERE source = 'stripe' AND is_income AND client_id IS NULL "
+        "AND needs_review AND date >= current_date - 45 ORDER BY date DESC LIMIT 3")
+    return [f"${float(r['amount']):,.0f} on {r['date']:%b %d} ({r['description']})" for r in rows]
 
 
 async def h_ad_cap(ctx: Ctx, ap: dict, conn):
@@ -652,6 +666,10 @@ async def h_ad_cap(ctx: Ctx, ap: dict, conn):
     if not row:
         amount = await _signed_amount(conn, ctx.id)
         if not amount or amount <= 100:
+            loose = await _unmatched_payments(conn)
+            if loose:
+                return "dylan", ("No payment is matched to this client yet. Unmatched Stripe payments: " + "; ".join(loose)
+                                 + ". If one is theirs, pick the client on it in Finances (Needs a look) and the cap sets itself")
             return "dylan", "No payment from this client on file yet, so the cap (signed budget − $100) can't be worked out. " \
                             "Enter it on the Setup tab's Ad spend cap step"
         cap = round(amount - 100, 2)
@@ -762,7 +780,7 @@ async def h_test(ctx: Ctx, ap: dict, conn):
         t["alert_was"] = bool(ctx.client.get("booking_notification_enabled"))
         await conn.execute("UPDATE clients SET booking_notification_enabled = false WHERE id = $1", ctx.id)
         res = await setup_automation.run_test(ctx.id)
-        t.update(ran_at=res["ran_at"], steps=res["steps"])
+        t.update(ran_at=res["ran_at"], steps=res["steps"], payment=res.get("payment"))
         ap["data"]["test"] = t
         _log(ap, "test", "Ran the end-to-end test on your test number: " + " / ".join(res["steps"]))
         return "working", "Test running (opener text + booking confirmation to your test number)"
@@ -775,16 +793,23 @@ async def h_test(ctx: Ctx, ap: dict, conn):
         ctx.id, setup_automation.TEST_PHONE[-10:], ran)
     t["texts"] = [{"body": m["body"], "stage": m["stage"], "at": m["created_at"].isoformat()} for m in msgs]
     booked = any("Booked" in s for s in t.get("steps", []))
-    t["passed"] = bool(msgs) and (not booked or len(msgs) >= 2)
+    pay = t.get("payment")  # paid visit: the pay-link check (setup_automation._test_pay_link)
+    texts_ok = bool(msgs) and (not booked or len(msgs) >= 2)
+    t["passed"] = texts_ok and (not pay or bool(pay.get("ok")))
     await setup_automation.cleanup_test(ctx.id)
     await conn.execute("UPDATE clients SET booking_notification_enabled = $2 WHERE id = $1", ctx.id, t.get("alert_was", True))
     ap["data"]["test"] = t
-    _log(ap, "test", f"Test {'passed' if t['passed'] else 'FAILED'}: {len(msgs)} text(s) reached the test number; cleaned up")
+    _log(ap, "test", f"Test {'passed' if t['passed'] else 'FAILED'}: {len(msgs)} text(s) reached the test number"
+                     + (f"; pay link {'OK' if pay.get('ok') else 'FAILED'}" if pay else "") + "; cleaned up")
     if not t["passed"]:
-        _note(ap, "test", "The end-to-end test didn't get the expected texts to your test number. See the test "
-                          "section. Re-run it from the Setup tab once fixed.", "fix")
+        if not texts_ok:
+            _note(ap, "test", "The end-to-end test didn't get the expected texts to your test number. See the test "
+                              "section. Re-run it from the Setup tab once fixed.", "fix")
+        if pay and not pay.get("ok"):
+            _note(ap, "test", f"Paid booking test: {pay.get('detail')}. Patients couldn't pay for the visit. "
+                              "Fix it, then Retry test.", "fix")
         ap["data"]["test"] = {**t, "failed_at": _iso()}
-        return "error", f"Only {len(msgs)} text(s) arrived"
+        return "error", (f"Only {len(msgs)} text(s) arrived" if not texts_ok else f"Pay link: {pay.get('detail')}")
     return "done", "Tested and cleaned up"
 
 
@@ -801,12 +826,35 @@ async def h_review(ctx: Ctx, ap: dict, conn):
         return "working", "Runs once Auto-Setup is done"
     if not ap["data"].get("ai_review"):
         try:
-            ap["data"]["ai_review"] = await ai_review(ctx, conn)
+            r = await ai_review(ctx, conn)
         except Exception as e:
             return "error", f"AI review failed: {e}"
-        r = ap["data"]["ai_review"]
         _log(ap, "review", f"AI reviewed the funnel, agent and messages: {len(r.get('findings', []))} finding(s)")
+        fixed: list[str] = []
+        # Fix what can be fixed safely, then review again: Dylan only sees what's left (Dylan, 2026-12-03).
+        fixes = [f for f in r.get("findings", []) if f.get("severity") == "fix"]
+        if fixes and not ap["data"].get("autofix_at") and not ctx.cfg.get("launch_approved_at"):
+            ap["data"]["autofix_at"] = _iso()
+            try:
+                res = await autofix(ctx, conn, fixes)
+            except Exception as e:
+                res = None
+                _log(ap, "review", f"Auto-fix failed, leaving the findings for you: {e}")
+            if res and res["applied"]:
+                ap["data"]["autofix"] = {"at": _iso(), "applied": res["applied"], "before": res["before"],
+                                         "not_fixed": res["not_fixed"]}
+                fixed = res["fixed"]
+                _log(ap, "review", f"Fixed {len(res['applied'])} thing(s) automatically: " + "; ".join(res["applied"])[:900])
+                await ctx.load(conn)
+                try:
+                    r = await ai_review(ctx, conn)
+                    _log(ap, "review", f"Re-reviewed after the fixes: {len(r.get('findings', []))} finding(s) left")
+                except Exception as e:
+                    _log(ap, "review", f"Re-review failed ({e}); showing the first review")
+        ap["data"]["ai_review"] = r
         _clear_notes(ap, "review")
+        for line in fixed:
+            _note(ap, "review", line, "info")
         for f in r.get("findings", []):
             _note(ap, "review", f"{f.get('area')}: {f.get('text')}", "fix" if f.get("severity") == "fix" else "judgment")
     return "approval", "Reviewed by AI; you sign off at Approve launch"
@@ -886,6 +934,167 @@ async def ai_review(ctx: Ctx, conn) -> dict:
     out = json.loads(m.group(0)) if m else {"summary": "No verdict", "findings": []}
     out["at"] = _iso()
     return out
+
+
+# ---------------------------------------------------------------- auto-fix
+
+_FIX_SYSTEM = """You fix problems an AI review found in what DigiGrowth's Auto-Setup built for a physical therapy
+clinic, before its ads launch. You get numbered findings, the current content, and the only sources of facts: the
+client context and the clinic's own onboarding answers.
+
+Fix every finding you safely can, changing only what that finding is about. Hard rules:
+- Every fact you write must come from the sources. Never invent a price, address, hours, policy, name or claim. If a
+  fix needs a fact the sources don't have, don't fix it: put it in not_fixed and say what's missing.
+- Messages are SMS: plain text, no em or en dashes, no curly quotes, no emoji. Keep every merge field ({first_name},
+  {business}, {date}, {time}, {link}, ...) exactly as that message has it; add none, drop none. Same voice, same
+  job, short.
+- Never state the visit length in patient-facing copy. Paid visits are called "New Patient Assessment".
+- Never explain to patients how the service works (ads, AI, funnels).
+- Text agent context / rules: return the full new text only when it needs changing, keeping everything that isn't
+  wrong. Otherwise null.
+- Funnel: small exact text edits only. Each "find" is a short phrase copied character for character from
+  funnel_text and appearing once; "replace" is the new phrase. If the page is wrong throughout (wrong business,
+  wrong offer everywhere), don't patch it: not_fixed with "the landing page needs a rebuild".
+- Booking: you may change a visit type's name, description and location_text, and the page's what_to_expect.
+- Ignore findings you weren't given ("judgment" calls are the owner's).
+
+Reply with JSON only:
+{"messages": [{"id": 0, "body": "..."}],
+ "text_agent": {"context": null, "rules": null},
+ "booking": {"event_types": [{"id": 0, "name": "...", "description": "...", "location_text": "..."}], "what_to_expect": null},
+ "funnel": [{"find": "...", "replace": "..."}],
+ "fixed": [{"finding": 1, "change": "one short line: what you changed"}],
+ "not_fixed": [{"finding": 2, "why": "..."}]}
+Leave out any key you don't change."""
+
+_MERGE = re.compile(r"\{[a-z_]+\}")
+_NOT_GSM = re.compile(r"[^\x0a\x0d\x20-\x7e£¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ¡ÄÖÑÜ§¿äöñüà€]")
+
+
+def _sms_plain(text: str) -> str:
+    text = re.sub(r"\s*[—–]\s*", ", ", text or "")
+    return text.translate(str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})).strip()
+
+
+def _html_variants(s: str) -> list[str]:
+    import html as _h
+    e = _h.escape(s, quote=False)
+    return list(dict.fromkeys([s, e, e.replace("'", "&#x27;"), e.replace("'", "&#39;"), e.replace("'", "&rsquo;")]))
+
+
+async def autofix(ctx: Ctx, conn, findings: list[dict]) -> dict:
+    """One Claude pass that fixes the review's "fix" findings it safely can,
+    applied with guards. Returns {applied, fixed (note lines), not_fixed, before}."""
+    import anthropic
+    import ai_usage
+    import html as _h
+    folder = client_folder(ctx.name)
+    context = (folder / "client-context.md").read_text(encoding="utf-8")[:15000] \
+        if folder and (folder / "client-context.md").is_file() else "(no client-context.md on file)"
+    intake = {r["section"]: _decode(r["answers"], {}) for r in await conn.fetch(
+        "SELECT section, answers FROM client_onboarding_responses WHERE client_id = $1", ctx.id)}
+    lp = await conn.fetchrow("SELECT slug, html FROM landing_pages WHERE client_id = $1 ORDER BY created_at DESC LIMIT 1", ctx.id)
+    page_html = (lp["html"] if lp else "") or ""
+    funnel_text = re.sub(r"\s+", " ", _h.unescape(re.sub(r"<[^>]+>", " ", re.sub(
+        r"(?is)<(script|style)[^>]*>.*?</\1>", " ", page_html))))[:12000]
+    seq = {r["id"]: dict(r) for r in await conn.fetch(
+        "SELECT id, sequence_key, label, channel, body FROM client_sequence_steps WHERE client_id = $1", ctx.id)}
+    evs = {r["id"]: dict(r) for r in await conn.fetch(
+        "SELECT id, name, description, location_text, location_type, price_cents FROM booking_event_types "
+        "WHERE client_id = $1 AND active", ctx.id)}
+    rules_col = "response_ai_rules" if "response_ai_rules" in ctx.cfg else None
+    payload = {
+        "findings": [{"n": i + 1, "area": f.get("area"), "text": f.get("text")} for i, f in enumerate(findings)],
+        "sources": {"client_context": context, "onboarding_answers": intake},
+        "current": {
+            "funnel_text": funnel_text,
+            "text_agent_context": ctx.cfg.get("response_ai_context") or "",
+            "text_agent_rules": ctx.cfg.get(rules_col) if rules_col else None,
+            "messages": [{"id": k, "sequence": v["sequence_key"], "label": v["label"], "channel": v["channel"],
+                          "body": v["body"]} for k, v in seq.items()],
+            "booking": {"event_types": list(evs.values()), "what_to_expect": (ctx.bs or {}).get("what_to_expect")},
+        },
+    }
+    api = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+    resp = await asyncio.to_thread(
+        api.messages.create, model=os.environ.get("AUTOPILOT_REVIEW_MODEL", "claude-opus-5-5"), max_tokens=16000,
+        system=_FIX_SYSTEM, messages=[{"role": "user", "content": json.dumps(payload, default=str)}])
+    await ai_usage.record(resp, "setup_autopilot_autofix", ctx.id)
+    m = re.search(r"\{.*\}", "".join(getattr(b, "text", "") for b in resp.content), re.S)
+    plan = json.loads(m.group(0)) if m else {}
+
+    applied: list[str] = []
+    before: dict = {"messages": {}, "event_types": {}}
+    # Messages: same merge fields, SMS-safe characters, or the original stays.
+    for item in plan.get("messages") or []:
+        orig = seq.get(item.get("id"))
+        body = item.get("body") or ""
+        if orig and orig["channel"] == "sms":
+            body = _sms_plain(body)
+        if not orig or not body.strip() or body == orig["body"]:
+            continue
+        if set(_MERGE.findall(body)) != set(_MERGE.findall(orig["body"])):
+            continue
+        if orig["channel"] == "sms" and _NOT_GSM.search(body):
+            continue
+        await conn.execute("UPDATE client_sequence_steps SET body = $1 WHERE id = $2 AND client_id = $3",
+                           body, orig["id"], ctx.id)
+        before["messages"][orig["id"]] = orig["body"]
+        applied.append(f"rewrote the \"{orig['label']}\" text")
+    # Text agent.
+    ta = plan.get("text_agent") or {}
+    if isinstance(ta.get("context"), str) and ta["context"].strip() and ta["context"] != ctx.cfg.get("response_ai_context"):
+        before["text_agent_context"] = ctx.cfg.get("response_ai_context")
+        await _set_cfg(conn, ctx.id, response_ai_context=ta["context"].strip()[:20000])
+        applied.append("updated what the text agent knows")
+    if rules_col and isinstance(ta.get("rules"), str) and ta["rules"].strip() and ta["rules"] != ctx.cfg.get(rules_col):
+        before["text_agent_rules"] = ctx.cfg.get(rules_col)
+        await _set_cfg(conn, ctx.id, **{rules_col: ta["rules"].strip()[:8000]})
+        applied.append("updated the text agent's rules")
+    # Booking.
+    bk = plan.get("booking") or {}
+    for e in bk.get("event_types") or []:
+        orig = evs.get(e.get("id"))
+        if not orig:
+            continue
+        changes = {k: str(e[k]).strip() for k in ("name", "description", "location_text")
+                   if isinstance(e.get(k), str) and e[k].strip() and e[k].strip() != (orig.get(k) or "")}
+        if changes:
+            sets = ", ".join(f"{k} = ${i + 2}" for i, k in enumerate(changes))
+            await conn.execute(f"UPDATE booking_event_types SET {sets} WHERE id = $1", orig["id"], *changes.values())
+            before["event_types"][orig["id"]] = {k: orig.get(k) for k in changes}
+            applied.append(f"changed the visit's {', '.join(k.replace('_text', '') for k in changes)}")
+    wte = bk.get("what_to_expect")
+    if isinstance(wte, str) and wte.strip() and wte.strip() != ((ctx.bs or {}).get("what_to_expect") or ""):
+        before["what_to_expect"] = (ctx.bs or {}).get("what_to_expect")
+        await conn.execute("UPDATE booking_settings SET what_to_expect = $2 WHERE client_id = $1", ctx.id, wte.strip())
+        applied.append("rewrote the booking page's \"what to expect\"")
+    # Funnel: exact, unique, text-only swaps.
+    if lp and plan.get("funnel"):
+        new_html, swaps = page_html, []
+        for ed in plan["funnel"][:20]:
+            find, rep = (ed.get("find") or "").strip(), (ed.get("replace") or "").strip()
+            if not find or not rep or len(find) > 400 or "<" in find + rep or ">" in find + rep:
+                continue
+            for v in _html_variants(find):
+                if new_html.count(v) == 1:
+                    new_html = new_html.replace(v, _h.escape(rep, quote=False) if v != find else rep)
+                    swaps.append({"find": find, "replace": rep})
+                    break
+        if swaps:
+            await conn.execute("UPDATE landing_pages SET html = $2 WHERE slug = $1", lp["slug"], new_html)
+            before["funnel"] = {"slug": lp["slug"], "swaps": swaps}
+            applied.append(f"made {len(swaps)} text edit(s) on the landing page")
+
+    fixed_lines = []
+    if applied:
+        for fx in plan.get("fixed") or []:
+            n = fx.get("finding")
+            if isinstance(n, int) and 1 <= n <= len(findings) and fx.get("change"):
+                fixed_lines.append(f"{findings[n - 1].get('area')}: Fixed automatically: {fx['change']}")
+    not_fixed = [{"finding": findings[x["finding"] - 1].get("text") if isinstance(x.get("finding"), int)
+                  and 1 <= x["finding"] <= len(findings) else None, "why": x.get("why")} for x in plan.get("not_fixed") or []]
+    return {"applied": applied, "fixed": fixed_lines, "not_fixed": not_fixed, "before": before}
 
 
 # ---------------------------------------------------------------- run
@@ -977,6 +1186,7 @@ async def retry(client_id: int, what: str) -> dict:
             ap["data"].pop("test", None)
         elif what == "review":
             ap["data"].pop("ai_review", None)
+            ap["data"].pop("autofix_at", None)  # a re-review gets one more auto-fix round
         elif what == "campaign_goal":
             ap["data"].pop("goal_tried_at", None)
         elif what == "meta":

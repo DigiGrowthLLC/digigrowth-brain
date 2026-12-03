@@ -265,13 +265,20 @@ async def run_test(client_id: int) -> dict:
     steps.append(f"Test lead sent through the Meta intake: {status}"
                  + (" (expect the voice agent's call first)" if cfg.get("voice_agent_enabled") else " (expect the opener text in about a minute)"))
 
-    booking = None
+    booking, payment = None, None
     async with pool.acquire() as conn:
-        bs = await conn.fetchrow("SELECT enabled FROM booking_settings WHERE client_id = $1", client_id)
+        bs = await conn.fetchrow("SELECT enabled, booking_slug FROM booking_settings WHERE client_id = $1", client_id)
         ev = await conn.fetchrow(
             "SELECT id, name FROM booking_event_types WHERE client_id = $1 AND active AND price_cents = 0 "
             "ORDER BY sort_order, id LIMIT 1", client_id)
-    if bs and bs["enabled"] and ev:
+        paid_ev = await conn.fetchrow(
+            "SELECT id, name, price_cents FROM booking_event_types WHERE client_id = $1 AND active AND price_cents > 0 "
+            "ORDER BY sort_order, id LIMIT 1", client_id)
+    if bs and bs["enabled"] and not ev and paid_ev:
+        # Paid offer: test the pay link the AI agents text (Dylan, 2026-12-03).
+        payment = await _test_pay_link(client_id, dict(paid_ev), bs["booking_slug"])
+        steps.append(f"Pay link: {payment['detail']}")
+    elif bs and bs["enabled"] and ev:
         slots = await booking_engine.get_slots(client_id, ev["id"])
         start = next((s for d in slots.get("days", []) for s in d.get("slots", [])), None)
         if start:
@@ -284,10 +291,49 @@ async def run_test(client_id: int) -> dict:
         else:
             steps.append("No open slot in the next 2 weeks to test booking")
     else:
-        steps.append("Booking test skipped: DigiGrowth Booking isn't on, or the visit is paid (test that with Stripe test mode)")
-    data = {"ran_at": datetime.now(timezone.utc).isoformat(), "steps": steps, "booking": booking, "cleaned_at": None}
+        steps.append("Booking test skipped: DigiGrowth Booking isn't on")
+    data = {"ran_at": datetime.now(timezone.utc).isoformat(), "steps": steps, "booking": booking,
+            "payment": payment, "cleaned_at": None}
     await _save_test(client_id, data)
     return data
+
+
+async def _test_pay_link(client_id: int, ev: dict, booking_slug: str) -> dict:
+    """What a patient gets for a paid visit: the agents hold a time and text
+    /booking/<token>/pay, which must open a live Stripe Checkout on the
+    clinic's own account for the visit's price. Nothing is charged; cleanup
+    expires the session and frees the time. {"ok": bool, "detail": str}"""
+    import httpx
+    import booking_engine as be
+    try:
+        if not await be.stripe_usable_for(client_id):
+            return {"ok": False, "detail": "Stripe isn't connected or can't take payments yet, so patients can't pay for the visit"}
+        slots = await be.get_slots(client_id, ev["id"])
+        start = next((s for d in slots.get("days", []) for s in d.get("slots", [])), None)
+        if not start:
+            return {"ok": False, "detail": "No open time in the next 2 weeks to hold for the test"}
+        r = await be.reserve(client_id, ev["id"], start, "Setup Test", TEST_PHONE, None, "DigiGrowth setup test", None, None,
+                             f"{be.public_base()}/book/{booking_slug}", excluded=True, agent=True)
+        url = be.pay_url(r["token"])
+        async with httpx.AsyncClient(timeout=30, follow_redirects=False) as http:
+            resp = await http.get(url)
+        loc = resp.headers.get("location", "")
+        if resp.status_code not in (301, 302, 303, 307, 308) or "checkout.stripe.com" not in loc:
+            return {"ok": False, "detail": f"The pay link didn't open Stripe Checkout (HTTP {resp.status_code}, "
+                                           f"went to {loc[:120] or 'nowhere'})"}
+        pool = await get_pool()
+        async with pool.acquire() as conn:
+            sid = await conn.fetchval("SELECT stripe_session_id FROM bookings WHERE manage_token = $1", r["token"])
+            acct = await conn.fetchval("SELECT stripe_account_id FROM booking_settings WHERE client_id = $1", client_id)
+        sess = await be._stripe("GET", f"/checkout/sessions/{sid}", account=acct)
+        amount = int(sess.get("amount_total") or 0)
+        if sess.get("status") != "open" or amount != ev["price_cents"]:
+            return {"ok": False, "detail": f"Stripe Checkout is {sess.get('status')} for ${amount / 100:,.2f}, "
+                                           f"expected open for ${ev['price_cents'] / 100:,.2f}"}
+        return {"ok": True, "detail": f"held a time for \"{ev['name']}\" and the texted pay link opens Stripe Checkout "
+                                      f"for ${amount / 100:,.0f} on the clinic's Stripe account (nothing charged)"}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "detail": f"{type(e).__name__}: {str(e)[:200]}"}
 
 
 async def cleanup_test(client_id: int) -> dict:
@@ -305,6 +351,23 @@ async def cleanup_test(client_id: int) -> dict:
             done.append(f"couldn't cancel booking {b['id']}: {e}")
     if bookings:
         done.append(f"cancelled {len(bookings)} test booking(s)")
+    # Pay-link test holds: expire the Checkout session and free the time.
+    async with pool.acquire() as conn:
+        held = await conn.fetch(
+            "SELECT id, stripe_session_id FROM bookings WHERE client_id = $1 AND status = 'pending_payment' "
+            "AND regexp_replace(phone, '\\D', '', 'g') LIKE '%' || $2", client_id, TEST_PHONE[-10:])
+        acct = await conn.fetchval("SELECT stripe_account_id FROM booking_settings WHERE client_id = $1", client_id)
+    for h in held:
+        if h["stripe_session_id"]:
+            try:
+                await booking_engine._stripe("POST", f"/checkout/sessions/{h['stripe_session_id']}/expire", account=acct)
+            except Exception as e:  # already expired/complete: fine
+                done.append(f"checkout {h['stripe_session_id']} not expired: {str(e)[:80]}")
+        async with pool.acquire() as conn:
+            await conn.execute("UPDATE bookings SET status = 'expired' WHERE id = $1 AND status = 'pending_payment'", h["id"])
+    if held:
+        booking_engine._busy_cache.clear()
+        done.append(f"released {len(held)} test pay-link hold(s)")
     async with pool.acquire() as conn:
         res = await conn.execute(
             "DELETE FROM contacts WHERE client_id = $1 AND NOT is_client_anchor "

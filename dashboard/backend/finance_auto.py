@@ -339,10 +339,15 @@ async def _stripe_get(http: httpx.AsyncClient, path: str, params: list) -> dict:
 
 
 async def _client_lookup(conn) -> list[dict]:
-    rows = await conn.fetch("SELECT id, name, contact_name, email, portal_emails FROM clients WHERE NOT is_test")
+    # The anchor contact (the prospect the deal came from) is often who pays.
+    rows = await conn.fetch(
+        "SELECT c.id, c.name, c.contact_name, c.email, c.portal_emails, "
+        "(SELECT array_agg(k.email) FROM contacts k WHERE k.client_id = c.id AND k.is_client_anchor "
+        " AND coalesce(k.email, '') <> '') AS anchor_emails "
+        "FROM clients c WHERE NOT c.is_test")
     out = []
     for r in rows:
-        emails = {e.lower() for e in [r["email"], *(r["portal_emails"] or [])] if e}
+        emails = {e.strip().lower() for e in [r["email"], *(r["portal_emails"] or []), *(r["anchor_emails"] or [])] if e}
         domains = {e.split("@")[1] for e in emails if "@" in e and e.split("@")[1] not in _FREE_MAIL}
         out.append({"id": r["id"], "name": (r["name"] or "").lower(), "contact": (r["contact_name"] or "").lower(),
                     "emails": emails, "domains": domains})

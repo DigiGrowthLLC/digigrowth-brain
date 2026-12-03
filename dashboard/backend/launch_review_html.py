@@ -341,6 +341,11 @@ def render(d: dict) -> str:
         ("AI review", _e(review.get("summary")) or ("Done, findings are in the stages above" if n_fix or n_call else "")),
         ("End-to-end test", "Passed: texts reached your test number, then it cleaned up" if t.get("passed")
          else "Failed, see the Problem above" if t.get("failed_at") else "Not run yet" if not t else "Running"),
+        ("Paid booking", ("Works: " if (t.get("payment") or {}).get("ok") else "Failed: ") + _e((t.get("payment") or {}).get("detail"))
+         if t.get("payment") else ""),
+        ("Auto-fixed", _e(f'{len((ap.get("data") or {}).get("autofix", {}).get("applied") or [])} change(s) before this review: '
+                          + "; ".join((ap.get("data") or {}).get("autofix", {}).get("applied") or []))
+         if ((ap.get("data") or {}).get("autofix") or {}).get("applied") else ""),
     ])
     if t:
         tt = "".join(f'<div class="mrow"><div class="l">{_e(x.get("stage") or "text")}</div><div class="msg">{_e(x["body"])}</div></div>'
@@ -431,7 +436,8 @@ def render(d: dict) -> str:
         order = {"fix": 0, "judgment": 1, "info": 2}
         notes_html = "".join(
             f'<div class="note {"fix" if lv == "fix" else "call" if lv == "judgment" else "info"}">'
-            f'<b>{"Fix before launch" if lv == "fix" else "Your call" if lv == "judgment" else "Good to know"}</b>{_e(txt)}</div>'
+            f'<b>{"Fix before launch" if lv == "fix" else "Your call" if lv == "judgment" else "Fixed automatically" if "Fixed automatically:" in txt else "Good to know"}</b>'
+            f'{_e(txt.replace("Fixed automatically: ", ""))}</div>'
             for lv, txt in sorted(notes, key=lambda x: order.get(x[0], 3)))
         body = (f'<div class="notes">{notes_html}</div>' if notes_html else "") \
             + (f'<div class="card rows">{rows}</div>' if rows else "") \
