@@ -949,7 +949,7 @@ async def monthly_summary_todo() -> None:
                            text, "\n".join(lines), today)
 
 
-BANK_FEED_STALE_DAYS = 3
+BANK_FEED_STALE_DAYS = 7
 
 
 async def bank_feed_watchdog() -> None:
