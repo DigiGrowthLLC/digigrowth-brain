@@ -259,6 +259,7 @@ def offer_end_card(bg, W, H, name, was, now, rating, proof_line, scarcity, butto
     Stack: logo, offer name, struck `was` + big `now`, social proof (5 stars + `rating`, e.g. "4.9 on Google",
     then `proof_line`, e.g. a credential), scarcity as a plain label (clock icon, no pill), one accent-filled
     button (the only filled accent element), optional small footnote. Real numbers only.
+    Empty `now` = no price row (the blueprint default since 2026-12-03: the patient offer isn't priced).
     """
     base = bg.convert("RGB").resize((W, H)).filter(ImageFilter.GaussianBlur(30))
     base = Image.blend(base, Image.new("RGB", (W, H), CARD), 0.84).convert("RGBA")
@@ -281,7 +282,8 @@ def offer_end_card(bg, W, H, name, was, now, rating, proof_line, scarcity, butto
         d.text((x0, yb), was, font=f_was, fill=(160, 180, 186), anchor="ls")
         d.line([(x0 - 8, yb - int(20 * s)), (x0 + ww + 8, yb - int(60 * s))], fill=GOLD, width=max(8, int(10 * s)))
         d.text((x0 + ww + gap, yb), now, font=f_now, fill=GOLD, anchor="ls")
-    items.append((int(250 * s), price))
+    if now:
+        items.append((int(250 * s), price))
 
     def proof(y):  # a framed proof panel so it reads as its own block
         pw, ph = int(W * 0.78), int(150 * s)

@@ -573,10 +573,9 @@ INFO_EMAIL_BODY = """{first_name},
 
 Here's the link: https://digigrowthllc.com
 
-Quick summary of what we do: we book prepaid new patients straight into independent PT \
-practices' evaluation schedules, and you pay per booking instead of a monthly retainer. \
-Patients pay a $49 assessment when they book (you keep it). We book 7-10 paid \
-assessments within your first 30 days, guaranteed.
+Quick summary of what we do: we book new patient assessments straight onto independent \
+PT practices' schedules, and you pay per booking instead of a monthly retainer. We book \
+7-10 new patient assessments within your first 30 days, guaranteed.
 
 Take a look and let me know if it's worth a closer look. Happy to jump on a call \
 if it makes sense.

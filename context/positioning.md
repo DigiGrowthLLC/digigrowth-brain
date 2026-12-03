@@ -11,7 +11,7 @@ makes the makeover feel big without breaking it into parts. The prospect should 
 of copy believing the result and curious about how we get it. The call is where they find out.
 
 ## Message hierarchy (always in this order)
-1. **Promise:** 7-10 paid assessments within 30 days, guaranteed.
+1. **Promise:** 7-10 new patient assessments within 30 days, guaranteed.
 2. **Mechanism (named, never explained):** we give your practice a complete Digital Makeover.
 3. **Value anchor:** everything a full marketing department would do, for a fraction of what it
    costs to hire one.
@@ -24,8 +24,8 @@ makeover never appears without the guarantee next to it.
 
 ## Line bank
 Headlines / hero:
-- "7-10 paid assessments within 30 days. Guaranteed."
-- "Your practice gets a Digital Makeover. You get 7-10 paid assessments within 30 days, guaranteed."
+- "7-10 new patient assessments within 30 days. Guaranteed."
+- "Your practice gets a Digital Makeover. You get 7-10 new patient assessments within 30 days, guaranteed."
 - "We don't sell marketing. We sell booked assessments, guaranteed."
 
 The "how" (mechanism):

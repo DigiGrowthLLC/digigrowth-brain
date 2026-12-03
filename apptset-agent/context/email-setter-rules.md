@@ -13,8 +13,9 @@ don't apply. Where the two disagree, these email rules win.
 - "Answer their question first, then move it forward" and "Give only what they asked for".
 - "When they ask about the program": the same beats, written as one email instead of two texts.
 - "Price: never by text, always the call". Read "by text" as "in writing": no DigiGrowth price, fee,
-  rate or ad budget in an email either, and the $49 only when they directly ask what offer we run or
-  what the patient pays.
+  rate or ad budget in an email either, and no patient price: if they ask what offer we run, "we use
+  a series of offers, based on what we feel is best for your clinic". Never "free"/"prepaid"; the
+  pilot is "we completely waive our service fee".
 - "How it works": never explain the method or name channels (ads, Meta, Google, funnels, AI, email,
   SMS). The Digital Makeover / Digital Growth Engine is named, never broken down. The call is where
   the how gets covered. The one exception is the playbook's cost-structure answer ("the only cost is

@@ -17,7 +17,7 @@ folder: ads/ugc-thursday-web.mp4, ads/ugc-square-one-web.mp4, their _poster.jpg,
 Work files go to <folder>/ai_ads_work/.
 
 --generate creates whatever is missing with fal.ai (needs credit; run with doppler run --project digigrowth
---config prd --). For the standard offer ($150 -> $49, 10 spots) that's just the 2 city/doctor lines (Veo 3.1
+--config prd --). For the standard offer (no price since 2026-12-03, 10 spots) that's just the 2 city/doctor lines (Veo 3.1
 Fast, ~$1.20 each = ~$2.40 per prospect): the offer lines come from default-ads/takes/ and the static's photo
 from default-ads/photos/ when that therapist/body-part combo exists (new combos ~$0.15, then cached). Without
 --generate, missing takes must already be in ai_ads_work/takes/ (th-t2.mp4, sq-t2.mp4, ...).
@@ -55,7 +55,12 @@ ACTORS = {
                 "turns out there's a PT in {city} who works one-on-one the whole visit."),
                ("th-t3", "Normally {spoken_was}, right now it's {spoken_now}. And there's only {spoken_spots} spots a month.",
                 "normally {was}, right now it's {now}. and there's only {spots} spots a month.",
-                ("th-offer.mp4", "Normally a hundred fifty, right now it's forty-nine.", "normally $150, right now it's $49."))]),
+                ("th-offer.mp4", "Normally a hundred fifty, right now it's forty-nine.", "normally $150, right now it's $49."))],
+        # No-price offer (the default since 2026-12-03): replaces the price take.
+        takes_noprice=[("th-t3", "And right now they only take {spoken_spots} new patients a month.",
+                        "and right now they only take {spots} new patients a month.",
+                        ("th-offer-noprice.mp4", "And right now they only take ten new patients a month.",
+                         "and right now they only take 10 new patients a month."))]),
     "ugc-square-one": dict(
         head=CROSA / "video-back-to-square-one/video-9x16.mp4", head_cut=5.55,
         still=CROSA / "video-back-to-square-one/actor.png", polish=True, review="square_one",
@@ -66,7 +71,11 @@ ACTORS = {
                ("sq-t3", "First visit's {spoken_now} bucks right now. Only {spoken_spots} spots a month.",
                 "first visit's {now_num} bucks right now. only {spots} spots a month.",
                 ("sq-offer.mp4", "First visit's forty-nine bucks right now. Only ten spots a month.",
-                 "first visit's 49 bucks right now. only 10 spots a month."))]),
+                 "first visit's 49 bucks right now. only 10 spots a month."))],
+        takes_noprice=[("sq-t3", "Only {spoken_spots} new patient spots a month though.",
+                        "only {spots} new patient spots a month though.",
+                        ("sq-offer-noprice.mp4", "Only ten new patient spots a month though.",
+                         "only 10 new patient spots a month though."))]),
 }
 # Cost savers (Dylan, 2026-11-22: "anyway to make it a bit less?"): the offer lines name no practice, so for the
 # standard offer ($150 -> $49, 10 spots) every prospect reuses the cached takes in default-ads/takes/ (4th
@@ -78,8 +87,10 @@ AI_ADS_EXAMPLE = {
     "city": "Temecula", "areas": "Temecula & Murrieta",
     "doctor_short": "Dr. BettyLou", "doctor_spoken": "Dr. BettyLou",
     "doctor_line": "Dr. BettyLou DeYoung, DPT · one-on-one",
-    "offer": {"name": "New Patient Assessment", "was": "$150", "now": "$49", "spots": 10,
-              "spoken_was": "a hundred fifty", "spoken_now": "forty-nine", "spoken_spots": "ten"},
+    # Default (Dylan, 2026-12-03): no price, no "prepaid". Blueprints show an unpriced New Patient Assessment,
+    # since DigiGrowth picks each clinic's offer (paid or free). For a priced offer add "was"/"now"/"spoken_was"/
+    # "spoken_now", e.g. "was": "$150", "now": "$49", "spoken_was": "a hundred fifty", "spoken_now": "forty-nine".
+    "offer": {"name": "New Patient Assessment", "spots": 10, "spoken_spots": "ten"},
     "rating": "5.0 on Google", "end_footer": "Temecula & Murrieta · no referral needed",
     "palette": {"card": [46, 28, 15], "accent": [198, 156, 85], "panel": [59, 36, 19], "warm": [240, 214, 168]},
     "reviews": {"thursday": {"quote": "...", "attr": "RICK · REAL GOOGLE REVIEW"},
@@ -128,8 +139,10 @@ class Builder:
         o = self.c["offer"]
         self.vars = {"city": self.c["city"], "doctor_short": self.c["doctor_short"],
                      "doctor_spoken": self.c.get("doctor_spoken") or self.c["doctor_short"],
-                     "was": o["was"], "now": o["now"], "now_num": o["now"].lstrip("$"), "spots": str(o["spots"]),
-                     "spoken_was": o["spoken_was"], "spoken_now": o["spoken_now"], "spoken_spots": o["spoken_spots"]}
+                     "was": o.get("was") or "", "now": o.get("now") or "", "now_num": (o.get("now") or "").lstrip("$"),
+                     "spots": str(o["spots"]), "spoken_was": o.get("spoken_was") or "", "spoken_now": o.get("spoken_now") or "",
+                     "spoken_spots": o["spoken_spots"]}
+        self.priced = bool(o.get("now"))
         self._whisper = None
 
     # ------------------------------------------------------------ helpers
@@ -205,9 +218,11 @@ class Builder:
         raw_in = self.ensure_take(actor, name, spoken)
         words = self.words(raw_in, f"{self.vars['city']}. {self.vars['doctor_short']}. one-on-one.")
         heard = " ".join(w[2] for w in words)
-        sim = difflib.SequenceMatcher(None, norm(heard), norm(spoken.replace(self.vars["spoken_now"], self.vars["now_num"])
-                                                               .replace(self.vars["spoken_was"], self.vars["was"].lstrip("$"))
-                                                               .replace(self.vars["spoken_spots"], self.vars["spots"]))).ratio()
+        want = spoken
+        for k_sp, k_num in (("spoken_now", "now_num"), ("spoken_was", "was"), ("spoken_spots", "spots")):
+            if self.vars[k_sp]:
+                want = want.replace(self.vars[k_sp], self.vars[k_num].lstrip("$"))
+        sim = difflib.SequenceMatcher(None, norm(heard), norm(want)).ratio()
         print(f"  {name}: heard \"{heard}\" (match {sim:.0%})", flush=True)
         if sim < 0.9:
             print(f"  WARNING {name}: the take doesn't match the script. Listen to {raw_in} before using it.", flush=True)
@@ -237,9 +252,14 @@ class Builder:
              "-af", f"afade=t=out:st={c - 0.15:.2f}:d=0.15,aresample=48000", "-ac", "2",
              "-c:v", "libx264", "-crf", "18", "-c:a", "aac", "-b:a", "160k", head0])
         o = self.c["offer"]
-        standard = (o["was"], o["now"], int(o["spots"])) == ("$150", "$49", 10)
+        if self.priced:
+            takes = actor["takes"]
+            standard = (o.get("was"), o.get("now"), int(o["spots"])) == ("$150", "$49", 10)
+        else:
+            takes = actor["takes"][:-1] + actor["takes_noprice"]
+            standard = int(o["spots"]) == 10
         parts = [head0]
-        for n, sp, cp, *cache in actor["takes"]:
+        for n, sp, cp, *cache in takes:
             sp, cp = sp.format(**self.vars), cp.format(**self.vars)
             if cache and standard and (DEFAULTS / "takes" / cache[0][0]).exists():
                 cached = self.takes / f"{n}.mp4"
@@ -248,6 +268,11 @@ class Builder:
                 _, sp, cp = cache[0]
                 print(f"  {n}: reusing the cached offer line ({cache[0][0]}, $0)", flush=True)
             parts.append(self.build_take(actor, n, sp, cp))
+            if cache and standard and not (DEFAULTS / "takes" / cache[0][0]).exists() and (self.takes / f"{n}.mp4").exists():
+                # First run of a new standard offer line: keep it so later prospects reuse it ($0). Listen first.
+                (DEFAULTS / "takes").mkdir(parents=True, exist_ok=True)
+                (DEFAULTS / "takes" / cache[0][0]).write_bytes((self.takes / f"{n}.mp4").read_bytes())
+                print(f"  {n}: cached as {cache[0][0]} for later prospects (listen to it before sending)", flush=True)
         frame = self.work / f"{name}-frame.jpg"
         run(["ffmpeg", "-v", "error", "-y", "-ss", "2.0", "-i", actor["head"], "-frames:v", "1", "-vf", f"scale={W}:{H}", frame])
         bg = Image.open(frame).convert("RGB").filter(ImageFilter.GaussianBlur(26))
@@ -265,7 +290,7 @@ class Builder:
              "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", body])
         o = self.c["offer"]
         ec = self.work / f"{name}-end.png"
-        ov.offer_end_card(Image.open(frame), W, H, o["name"], o["was"], o["now"], self.c.get("rating") or "5.0 on Google",
+        ov.offer_end_card(Image.open(frame), W, H, o["name"], o.get("was") or "", o.get("now") or "", self.c.get("rating") or "5.0 on Google",
                           self.c["doctor_line"], f"ONLY {o['spots']} SPOTS THIS MONTH", "BOOK NOW",
                           self.c.get("end_footer") or self.c["areas"], logo=self.white_logo(), scarce_color=self.WARM).save(ec)
         endv = self.work / f"{name}-end.mp4"
@@ -339,11 +364,14 @@ class Builder:
         d.text((54, y0 + 30), o["name"], font=ov.font(ov.BOLD, 54), fill=(255, 255, 255))
         fw, fn2 = ov.font(ov.BOLD, 56), ov.font(ov.BOLD, 92)
         x, yb = 56, y0 + 186
-        d.text((x, yb), o["was"], font=fw, fill=(190, 170, 150), anchor="ls")
-        ww = d.textlength(o["was"], font=fw)
-        d.line([(x - 6, yb - 12), (x + ww + 6, yb - 38)], fill=self.ACC, width=7)
-        d.text((x + ww + 24, yb), o["now"], font=fn2, fill=self.ACC, anchor="ls")
-        nx = x + ww + 24 + d.textlength(o["now"], font=fn2) + 30
+        if self.priced:
+            d.text((x, yb), o["was"], font=fw, fill=(190, 170, 150), anchor="ls")
+            ww = d.textlength(o["was"], font=fw)
+            d.line([(x - 6, yb - 12), (x + ww + 6, yb - 38)], fill=self.ACC, width=7)
+            d.text((x + ww + 24, yb), o["now"], font=fn2, fill=self.ACC, anchor="ls")
+            nx = x + ww + 24 + d.textlength(o["now"], font=fn2) + 30
+        else:
+            nx = x
         d.text((nx, yb - 8), f"Only {o['spots']} new-patient spots this month", font=ov.font(ov.SEMI, 34), fill=self.WARM, anchor="ls")
         bw, bh = SW - 108, 104
         by = SH - bh - 30

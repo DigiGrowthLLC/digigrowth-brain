@@ -196,7 +196,8 @@ const locLine = (ev) => ev.location_type === "google_meet" ? [ICON.video, "Video
 function infoPanel(clinic, ev, prof, headline) {
   const [li, lt] = locLine(ev);
   const avatar = prof.photo_url ? `<img class="avatar" src="${esc(prof.photo_url)}" alt="">` : "";
-  const price = ev.price_cents > 0
+  // hide_price: blueprint demos show the visit without a price (patient offer not chosen yet, 2026-12-03).
+  const price = ev.hide_price ? "" : ev.price_cents > 0
     ? `<div>${ICON.tag}<span class="price">${money(ev.price_cents)}${ev.anchor_price_cents > ev.price_cents ? `<span class="was">normally <s>${money(ev.anchor_price_cents)}</s></span>` : ""}</span></div>`
     : `<div>${ICON.tag}<span class="price">Free${ev.anchor_price_cents ? `<span class="was">normally <s>${money(ev.anchor_price_cents)}</s></span>` : ""}</span></div>`;
   const rv = prof.reviews;

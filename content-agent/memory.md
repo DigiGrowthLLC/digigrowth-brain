@@ -5,11 +5,12 @@
 ## Brand Decisions
 
 - Target niche: independent service-based businesses broadly (fitness/personal training is the current proof-point vertical — see `context/brand.md`)
-- Offer (2026-10-06): pay per booking, no retainer. $100 per paid assessment ($1,000 setup) on the
-  standard program; fees waived for the first 30 days in the 3-clinic pilot. Full terms:
+- Offer (2026-10-06): pay per booking, no retainer. $100 per assessment booked ($1,500 setup) on the
+  standard program; service fee completely waived for the first 30 days in the 3-clinic pilot (say "we completely waive our service fee", never "free", 2026-12-03). Full terms:
   `context/offer.md` at the repo root.
-- Core promise: prepaid patients ($49 assessment, clinic keeps it) booked straight into the
-  practice's eval schedule, 7-10 paid assessments in the first 30 days, 7 guaranteed
+- Core promise: new patient assessments booked straight into the practice's schedule, 7-10 in the
+  first 30 days, 7 guaranteed. Patient offer chosen per clinic ("a series of offers, based on what we
+  feel is best for your clinic"); never "prepaid"/"paid" assessments or a default $49 (2026-12-03)
 - Dylan's personal brand: agency founder, documenting 0 → $10k MRR journey
 
 ## Copy Preferences

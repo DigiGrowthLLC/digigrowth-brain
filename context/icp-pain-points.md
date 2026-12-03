@@ -116,10 +116,10 @@ to pay cash for care insurance won't cover.**
 - A brand-new pelvic PT: "convincing patients to pay directly despite insurance premiums,
   deductibles..."
 
-**Use it:** stop saying "leads" or "consults" in prospect copy. Say **paid** assessments, or
-"patients ready to pay for care". The guarantee's word "paid" is the strongest thing in the offer
-for this audience, so make it louder. This also reinforces the current $49 prepaid model (prepaid
-= pre-qualified), which you'd mention only when the prospect asks.
+**Use it:** stop saying "leads" or "consults" in prospect copy. Say **booked new patient
+assessments**, or "patients ready to start care". (Superseded 2026-12-03: don't say "paid" or
+"prepaid" assessments; the patient offer is chosen per clinic and may be free. If asked: "we use a
+series of offers, based on what we feel is best for your clinic." See context/offer.md.)
 
 ### P4. The owner is the bottleneck: no time, and marketing isn't their thing
 - "Lead generation and marketing are outside my wheelhouse", "procrastination, doesn't like
@@ -182,7 +182,7 @@ reactivation and follow-up messaging, not a headline.
 | O4 | **"How quickly does this pay for itself?"** | "I know my investment will pay your bills but idk how quickly your service will pay mine", "I'd pay $50 per qualified lead but I wouldn't front the money", "Shannon rejected paying $100 from a typical $200 visit", "running numbers on break even... it'd be nice to have a 3x" | The calculation close, using their LTV. Answer "per evaluation, not per visit" early. Lead with the guarantee and the fact that they don't pay us until it's met |
 | O5 | **"Show me proof."** | "Can you provide me a list of current PT practices you have helped?", "It would be nice to hear from some of your clients", "I didn't get a ton of information, like a website or some reviews", "What your proof is and how much it costs, and then what the ROI is" | Two of four buyers (Pinnacle, Boulder) asked to talk to clients before signing. Get 2-3 clients on standby as references, and put real case numbers on the site as soon as they exist |
 | O6 | **"I don't want a bot representing my brand."** | "As a consumer, I personally hate interacting with these bots... a great bot is still a bot", "I prefer not to do AI", "Ah yes, the 'not a bot Dylan'" | Another reason not to lead with AI in prospect copy (matches never-explain). Frame it as "every patient gets an answer in minutes" and offer brand control: they approve the wording |
-| O7 | **"I already have systems / a marketing team."** | "I have all these things built out... do I have to use your system?", "our EMR software is providing that", "we currently have our own marketing team that we are in contract with" | "We only get paid on booked, paid assessments, so we work alongside what you have." Good fit for the Foundations-style or ads-only scope |
+| O7 | **"I already have systems / a marketing team."** | "I have all these things built out... do I have to use your system?", "our EMR software is providing that", "we currently have our own marketing team that we are in contract with" | "We only get paid on booked assessments, so we work alongside what you have." Good fit for the Foundations-style or ads-only scope |
 | O8 | **"I'm full / I can't handle more."** | Dozens: "booked out until January", "wait list only until November", "more than I can handle" | Not a pain to sell against. Keep a "check back" sequence, and frame the offer for when they hire or a slow season hits. Aaron's question ("can I pause if I'm full?") shows the fear: say up front that volume can be turned up or down |
 | O9 | **"Bad timing."** | new baby, maternity leave, hospice, holidays, "touch base in 2ish months" | Already handled by follow-up. Note how many are family events: this ICP is often a young family |
 | O10 | **"Too small for this."** | "We are a three person practice and just a little too small", "just a side gig since I'm also working 40 hrs a week" | Disqualify kindly. Foundations or nurture |
@@ -242,8 +242,8 @@ Words to avoid in cold copy: leads, consults, AI, bot, funnel, pilot program on 
    cost me?" before booking. 59 SMS threads (4% of replies) explicitly asked how it works or for
    details by email. The positioning rule is right about not listing deliverables, but the data
    says a **one-line answer to "what do I get and what does it cost me"** earns trust (for
-   example: "We book local patients who've already paid for their first assessment onto your
-   calendar. The first 30 days are free on our end, you only cover the ad budget."). Worth deciding
+   example: "We book local patients for new patient assessments onto your calendar. For the
+   first 30 days we completely waive our service fee, you only cover the ad budget."). Worth deciding
    how much of that the SMS/email setters may say.
 2. **The disqualifier line.** The script says $15k+/month, but two of four buyers were around
    $10k. The real filter in the data is less about revenue and more about having **2+ years open
@@ -265,15 +265,15 @@ Words to avoid in cold copy: leads, consults, AI, bot, funnel, pilot program on 
 of every number, answer O1 before they ask (real person, real company, no catch), keep AI out.
 Example beats, not scripts:
 - "Most cash-pay owners I talk to say new patients are unpredictable month to month. Is that you?"
-- "Saw you're hiring a PT. Want help filling their schedule with paid assessments?"
-- "Not a bot, not a catch: we only get paid when patients book and pay for an assessment."
+- "Saw you're hiring a PT. Want help filling their schedule with new patient assessments?"
+- "Not a bot, not a catch: we only get paid when patients book an assessment."
 
 **Social (Dylan's content):** P6 stories (the credit-card line, "disappointed"), P5 math posts
 ("what one cash patient is worth"), P2 myth-busting ("why your Meta ads stopped working"), P3 ("10
 leads is not 10 patients"), and client proof as soon as it exists.
 
 **Website:** keep the guarantee-led hierarchy from positioning.md. Add a before/after in their
-words (P1, P4), a short "why it's paid assessments, not leads" block (P3), a "no catch" section
+words (P1, P4), a short "why it's booked assessments, not leads" block (P3), a "no catch" section
 answering O1/O4/O6 (who we are, how you pay, you approve everything, pause anytime), and client
 proof with real numbers (O5).
 

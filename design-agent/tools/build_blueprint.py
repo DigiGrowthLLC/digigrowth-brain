@@ -40,6 +40,12 @@ blueprint.json shape (paths are relative to the json file's folder):
   "engine_keys": [{"big": "< 1 min", "small": "every lead answered"}],   # 3-4 key points, big type
   # ads / funnel / agent / voice / reactivation / social each take the same optional "keys" list
   # (recovery renders inside the reactivation section, under its own sub-heading, no keys).
+  # "reviews": {"now": "Today: 4.9 stars from 11 Google reviews", "sender": "Morgan", "link": "search.google.com/local/writereview?placeid=..."}
+  #   Google review campaign block, on by default; optional headline/intro/steps/benefits/messages, false hides it.
+  # "outcomes": {"headline", "intro", "lead": {"name", "sub", "source", "trail": [...], "fields": [[k, v], ...]}, "benefits": [...]}
+  #   Outcomes + reviews section after social (disposition card, what the data does, then the review campaign); false hides it.
+  #   "screenshot": "photos/outcome_card.png" shows the real portal outcome card instead of the mock (capture: the client
+  #   portal's Appointments tab with the appointments GET stubbed, Set outcome, never Save).
   # Keys and "points" are optional: Dylan (2026-11-22) cut them from overview/ads/funnel/agent/voice.
   # voice.demo (default true): the live in-browser call with the demo voice agent (dashboard/backend/blueprint_voice.py).
   "step_blurbs": ["ads", "funnel", "agent", "database reactivation", "nothing leaks"],
@@ -382,6 +388,81 @@ def main():
         rec_html.append(f"""<div class="rc card reveal"><div class="lab"><span class="ib amb">{pick_icon(item.get("icon"), rec_defaults[n % 3])}</span>{esc(item["label"])}</div>
 <div class="trig"><span class="k">TRIGGER</span>{esc(item.get("when"))}</div>{"".join(bubbles)}</div>""")
 
+    # Google review campaign (Dylan 2026-12-01): the clinic marks Showed + became a patient + package + plan end
+    # in the portal's outcome card; the day the plan ends a review-ask text goes out, one reminder after 3 days.
+    # On for every blueprint; "reviews": false hides it, a "reviews" object overrides any default below.
+    reviews_html = ""
+    rv = d.get("reviews", {})
+    if rv is not False:
+        rv = rv or {}
+        sender = rv.get("sender") or (d.get("ai_ads") or {}).get("doctor_short", "").replace("Dr. ", "") or short
+        city = (d.get("ai_ads") or {}).get("city") or "town"
+        link = rv.get("link") or "g.page/r/your-review-link"
+        msgs = rv.get("messages") or [
+            {"from": "practice", "text": f"Hi Rachel, it's {sender} from {short}. Congrats on finishing your plan! If we helped, "
+                                         f"would you leave us a quick Google review? It takes 30 seconds and helps people in {city} find us: {link}"},
+            {"from": "lead", "text": "Of course! Just left one"},
+            {"from": "practice", "text": "Thank you Rachel, that means a lot!"}]
+        steps = rv.get("steps") or [
+            {"icon": "usercheck", "title": "Your team marks the visit", "text": "Showed, became a patient, which package and when their plan ends. A few taps in your portal."},
+            {"icon": "send", "title": "The ask goes out on the last visit", "text": "The day their plan wraps up, a text from you with your Google review link."},
+            {"icon": "clock", "title": "One reminder, then it stops", "text": "No review after 3 days? One friendly nudge. Never more than that."}]
+        bens = rv.get("benefits") or [
+            {"icon": "star", "title": "More 5-star reviews", "text": "Asked at the moment they're happiest, not months later when they've moved on."},
+            {"icon": "globe", "title": "Higher on Google Maps", "text": "How many reviews you have and how recent they are both feed local search, so more people nearby find you first."},
+            {"icon": "target", "title": "Every ad works harder", "text": "Your rating shows on your ads, funnel and booking page. Every new review lifts all of them."}]
+        bubbles = []
+        for m in msgs:
+            if GSM7_BAD.search(m["text"]):
+                warnings.append(f'non-GSM-7 character in review SMS example: {m["text"][:50]}...')
+            bubbles.append(f'<div class="{"sms in" if m.get("from") == "lead" else "sms"}">{esc(m["text"])}</div>')
+        steps_html = "".join(f'<li><span class="ib">{pick_icon(s.get("icon"), "check")}</span><div><h4><span class="no">{i + 1:02d}</span>{esc(s["title"])}</h4>'
+                             f'<p>{esc(s["text"])}</p></div></li>' for i, s in enumerate(steps))
+        now = f'<div class="rv-now">{icon("star")}{esc(rv["now"])}</div>' if rv.get("now") else ""
+        reviews_html = (f'<div class="subh reveal" id="reviews"><span class="ib amb">{icon("star")}</span><div>'
+                        f'<h3>{esc(rv.get("headline") or "Plus a Google review campaign that runs itself")}</h3>'
+                        f'<p>{esc(rv.get("intro") or "Every patient who finishes their plan gets asked for a review, right when they are happiest.")}</p></div></div>'
+                        f'<div class="rv-grid"><div class="card rv-flow reveal"><ol>{steps_html}</ol>{now}</div>'
+                        f'<div class="rc card reveal"><div class="lab"><span class="ib amb">{icon("star")}</span>{esc(rv.get("label") or "Plan finished")}</div>'
+                        f'<div class="trig"><span class="k">TRIGGER</span>{esc(rv.get("when") or "The day their plan ends, from your number")}</div>{"".join(bubbles)}</div></div>'
+                        '<div class="rv-bens">' + "".join(
+                            f'<div class="bk-b reveal"><span class="ib amb">{pick_icon(b.get("icon"), "check")}</span><div><h4>{esc(b["title"])}</h4><p>{esc(b["text"])}</p></div></div>'
+                            for b in bens) + '</div>')
+
+    # Outcomes + reviews section (Dylan 2026-12-01): its own section after social, before the guarantee. Shows the
+    # portal outcome card the clinic fills in per booked lead (showed, became a patient, package, deal value, length
+    # of care, good fit), what that data does for the marketing, then the Google review campaign. "outcomes": false hides it.
+    outcomes_html = ""
+    oc = d.get("outcomes", {})
+    if oc is not False:
+        oc = oc or {}
+        lead = oc.get("lead") or {}
+        trail = lead.get("trail") or ["Saw your ad", "Texted back in 40 sec", "Booked online", "Assessment confirmed"]
+        fields = lead.get("fields") or [
+            ["Showed up", "Yes"], ["Became a patient", "Yes"], ["Package", "6-visit plan"],
+            ["Deal value", "$1,050"], ["Length of care", "6 weeks, plan ends Feb 12"], ["Good fit?", "Yes"]]
+        trail_html = '<span class="oc-arr">&rarr;</span>'.join(f'<span class="oc-st">{esc(t)}</span>' for t in trail)
+        fields_html = "".join(f'<div class="oc-f"><span>{esc(k)}</span><b class="{"yes" if v.lower().startswith("yes") else ""}">{esc(v)}</b></div>' for k, v in fields)
+        card = (f'<div class="card oc-card reveal"><div class="oc-top"><div class="oc-av">{esc((lead.get("name") or "Jess R.")[0])}</div><div>'
+                f'<div class="oc-nm">{esc(lead.get("name") or "Jess R.")}</div><div class="oc-sub">{esc(lead.get("sub") or "New Patient Assessment, Thu 1:30 PM")}</div></div>'
+                f'<span class="oc-src">{icon("megaphone")}{esc(lead.get("source") or "From your ads")}</span></div>'
+                f'<div class="oc-trail">{trail_html}</div><div class="oc-grid">{fields_html}</div>'
+                f'<div class="oc-foot">{icon("check")}{esc(oc.get("card_note") or "Your team fills this in from your portal in about 20 seconds per patient.")}</div></div>')
+        if oc.get("screenshot"):  # a real screenshot of the portal's outcome card replaces the mock (Dylan 2026-12-01)
+            card = (f'<figure class="oc-shot reveal"><div class="oc-bar"><i></i><i></i><i></i><span>{esc(oc.get("screenshot_label") or "Your portal · Appointments · Set outcome")}</span></div>'
+                    f'<img src="{image_data_uri(base / oc["screenshot"], width=904, quality=88)}" alt="The outcome screen in the client portal">'
+                    f'<figcaption>{icon("check")}{esc(oc.get("card_note") or "The real screen your team fills in after each visit. About 20 seconds per patient.")}</figcaption></figure>')
+        uses = oc.get("benefits") or [
+            {"icon": "target", "title": "Ads tuned to patients, not clicks", "text": "We see which ad, audience and message turned into paying patients, and move your budget there."},
+            {"icon": "usercheck", "title": "Your ideal patient, in numbers", "text": "Who shows up, buys a plan and finishes it. Ads, funnel and texts get rewritten around them."},
+            {"icon": "chart", "title": "Your real cost per patient", "text": "Ad spend against deal value, so you know what a new patient costs and what they bring in."},
+            {"icon": "ban", "title": "Fewer bad-fit leads", "text": "Every \"not a fit\" sharpens who we target and what the text agent asks before it books."}]
+        uses_html = "".join(f'<div class="bk-b reveal"><span class="ib">{pick_icon(b.get("icon"), "check")}</span><div><h4>{esc(b["title"])}</h4><p>{esc(b["text"])}</p></div></div>' for b in uses)
+        loop = oc.get("loop") or ["Ad", "Lead", "Booked", "Outcome marked", "Review", "Sharper ads"]
+        loop_html = '<div class="oc-loop reveal">' + f'<span class="oc-arr">&rarr;</span>'.join(f'<span>{esc(x)}</span>' for x in loop) + f'<span class="oc-arr">{icon("refresh")}</span></div>'
+        outcomes_html = (f'<div class="oc-wrap">{card}<div class="oc-uses"><h3 class="reveal">{esc(oc.get("uses_title") or "What that one habit does for your marketing")}</h3>{uses_html}</div></div>'
+                         + loop_html + reviews_html)
+
     li = lambda pts: "".join(f'<li><span class="ck">{icon("check")}</span><span>{esc(p)}</span></li>' for p in pts)
     js = lambda v: json.dumps(v).replace("</", "<\\/")
     blurbs = d["step_blurbs"]
@@ -411,7 +492,8 @@ def main():
     math_d = d.get("math")
     present = ((["ads"] if growth else []) + (["funnel"] if has_funnel else []) + ["agent"]
                + (["voice"] if voice_d else []) + ["reactivation"]  # recovery lives inside it (Dylan 2026-11-22)
-               + (["social"] if social_d else []) + (["results"] if results_d else [])
+               + (["social"] if social_d else []) + (["outcomes"] if outcomes_html else [])
+               + (["results"] if results_d else [])
                + (["math"] if math_d else []) + (["guarantee"] if growth else ["included"]))
     idx = {f"IDX_{sid.upper()}": f"{i + 1:02d}" for i, sid in enumerate(present)}
 
@@ -523,14 +605,14 @@ def main():
             f'<div class="key{" amb" if amb else ""}"><b>{esc(k["big"])}</b><span>{esc(k["small"])}</span></div>' for k in lst) + "</div>"
 
     nav_names = {"ads": "Ads", "funnel": funnel_d.get("label") or "Funnel", "agent": "Text agent", "voice": "Voice agent",
-                 "reactivation": "Reactivation + follow-up", "social": "Social", "results": "Results",
+                 "reactivation": "Reactivation + follow-up", "social": "Social", "outcomes": "Outcomes + reviews", "results": "Results",
                  "math": (math_d or {}).get("label") or "The math", "guarantee": "Guarantee", "included": "Package"}
     # Section selector band between the hero and section 00 (Dylan 2026-11-22): full-width, every section with
     # its page number, each a link. Replaced the plan-at-a-glance row and the offer strip.
     bar_icons = {"engine": "grid", "ads": "megaphone", "funnel": "funnel", "agent": "message", "voice": "call",
-                 "reactivation": "refresh", "social": "instagram", "results": "chart", "math": "chart",
+                 "reactivation": "refresh", "social": "instagram", "outcomes": "star", "results": "chart", "math": "chart",
                  "guarantee": "shield", "included": "card"}
-    bar_names = {**nav_names, "reactivation": "Reactivation"}
+    bar_names = {**nav_names, "reactivation": "Reactivation", "outcomes": "Outcomes"}
     secbar = ('<nav class="secbar" aria-label="Sections"><div class="sb-row">'
               + "".join(f'<a class="sb-it" href="#{sid}"><span class="sb-ic">{icon(bar_icons.get(sid, "check"))}</span>'
                         f'<span class="sb-tx"><span class="sb-n">{n:02d}</span><span class="sb-l">{esc(nm)}</span></span></a>'
@@ -557,7 +639,7 @@ def main():
         "MATH_PKG": esc(inc.get("package_name") or "the program"), "MATH_JSON": math_json,
         "INCLUDED_PRICE_HTML": price_html,
         "SPEC_TARGET_K": "Target" if growth else "Package",
-        "SPEC_TARGET_V": "7-10 paid assessments in 30 days" if growth else esc(inc.get("package_name") or "Foundations"),
+        "SPEC_TARGET_V": "7-10 new patient assessments in 30 days" if growth else esc(inc.get("package_name") or "Foundations"),
         "SPEC_MODULES": ("Ads · Funnel · Agent" + (" · Voice" if voice_d else "") + " · Reactivation · Recovery"
                          + (" · Social" if social_d else "")) if growth else (
             ("Funnel · " if has_funnel else "") + "AI Agent · Reactivation · Recovery"),
@@ -600,6 +682,10 @@ def main():
         "CHAT_CHIPS": "".join(f'<button type="button" class="chip">{esc(c)}</button>' for c in d["agent"]["chips"]),
         "RECOVERY_HEADLINE": esc(d["recovery"]["headline"]), "RECOVERY_INTRO": esc(d["recovery"]["intro"]),
         "RECOVERY_HTML": "".join(rec_html),
+        "REVIEWS_HTML": reviews_html,
+        "OUTCOMES_HTML": outcomes_html,
+        "OUTCOMES_HEADLINE": rich((d.get("outcomes") or {}).get("headline") or "Every lead, tracked to the patient it became"),
+        "OUTCOMES_INTRO": esc((d.get("outcomes") or {}).get("intro") or "Your team marks what happened after each booking. That makes the marketing sharper every month and keeps the 5-star reviews coming."),
         "REACT_HEADLINE": esc(react["headline"]), "REACT_INTRO": esc(react["intro"]),
         "REACT_CARDS_HTML": "".join(react_cards),
         "NODE_AGENT_CHANNELS": esc(d.get("agent_channels") or (
@@ -632,7 +718,7 @@ def main():
 
     page = TEMPLATE.read_text(encoding="utf-8")
     # Drop the sections this package doesn't include, keep the rest unwrapped.
-    for sid in ("ads", "funnel", "voice", "social", "results", "math", "guarantee", "included"):
+    for sid in ("ads", "funnel", "voice", "social", "outcomes", "results", "math", "guarantee", "included"):
         keep = sid in present
         page = re.sub(rf"<!--BLOCK:{sid}-->(.*?)<!--/BLOCK:{sid}-->", (lambda m: m.group(1)) if keep else "",
                       page, flags=re.S)

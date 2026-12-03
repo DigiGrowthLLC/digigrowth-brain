@@ -10,10 +10,11 @@
 
 ## DigiGrowth Value Prop
 
-We book prepaid patients directly into independent PT practices' evaluation schedules, and the
-practice pays per booking instead of a monthly retainer. Patients pay a $49 assessment when they
-book (the practice keeps it), which filters for intent and raises show rates. Result: 7-10 paid
-assessments in the first 30 days, 7 guaranteed (no booking fees until 7 are delivered). Full terms (pricing,
+We book new patient assessments directly into independent PT practices' schedules, and the
+practice pays per booking instead of a monthly retainer. The patient offer is chosen per clinic
+("we use a series of offers, based on what we feel is best for your clinic"); never call them
+prepaid or paid assessments. In the pilot "we completely waive our service fee" (never "free").
+Result: 7-10 new patient assessments in the first 30 days, 7 guaranteed (no booking fees until 7 are delivered). Full terms (pricing,
 pilot, requirements): `context/offer.md` at the repo root.
 
 ## Proof Points (build these as clients come in)

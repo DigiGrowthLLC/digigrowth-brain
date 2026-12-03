@@ -218,6 +218,51 @@ section.alt { background: linear-gradient(180deg, rgba(11,18,48,.85), rgba(7,12,
 .subh h3 { margin: 0; font-size: clamp(22px, 2.4vw, 28px); }
 .subh p { margin: 4px 0 0; color: var(--muted); }
 .rec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.oc-shot { margin: 0; border: 1px solid var(--line2); border-radius: 16px; overflow: hidden; background: #070c1f; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.oc-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+.oc-bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.14); }
+.oc-bar span { margin-left: 8px; }
+.oc-shot img { display: block; width: min(100%, 452px); margin: 18px auto; border-radius: 14px; }
+.oc-shot figcaption { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.oc-shot figcaption svg { width: 15px; height: 15px; color: #4ade80; flex: none; }
+.oc-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.oc-card { padding: 24px; }
+.oc-top { display: flex; align-items: center; gap: 14px; }
+.oc-av { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #2f6fe0; font-weight: 700; font-size: 19px; flex: none; }
+.oc-nm { font-weight: 600; font-size: 16px; }
+.oc-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.oc-src { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); border: 1px solid var(--line2); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+.oc-src svg { width: 13px; height: 13px; }
+.oc-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 0; padding: 12px 0; border-top: 1px dashed var(--line2); border-bottom: 1px dashed var(--line2); font-size: 12.5px; color: var(--muted); }
+.oc-st { padding: 4px 9px; border-radius: 8px; background: rgba(148,170,255,.08); }
+.oc-arr { color: var(--dim); display: inline-flex; }
+.oc-arr svg { width: 14px; height: 14px; }
+.oc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.oc-f { padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.02); }
+.oc-f span { display: block; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
+.oc-f b { font-size: 15px; font-weight: 600; }
+.oc-f b.yes { color: #4ade80; }
+.oc-foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 13px; color: var(--muted); }
+.oc-foot svg { width: 15px; height: 15px; color: #4ade80; flex: none; }
+.oc-uses { display: flex; flex-direction: column; gap: 12px; }
+.oc-uses h3 { margin: 0 0 4px; font-size: clamp(20px, 2.2vw, 24px); }
+.oc-uses .bk-b { flex-direction: row; align-items: flex-start; gap: 14px; }
+.oc-loop { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 36px 0 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(90deg, rgba(58,123,213,.10), rgba(245,165,36,.08)); font-size: 14px; font-weight: 600; }
+.oc-loop span:not(.oc-arr) { padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid var(--line2); }
+@media (max-width: 1000px) { .oc-wrap { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .oc-grid { grid-template-columns: 1fr; } .oc-src { display: none; } }
+.rv-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.rv-flow { padding: 24px; }
+.rv-flow ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.rv-flow li { display: flex; gap: 14px; align-items: flex-start; }
+.rv-flow h4 { margin: 2px 0 4px; font-size: 16px; }
+.rv-flow h4 .no { font-family: Inter, system-ui, sans-serif; font-size: 12px; color: var(--amber); letter-spacing: .1em; margin-right: 8px; }
+.rv-flow p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+.rv-now { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; padding: 8px 14px; border: 1px solid rgba(245,165,36,.35); border-radius: 999px; font-size: 13.5px; color: var(--amber); }
+.rv-now svg { width: 15px; height: 15px; }
+.rv-bens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.rv-bens .bk-b { flex-direction: row; align-items: flex-start; gap: 14px; }
+@media (max-width: 1000px) { .rv-grid, .rv-bens { grid-template-columns: 1fr; } }
 .rc { padding: 22px; transition: border-color .25s, transform .25s; }
 .rc:hover { transform: translateY(-4px); border-color: rgba(245,165,36,.4); }
 .rc .lab { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 16px; }
@@ -733,6 +778,17 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
   </div>
 </section><!--/BLOCK:social-->
 
+<!--BLOCK:outcomes--><section id="outcomes">
+  <div class="wrap">
+    <div class="head reveal">
+      <div class="idx"><span class="n">{{IDX_OUTCOMES}}</span><span class="ln"></span>Outcomes + reviews</div>
+      <h2>{{OUTCOMES_HEADLINE}}</h2>
+      <p>{{OUTCOMES_INTRO}}</p>
+    </div>
+    {{OUTCOMES_HTML}}
+  </div>
+</section><!--/BLOCK:outcomes-->
+
 <!--BLOCK:results--><section id="results" class="alt">
   <div class="wrap">
     <div class="head reveal">
@@ -759,14 +815,14 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
 <!--BLOCK:guarantee--><section id="guarantee">
   <div class="wrap">
     <div class="guar reveal">
-      <div class="seal" aria-hidden="true"><svg viewBox="0 0 160 160"><defs><path id="sealc" d="M80,80 m-64,0 a64,64 0 1,1 128,0 a64,64 0 1,1 -128,0"/></defs><circle cx="80" cy="80" r="76" fill="none" stroke="currentColor" stroke-opacity=".35"/><circle cx="80" cy="80" r="50" fill="none" stroke="currentColor" stroke-opacity=".35"/><text font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" letter-spacing="3.2" fill="currentColor"><textPath href="#sealc">GUARANTEED · PAID ASSESSMENTS · FIRST 30 DAYS · </textPath></text></svg><div class="mid"><div>7<small>MINIMUM</small></div></div></div>
+      <div class="seal" aria-hidden="true"><svg viewBox="0 0 160 160"><defs><path id="sealc" d="M80,80 m-64,0 a64,64 0 1,1 128,0 a64,64 0 1,1 -128,0"/></defs><circle cx="80" cy="80" r="76" fill="none" stroke="currentColor" stroke-opacity=".35"/><circle cx="80" cy="80" r="50" fill="none" stroke="currentColor" stroke-opacity=".35"/><text font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" letter-spacing="3.2" fill="currentColor"><textPath href="#sealc">GUARANTEED · NEW ASSESSMENTS · FIRST 30 DAYS · </textPath></text></svg><div class="mid"><div>7<small>MINIMUM</small></div></div></div>
       <div class="idx"><span class="n">{{IDX_GUARANTEE}}</span><span class="ln"></span>The guarantee</div>
-      <h2><span class="grad">7-10 paid assessments</span> within your first 30 days, guaranteed.</h2>
+      <h2><span class="grad">7-10 new patient assessments</span> within your first 30 days, guaranteed.</h2>
       <p class="lead">{{CLOSE_INTRO}}</p>
       <div class="gnums">
         <div class="gnum"><b>24/7</b><h4>Live results</h4><p>Every lead, booking and show-up in your portal, as it happens.</p></div>
         <div class="gnum"><b>7</b><h4>Guaranteed</h4><p>Fewer than 7? We keep running and you pay no booking fees until you have them.</p></div>
-        <div class="gnum"><b>$0</b><h4>Retainer</h4><p>Pay per booking only. You keep the $49 every patient pays.</p></div>
+        <div class="gnum"><b>$0</b><h4>Retainer</h4><p>Pay per booking only. No monthly retainer, ever.</p></div>
       </div></div>
     </div>
   </div>

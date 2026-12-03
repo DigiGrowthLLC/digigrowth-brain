@@ -7,6 +7,11 @@ what's live now.
 
 ---
 
+> **Updated 2026-12-03 (offer wording):** "free" / "completely free" → "we completely waive our
+> service fee"; "prepaid" assessments → "new patient assessments" (patient offer is now chosen per
+> clinic). The recorded VSL on the Contact page and the Loom headcam clip still say the old words
+> until they're re-recorded from this script.
+
 ## VSL V.1.3 (website Contact page video)
 
 Source: the live 1028-pt-pitch-v5 recording (VSL V.1.2). **Change: the pain section only**
@@ -15,13 +20,14 @@ Source: the live 1028-pt-pitch-v5 recording (VSL V.1.2). **Change: the pain sect
 ads that stopped working. Every sentence in the new section is a P1-P4 finding in prospects' own
 words.
 
-> If you own an independent physical therapy practice, I'll guarantee you 7-10 new prepaid
-> assessments on your calendar in the next 30 days. Free. Not leads, not clicks. Booked prepaid
-> assessments. In exchange for one thing: if it works, I get to use it as a case study.
+> If you own an independent physical therapy practice, I'll guarantee you 7-10 new patient
+> assessments on your calendar in the next 30 days, and I'll completely waive my service fee. Not
+> leads, not clicks. Booked assessments. In exchange for one thing: if it works, I get to use it as
+> a case study.
 >
 > Now I don't work with law firms, med spas, or healthcare in general, just independent
-> owner-operated PT practices. I'm taking on a small number at no cost right now to build
-> documented results before I raise my rates.
+> owner-operated PT practices. I'm taking on a small number right now with my service fee
+> completely waived, to build documented results before I raise my rates.
 >
 > **[NEW, replaces "Now here's the problem most practices have... other people's decisions."]**
 > **Now here's what I hear from almost every owner I talk to. New patients are hit or miss. Word of
@@ -33,11 +39,12 @@ words.
 >
 > What I run is specifically built for PT practices. How you get found, how fast you follow up, how
 > a schedule gets built and stays that way. In 30 days, qualified interest starts coming in,
-> everyone gets followed up entirely on your behalf, and you end up with 7-10 prepaid assessments
+> everyone gets followed up entirely on your behalf, and you end up with 7-10 new patient assessments
 > without having to lift a finger.
 >
-> You pay us nothing to find out, nothing after, whether it works or not. Apply below for one of
-> the free pilot slots. It's a short screening call to check fit, not a sales pitch. Spots are
+> For the pilot, we completely waive our service fee. The only cost is the ad budget, paid straight
+> to Meta. If we don't hit it, we keep working, and you don't pay us a cent more until we do. Apply
+> below for one of the pilot slots. It's a short screening call to check fit, not a sales pitch. Spots are
 > limited and won't stay open, so I encourage you to book in as soon as possible. Thank you for your
 > time. I look forward to speaking with you soon.
 
@@ -74,10 +81,11 @@ ending change is needed.
 > already looking for PT in your area. That pretty much completely frees up all the time our clients
 > were previously spending on client acquisition.
 >
-> And to make it even better, we're actually taking on 3 practices this cycle completely free in
-> exchange for a testimonial once we hit results, to build up our case studies before we raise our
-> rates. And we're so confident in this process, even though it's free we still offer our guarantee
-> of 7-10 assessments, or we will continue to work for free until it's hit. So there's really no
+> And to make it even better, we're actually taking on 3 practices this cycle where we completely
+> waive our service fee, in exchange for a testimonial once we hit results, to build up our case
+> studies before we raise our rates. And we're so confident in this process, even with our fee
+> waived we still offer our guarantee of 7-10 new patient assessments, or we keep working with the
+> fee still waived until it's hit. So there's really no
 > version of this where you don't come out better than before.
 >
 > So if you're open to booking in new patient assessments, this is probably worth a quick look.
