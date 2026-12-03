@@ -189,12 +189,12 @@ STEPS = [
                 {"key": "campaign_goal_label", "label": "Goal counts", "placeholder": "assessments"},
                 {"key": "campaign_length_days", "label": "Length in days (blank = ends at ad budget)", "placeholder": ""}]},
     {"id": "organic", "services": ["social_media"], "phase": "ads", "package": "growth", "title": "Organic posts scheduled",
-     "how": "Scheduling is by hand in Meta Business Suite's Planner (decided 2026-11-25; an OS scheduler comes once "
-            "~3 clients are on organic). Tidy the Page and Instagram first (profile + cover images, bio, website = "
-            "their funnel). Schedule the approved creatives in Planner, Facebook + Instagram ticked together, one "
-            "every 3 days for 30 days (10 posts), mid-morning clinic time, Planner set to the clinic's timezone. "
-            "Images as JPG/PNG at 4:5 or 1:1, videos as Reels at 9:16. Caption = the hook and story without ad-only "
-            "urgency, soft CTA, 3-5 local hashtags. Before the 30 days run out, schedule the next batch.",
+     "how": "The OS posts them itself since 2026-12-03 (organic_posts.py, through the API): build-campaign-plan "
+            "step 8 queues the approved creatives with media-buying-agent/tools/queue_organic_posts.py, one every 3 "
+            "days for 30 days (10 posts), 10:30 clinic time, Facebook + Instagram together (videos as Reels). Caption "
+            "= the hook and story without ad-only urgency, soft CTA, 3-5 local hashtags. Tidy the Page and Instagram "
+            "first (profile + cover images, bio, website = their funnel). Ticks itself once posts are queued; queue "
+            "the next batch before the 30 days run out.",
      "link": "https://business.facebook.com/latest/planner", "linkLabel": "Business Suite → Planner",
      "legacy": [("social", 6)]},
 

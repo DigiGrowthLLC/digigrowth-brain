@@ -49,6 +49,8 @@ def main():
     ap.add_argument("client", help="client id, name or contact name")
     ap.add_argument("--tick", action="append", default=[], help="step id to mark done (repeatable)")
     ap.add_argument("--untick", action="append", default=[], help="step id to mark not done")
+    ap.add_argument("--start", action="store_true", help="start the setup autopilot (setup_autopilot.py) and run it now")
+    ap.add_argument("--retry", help="autopilot retry: a browser job kind, test, review, campaign_goal or meta")
     args = ap.parse_args()
 
     client = find_client(args.client)
@@ -58,6 +60,12 @@ def main():
     if args.tick or args.untick:
         print(f"Updated steps: +{args.tick} -{args.untick}")
 
+    if args.start:
+        api("POST", f"/api/clients/{cid}/autopilot/start")
+        print("Autopilot started and ran once.")
+    if args.retry:
+        api("POST", f"/api/clients/{cid}/autopilot/retry", {"what": args.retry})
+        print(f"Retry queued: {args.retry}")
     ticked = api("POST", f"/api/clients/{cid}/marketing-config/autocheck").get("ticked") or []
     cfg = api("GET", f"/api/clients/{cid}/marketing-config")
     full = api("GET", f"/api/clients/{cid}")
@@ -86,6 +94,24 @@ def main():
             tag = " (LONG-LEAD)" if st.get("long_lead") and not st["done"] else ""
             print(f"  [{mark}] {st['id']}: {st['title']}{tag} -- {extra}")
     print(f"\nSetup: {setup['done']}/{setup['total']} done")
+    try:
+        ap_state = api("GET", f"/api/clients/{cid}/autopilot")
+    except Exception:
+        ap_state = None  # server predates the autopilot
+    if ap_state:
+        print(f"\n## Autopilot: {'ON' if ap_state['on'] else 'off'} (last run {ap_state.get('last_run_at')})"
+              + (f", APPROVED {ap_state['approved_at']}" if ap_state.get("approved_at") else ""))
+        print(f"   launch review: {ap_state.get('review_url')}")
+        for sid, st in (ap_state.get("steps") or {}).items():
+            if st.get("state") != "done":
+                print(f"   {st.get('state'):9} {sid}: {st.get('detail')}")
+        for b in ap_state.get("blockers") or []:
+            print(f"   BLOCKING {b['id']}")
+        for j in ap_state.get("jobs") or []:
+            print(f"   browser job {j['kind']}: {j['status']}" + (f" ({j['error']})" if j.get("error") else ""))
+        for sid, ns in (ap_state.get("notes") or {}).items():
+            for n in ns:
+                print(f"   [{n['level']}] {sid}: {n['text']}")
     if setup.get("client_ask"):
         print("\n## Client ask still outstanding\n" + setup["client_ask"])
 

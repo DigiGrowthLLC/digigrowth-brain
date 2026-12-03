@@ -19,6 +19,111 @@ async function call(path, opts = {}) {
   return d;
 }
 
+// ── Service delivery autopilot (setup_autopilot.py, 2026-12-03) ─────────────
+// One click sets everything up (APIs first, Dylan's PC Chrome for the rest),
+// re-runs every 15 min, and ends at the launch review page + Approve launch.
+
+const AP_COLORS = {
+  done: GREEN, approval: GREEN, working: "#9cc4f5", browser: "#9cc4f5",
+  client: "#f0c078", waiting: "#f0c078", dylan: RED, error: RED,
+};
+const AP_LABELS = {
+  done: "done", approval: "ready for launch", working: "working", browser: "PC browser",
+  client: "waiting on client", waiting: "waiting on time", dylan: "needs you", error: "problem",
+};
+
+function AutopilotCard({ clientId, setup, onChange }) {
+  const [ap, setAp] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+  const load = useCallback(() => call(`/clients/${clientId}/autopilot`).then(setAp).catch(() => setAp(null)), [clientId]);
+  useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
+
+  const act = (label, path, body) => async () => {
+    setBusy(label); setErr("");
+    try {
+      const d = await call(path, { method: "POST", body: JSON.stringify(body || {}) });
+      if (d && d.steps) setAp(d); else await load();
+      onChange && onChange();
+    } catch (e) { setErr(e.message); }
+    setBusy("");
+  };
+  if (!ap) return null;
+
+  const titles = Object.fromEntries((setup?.steps || []).map((s) => [s.id, s.title]));
+  const open = Object.entries(ap.steps || {}).filter(([, s]) => s.state !== "done");
+  const counts = open.reduce((m, [, s]) => ({ ...m, [s.state]: (m[s.state] || 0) + 1 }), {});
+  const notes = Object.values(ap.notes || {}).flat();
+  const fixes = notes.filter((n) => n.level === "fix").length;
+  const jobsStuck = (ap.jobs || []).filter((j) => ["stuck", "failed"].includes(j.status));
+  const ready = ap.on && !(ap.blockers || []).length;
+
+  return (
+    <div style={{ padding: "12px 14px", borderRadius: 10, border: `1px solid ${ready ? "rgba(74,222,128,0.4)" : "rgba(58,123,213,0.35)"}`,
+      background: ready ? "rgba(74,222,128,0.05)" : "rgba(58,123,213,0.06)", display: "grid", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <span style={{ ...label, fontSize: 14, fontWeight: 700, color: "#e8f0ff" }}>Service delivery autopilot</span>
+        <span style={{ ...mono, color: ap.on ? GREEN : "#5a7aa0" }}>
+          {ap.approved_at ? (ap.published_at ? "LIVE" : "APPROVED, PUBLISHING") : ap.on ? (ready ? "READY FOR YOUR REVIEW" : "RUNNING") : "OFF"}
+        </span>
+        <span style={{ flex: 1 }} />
+        {!ap.on && (
+          <button className="btn btn-primary" style={{ fontSize: 11 }} disabled={!!busy}
+            onClick={act("start", `/clients/${clientId}/autopilot/start`)}>
+            {busy === "start" ? "Starting…" : "Set up service delivery"}
+          </button>
+        )}
+        {ap.on && (
+          <button className="btn btn-secondary" style={{ fontSize: 10 }} disabled={!!busy}
+            onClick={act("run", `/clients/${clientId}/autopilot/run`)}>{busy === "run" ? "RUNNING…" : "RUN NOW"}</button>
+        )}
+        {ap.review_url && (
+          <a className="btn btn-secondary" style={{ fontSize: 10, textDecoration: "none" }} href={ap.review_url} target="_blank" rel="noreferrer">
+            OPEN LAUNCH REVIEW
+          </a>
+        )}
+        {ap.on && !ap.approved_at && (
+          <button className="btn btn-secondary" style={{ fontSize: 10 }} disabled={!!busy}
+            onClick={act("stop", `/clients/${clientId}/autopilot/stop`)}>PAUSE</button>
+        )}
+      </div>
+      {ap.on && (
+        <div style={{ ...mono }}>
+          {Object.entries(counts).map(([k, n]) => (
+            <span key={k} style={{ marginRight: 12, color: AP_COLORS[k] }}>{n} {AP_LABELS[k] || k}</span>
+          ))}
+          {notes.length > 0 && <span style={{ color: fixes ? RED : "#f0c078" }}>{notes.length} judgment note{notes.length > 1 ? "s" : ""}{fixes ? ` (${fixes} to fix)` : ""}</span>}
+          {ap.last_run_at && <span style={{ color: "#3a5a80" }}> · last run {new Date(ap.last_run_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>}
+        </div>
+      )}
+      {ap.on && open.filter(([, s]) => ["dylan", "error", "client"].includes(s.state)).map(([id, s]) => (
+        <div key={id} style={{ ...mono, fontSize: 10.5, color: "#9cb0d0" }}>
+          <span style={{ color: AP_COLORS[s.state] }}>{(AP_LABELS[s.state] || s.state).toUpperCase()}</span> · {titles[id] || id}: {s.detail}
+          {id === "test" && s.state === "error" && (
+            <button className="btn btn-secondary" style={{ fontSize: 9, marginLeft: 8, padding: "1px 8px" }}
+              onClick={act("retry-test", `/clients/${clientId}/autopilot/retry`, { what: "test" })}>RETRY TEST</button>
+          )}
+        </div>
+      ))}
+      {jobsStuck.map((j) => (
+        <div key={j.id} style={{ ...mono, fontSize: 10.5, color: "#f8a0a0" }}>
+          Browser job {j.kind.replace(/_/g, " ")} {j.status}: {j.error}
+          <button className="btn btn-secondary" style={{ fontSize: 9, marginLeft: 8, padding: "1px 8px" }}
+            onClick={act(`retry-${j.kind}`, `/clients/${clientId}/autopilot/retry`, { what: j.kind })}>RETRY</button>
+        </div>
+      ))}
+      {ap.publish_wait && <div style={{ ...mono, color: "#f0c078" }}>Publishing waits on: {ap.publish_wait}</div>}
+      {err && <div style={{ ...mono, color: RED }}>{err}</div>}
+      {!ap.on && (
+        <div style={{ ...mono }}>
+          Sets up everything it can through the APIs (Meta, calendar, booking, form, pixel, cap, test), runs the rest in your
+          PC's Chrome, and ends with a launch review page and one Approve launch. Nothing goes live before you approve.
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Cards reused inside steps ───────────────────────────────────────────────
 
 const AUTOSETUP_STEPS = [
@@ -551,6 +656,8 @@ export default function ClientSetup({ clientId, onGoTab }) {
           {showDone ? "HIDE DONE" : "SHOW DONE"}
         </button>
       </div>
+
+      <AutopilotCard clientId={clientId} setup={setup} onChange={reload} />
 
       <ServicesCard clientId={clientId} setup={setup} onChange={setSetup} portalUrl={client?.portal_admin_url || client?.portal_url} />
 

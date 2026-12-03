@@ -25,6 +25,11 @@ it can create the campaign/ad set/ad **PAUSED**, for him to review and switch on
 (step 6 of `generate-ad`'s "AI UGC Video Ads" loop). Never activate anything, change budgets on live
 ads, or launch unpaused. Creative upload via the connector isn't enabled on client accounts yet
 ("gradually rolled out"), so in practice uploads are still manual.
+**Superseded for approved campaigns (Dylan, 2026-12-03):** once Dylan approves a client's final ad
+batch, `build-campaign-plan` step 8 uploads the whole campaign PAUSED (connector, or the Graph API
+with the system user when the connector's media upload is blocked), registers it with the setup
+autopilot and queues the organic posts. It still never activates anything: the autopilot publishes
+only after Dylan's Approve launch on the launch review page.
 
 ## What You Do
 

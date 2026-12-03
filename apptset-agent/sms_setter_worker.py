@@ -29,6 +29,13 @@ patient-acquisition-blueprint skill through `claude -p` from the repo root
 with tools on (Playwright, yt-dlp, ffmpeg, fal all live on this PC), and
 posts the published URL back (/worker/result). One run at a time.
 
+Setup thread (2026-12-03): claims the service delivery autopilot's browser
+jobs (GET /api/setup-autopilot/browser-jobs/worker/next): steps with no API
+(Google reviews, Page inbox auto-replies, DNS records, Make reauthorize),
+runs each through `claude -p --chrome` in Dylan's signed-in Chrome following
+onboarding-agent/.claude/skills/setup-browser-jobs/SKILL.md, and reports
+done / failed / stuck back. One at a time.
+
 Started at logon by the DigiGrowth-SMSSetter scheduled task
 (register-sms-setter-task.ps1), under `doppler run` for DASHBOARD_URL /
 DASHBOARD_PASSWORD. ANTHROPIC_API_KEY (also in that Doppler config) is
@@ -65,6 +72,21 @@ BLUEPRINT_TIMEOUT_SECONDS = 3 * 60 * 60   # server retries a 'running' job after
 BLUEPRINT_MODEL = os.environ.get("BLUEPRINT_MODEL", "opus")
 BLUEPRINT_EFFORT = os.environ.get("BLUEPRINT_EFFORT", "high")
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# Setup browser jobs (setup_autopilot.py, 2026-12-03): steps with no API, run in
+# Dylan's signed-in Chrome through Claude in Chrome (`claude -p --chrome`).
+SETUP_POLL_SECONDS = 120
+SETUP_TIMEOUT_SECONDS = 75 * 60   # server re-queues a 'running' job after 90 min
+SETUP_MODEL = os.environ.get("SETUP_BROWSER_MODEL", "opus")
+SETUP_SKILL = "onboarding-agent/.claude/skills/setup-browser-jobs/SKILL.md"
+SETUP_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "status": {"type": "string", "enum": ["done", "failed", "stuck"]},
+        "result": {"type": "object"},
+        "error": {"type": "string"},
+    },
+    "required": ["status"],
+}
 
 LOG_DIR = Path(__file__).parent / "logs"
 _console = False
@@ -273,6 +295,68 @@ def blueprint_loop() -> None:
         time.sleep(BLUEPRINT_POLL_SECONDS)
 
 
+def run_setup_job(job: dict) -> dict:
+    """One setup browser job: `claude -p --chrome` from the repo root, following
+    the setup-browser-jobs skill for job['kind']. Returns {status, result, error}."""
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+    prompt = (
+        f"You are running one unattended setup browser job for DigiGrowth's service delivery autopilot. "
+        f"Nobody is watching. Read {SETUP_SKILL} first and follow the section for kind '{job['kind']}' exactly.\n\n"
+        f"Job: {json.dumps({k: job.get(k) for k in ('id', 'kind', 'client_id', 'payload', 'client')}, default=str)}\n\n"
+        "End with status done (with the result fields the skill names), failed (a real error, with error), or "
+        "stuck (needs Dylan: a login, 2FA, captcha or a permission only he can grant; say exactly what in error)."
+    )
+    cmd = [
+        _claude_exe(), "-p", "--chrome",
+        "--model", SETUP_MODEL,
+        "--output-format", "json",
+        "--json-schema", json.dumps(SETUP_SCHEMA),
+        "--permission-mode", "bypassPermissions",
+        "--no-session-persistence",
+    ]
+    try:
+        proc = subprocess.run(
+            cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", cwd=REPO_ROOT, env=env,
+            timeout=SETUP_TIMEOUT_SECONDS, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except subprocess.TimeoutExpired:
+        return {"status": "failed", "error": f"timed out after {SETUP_TIMEOUT_SECONDS // 60} min"}
+    try:
+        out = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return {"status": "failed", "error": f"claude returned non-JSON (exit {proc.returncode}): {(proc.stdout or proc.stderr)[-400:]}"}
+    if out.get("apiKeySource"):
+        log(f"WARNING: setup job used an API key ({out['apiKeySource']}), not the subscription")
+    so = out.get("structured_output")
+    if out.get("is_error") or not isinstance(so, dict):
+        return {"status": "failed", "error": f"run ended with {out.get('subtype')}: {str(out.get('result'))[:300]}"}
+    return so
+
+
+def setup_loop() -> None:
+    while True:
+        try:
+            job = (_api("GET", "/api/setup-autopilot/browser-jobs/worker/next") or {}).get("job")
+        except urllib.error.HTTPError as e:
+            if e.code != 404:   # 404 = server predates the autopilot
+                log(f"setup job queue failed: HTTP {e.code}")
+            job = None
+        except Exception as e:
+            log(f"setup job queue failed: {type(e).__name__}: {e}")
+            job = None
+        if job:
+            started = time.time()
+            log(f"setup job {job['id']} ({job['kind']}, {job.get('client', {}).get('name')}): starting")
+            result = run_setup_job(job)
+            try:
+                resp = _api("POST", f"/api/setup-autopilot/browser-jobs/{job['id']}/worker/result", result)
+            except Exception as e:
+                resp = f"report failed: {e}"
+            log(f"setup job {job['id']}: {result.get('status')} {resp} ({(time.time() - started) / 60:.0f} min)")
+            continue
+        time.sleep(SETUP_POLL_SECONDS)
+
+
 def main() -> None:
     global _console
     ap = argparse.ArgumentParser()
@@ -291,6 +375,7 @@ def main() -> None:
     log(f"worker started (model={MODEL}, effort={EFFORT}, claude={_claude_exe()})")
     if not args.once:
         threading.Thread(target=blueprint_loop, name="blueprint", daemon=True).start()
+        threading.Thread(target=setup_loop, name="setup-browser", daemon=True).start()
     while True:
         try:
             one_pass()

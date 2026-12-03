@@ -53,6 +53,9 @@ import patient_intake
 import client_success
 import csm_extras
 from routers import client_success as client_success_router
+from routers import launch_review as launch_review_router
+import setup_autopilot
+import organic_posts
 import no_show_sequence
 import onboarding_sequence
 import reminder_engine
@@ -751,6 +754,25 @@ async def lifespan(app: FastAPI):
         max_instances=1,
         next_run_time=datetime.now(timezone.utc) + timedelta(minutes=3),
     )
+    # Service delivery autopilot (setup_autopilot.py, 2026-12-03): every client
+    # with autopilot on moves every setup step as far as it can.
+    scheduler.add_job(
+        setup_autopilot.run_all,
+        IntervalTrigger(minutes=15),
+        id="setup-autopilot",
+        replace_existing=True,
+        max_instances=1,
+        next_run_time=datetime.now(timezone.utc) + timedelta(minutes=5),
+    )
+    # OS-scheduled organic posts (organic_posts.py, 2026-12-03).
+    scheduler.add_job(
+        organic_posts.process_due,
+        IntervalTrigger(minutes=10),
+        id="organic-posts",
+        replace_existing=True,
+        max_instances=1,
+        next_run_time=datetime.now(timezone.utc) + timedelta(minutes=6),
+    )
     scheduler.add_job(
         meta_ads.sync_meta_ad_stats,
         CronTrigger(hour=5, minute=0, timezone=eastern),
@@ -838,6 +860,8 @@ app.include_router(landing_pages.admin_router, prefix="/api", dependencies=[Depe
 app.include_router(landing_pages.router)  # no auth — clicked from a texted link
 app.include_router(client_success_router.admin_router, prefix="/api", dependencies=[Depends(require_auth)])
 app.include_router(client_success_router.router)  # no auth: client report pages /report/{slug}, scoped by unguessable slug
+app.include_router(launch_review_router.admin_router, prefix="/api", dependencies=[Depends(require_auth)])
+app.include_router(launch_review_router.router)  # no auth: internal launch review /launch-review/{slug}, scoped by unguessable slug
 app.include_router(content_tracking.admin_router, prefix="/api", dependencies=[Depends(require_auth)])
 app.include_router(content_tracking.router)  # no auth — hit via sendBeacon from the public website and /watch pages
 app.include_router(public_sops.router)  # no auth — readable by team

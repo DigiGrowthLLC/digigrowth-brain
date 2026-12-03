@@ -395,3 +395,28 @@ page deploy, geo confirmation) to clear first.
 Creative production runs gated too (see `generate-ad`'s "Review gates"): copy, then image or actor
 still, then video, with Dylan approving each concept at each stage before money is spent on the
 next one.
+
+## 8. Hand the approved batch to the setup autopilot (Dylan, 2026-12-03)
+
+Once Dylan has approved the **final** ad batch (the last gate), the rest is automatic. Don't ask
+again, just do these two things and report the result:
+
+1. **Upload the campaign, PAUSED.** Build it in the client's ad account exactly as the approved plan
+   says (1 campaign, the ad sets, every approved ad with its approved copy, the **"Get offer"**
+   button, the client's Instant Form = `meta_form_id` from `GET /api/clients/{id}/marketing-config`,
+   their pixel, Advantage+ audience / geo as planned). Everything **PAUSED**: never activate
+   anything yourself. Use the Meta connector (`ads_create_campaign` → `ads_create_ad_set` →
+   media upload → `ads_create_creative` → `ads_create_ad`); if its media upload says "gradually
+   rolled out", upload through the Graph API with `META_SYSTEM_USER_TOKEN` from Doppler
+   (`/act_<id>/advideos`, `/act_<id>/adimages`) instead. Then register the campaign:
+   `POST /api/clients/{id}/autopilot/campaign {"campaign_id": "<id>"}`.
+   The autopilot watches Meta's review, flags rejected ads on the launch review page, and publishes
+   only after Dylan clicks **Approve launch** there and every ad is approved.
+2. **Queue the organic posts** (when the client has social media management): one caption per
+   approved creative (the ad's hook and story without ad-only urgency, soft CTA, 3-5 local
+   hashtags; plain characters, no emojis), saved as `posts.json`, then
+   `doppler run --project digigrowth --config prd -- python media-buying-agent/tools/queue_organic_posts.py <client id> posts.json`
+   (10 posts, one every 3 days from launch, Facebook + Instagram; the OS posts them itself).
+   The captions show on the launch review page for Dylan to check before he approves.
+
+Then tell Dylan the launch review link (`GET /api/clients/{id}/autopilot` → `review_url`).

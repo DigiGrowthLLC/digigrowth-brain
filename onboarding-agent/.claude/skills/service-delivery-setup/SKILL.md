@@ -1,6 +1,6 @@
 ---
 name: service-delivery-setup
-description: Walk Dylan step by step through getting a new client's service delivery ready for launch (number, AI text agent, booking, funnel, Meta access, sequences, AI voice agent, database reactivation, social media DM agent + organic posts, tests), scanning what's already done and ticking each step off in the dashboard's Marketing Setup tab as it's completed. Use when Dylan says "help me set up service delivery for <client>", "onboard <client>", "what's left to launch <client>", or similar.
+description: Start the service delivery autopilot for a client (one click; it sets up everything it can via APIs and Dylan's PC Chrome, then produces the launch review page for his Approve launch), and step in only where it's stuck. Falls back to walking Dylan step by step through getting a new client's service delivery ready for launch (number, AI text agent, booking, funnel, Meta access, sequences, AI voice agent, database reactivation, social media DM agent + organic posts, tests), scanning what's already done and ticking each step off in the dashboard's Marketing Setup tab as it's completed. Use when Dylan says "help me set up service delivery for <client>", "onboard <client>", "what's left to launch <client>", or similar.
 ---
 
 # Service Delivery Setup
@@ -17,6 +17,45 @@ served at `GET /api/clients/{id}/setup`). Steps have stable ids (`autobuild`, `r
 `social`, `ad_cap`, `campaign`, `organic`, `test`, `reactivation`, `golive`). Growth-only
 steps are hidden for a Foundations client (`PUT /api/clients/{id}/setup/package`). This
 skill never keeps its own list: it reads that one, so adding a step there adds it here.
+
+## 0. Autopilot first (default since 2026-12-03)
+
+Dylan wants setup **fully automated**: he stays hands-on only in the campaign/ad generation
+(`build-campaign-plan`, gated) and one **Approve launch** per client. So "set up service delivery
+for X" means: start the autopilot, report, and only step in where it's stuck.
+
+```bash
+doppler run --project digigrowth --config prd -- python onboarding-agent/scripts/service_delivery_status.py "<client>" --start
+```
+
+(Same as the **Set up service delivery** button on the client's Setup tab.) The autopilot
+(`dashboard/backend/setup_autopilot.py`) runs every step it can on the server through APIs and
+re-runs every 15 minutes until the client is live: Meta (finds the Page + ad account the client
+shared, requests access when it knows the Page, assigns the system user and Dylan, creates the
+pixel, builds the Instant Form + Make relay, connects DMs), the shared number, the calendar (finds
+the clinic's shared Google Calendar and picks it), booking on, own-domain addresses, ad spend cap
+(first payment − $100), campaign goal (read from `client-context.md`), the AI review of everything
+built, and the end-to-end test + cleanup on the test number. Steps with no API become **browser
+jobs** that Dylan's PC worker runs unattended in his Chrome (skill `setup-browser-jobs`: Google
+reviews, DNS records + domain proxy deploy, Page inbox auto-replies off, Make reauthorize).
+
+Your job in a session:
+1. Start it (above) and read the **Autopilot** section of the output: each open step's state
+   (`client` = waiting on the client, `waiting` = Meta review / DNS, `browser` = PC job,
+   `dylan` = needs him, `error`), the browser jobs, and the judgment notes.
+2. Fix what's stuck yourself where you can (an `error` you can diagnose, a `stuck` browser job you
+   can finish in Chrome with Dylan here, then `--retry <kind>`). `--retry test|review|campaign_goal|meta`
+   re-runs those.
+3. Draft the outstanding **client ask** (section 2 rules: one message, plain characters) for Dylan
+   to send.
+4. If the campaign isn't built: offer `build-campaign-plan` (it ends by uploading the approved
+   campaign paused and queuing organic posts, step 8). Don't start it unasked.
+5. Give Dylan the **launch review** link (`launch review:` line). It's the page he reads before
+   Approve launch: everything done, every judgment call, the Meta ad settings, agents, messages,
+   organic schedule. Approving publishes as soon as Meta has approved the ads.
+
+Sections 1-3 below are the manual walkthrough: use them for anything the autopilot reports as
+`dylan` or `error` that needs a human, or when Dylan asks to do a step by hand.
 
 ## 1. Scan
 

@@ -2949,3 +2949,10 @@ async def _create_schema(pool: asyncpg.Pool):
         # (review_campaign.py, 2026-12-01).
         import review_campaign
         await review_campaign.ensure_schema(conn)
+
+        # Service delivery autopilot + browser jobs + OS-scheduled organic
+        # posts (setup_autopilot.py, organic_posts.py, 2026-12-03).
+        import setup_autopilot
+        await setup_autopilot.ensure_schema(conn)
+        import organic_posts
+        await organic_posts.ensure_schema(conn)
