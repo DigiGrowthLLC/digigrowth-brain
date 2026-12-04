@@ -475,6 +475,28 @@ async def campaign_summary(campaign_id: str) -> dict:
     }
 
 
+async def ad_previews(ad_id: str) -> dict:
+    """Meta's own rendering of an ad: {format: {src, width, height}} for the
+    Facebook and Instagram feeds (iframe URLs, valid for a few hours, so the
+    launch review fetches them on every open)."""
+    import re as _re
+    out = {}
+    async with httpx.AsyncClient() as http:
+        for key, fmt in (("facebook", "MOBILE_FEED_STANDARD"), ("instagram", "INSTAGRAM_STANDARD")):
+            try:
+                r = await _call(http, "GET", f"{ad_id}/previews", ad_format=fmt)
+                body = (r.get("data") or [{}])[0].get("body") or ""
+            except Exception:
+                continue
+            m = _re.search(r'src="([^"]+)"', body)
+            if m:
+                w = _re.search(r'width="(\d+)"', body)
+                h = _re.search(r'height="(\d+)"', body)
+                out[key] = {"src": m.group(1).replace("&amp;", "&"), "width": int(w.group(1)) if w else 335,
+                            "height": int(h.group(1)) if h else 640}
+    return out
+
+
 _UNDER_REVIEW = {"PENDING_REVIEW", "IN_PROCESS", "PREAPPROVED"}
 _REJECTED = {"DISAPPROVED", "WITH_ISSUES"}
 

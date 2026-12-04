@@ -246,7 +246,7 @@ async def retry_browser_job(client_id: int, kind: str) -> dict:
             raise ValueError("No job of that kind for this client")
         row = await conn.fetchrow(
             "INSERT INTO setup_browser_jobs (client_id, kind, payload) VALUES ($1, $2, $3::jsonb) RETURNING *",
-            client_id, kind, json.dumps(_decode(last["payload"], {})))
+            client_id, kind, json.dumps({k: v for k, v in _decode(last["payload"], {}).items() if k != "shots"}))
     return dict(row)
 
 
@@ -1221,6 +1221,7 @@ async def _after_run(conn, ctx: Ctx, ap: dict) -> None:
         slug = f"{_slugify(ctx.name)}-{secrets.token_urlsafe(12).lower().replace('_', '').replace('-', '')[:16]}"
         await _set_cfg(conn, ctx.id, launch_review_slug=slug)
         ctx.cfg["launch_review_slug"] = slug
+    await _queue_form_shots(conn, ctx, ap)
     left = blockers(ap, ctx.steps)
     ready = not left
     if ready and not ap.get("ready_at") and not ctx.cfg.get("launch_approved_at"):
@@ -1242,6 +1243,30 @@ async def _after_run(conn, ctx: Ctx, ap: dict) -> None:
                 ap["publish_wait"] = why
         except Exception as e:
             ap["publish_wait"] = f"Can't read the campaign: {e}"
+
+
+async def _queue_form_shots(conn, ctx: Ctx, ap: dict) -> None:
+    """Real screenshots of the Instant Form for the launch review (Dylan,
+    2026-12-03: "give actual photos of what it'll look like"). Meta has no API
+    that renders a form, so the PC browser opens Meta's own form preview and
+    uploads each screen to /setup-shots/<token> (routers/launch_review.py).
+    One job per form: a rebuilt form gets a new one. Never blocks launch."""
+    form_id, page_id = ctx.cfg.get("meta_form_id"), ctx.cfg.get("meta_page_id")
+    if not form_id or not page_id:
+        return
+    last = await conn.fetchrow("SELECT status, payload FROM setup_browser_jobs WHERE client_id = $1 "
+                               "AND kind = 'form_screenshots' ORDER BY id DESC LIMIT 1", ctx.id)
+    if last and _decode(last["payload"], {}).get("form_id") == form_id and last["status"] != "failed":
+        return
+    if last and last["status"] == "failed" and _decode(last["payload"], {}).get("form_id") == form_id:
+        return  # Retry from the Setup tab if it failed; don't loop.
+    token = secrets.token_urlsafe(18)
+    base = (os.environ.get("DASHBOARD_URL") or "https://os.digigrowthllc.com").rstrip("/")
+    await conn.execute(
+        "INSERT INTO setup_browser_jobs (client_id, kind, payload) VALUES ($1, 'form_screenshots', $2::jsonb)",
+        ctx.id, json.dumps({"form_id": form_id, "page_id": page_id,
+                            "page_name": (ap["data"].get("meta_page") or {}).get("name") or "", "token": token,
+                            "upload_url": f"{base}/setup-shots/{token}"}))
 
 
 def review_url(slug: str) -> str:

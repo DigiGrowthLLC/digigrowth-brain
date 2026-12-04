@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 import setup_autopilot as sa
@@ -70,6 +70,7 @@ async def gather(client_id: int) -> dict:
         mail = await sa.go_live_email(conn, ctx)
         ap_raw = await sa._load_ap(conn, client_id)
         voice = await _voice(conn, client_id)
+        form_shots = await _form_shots(conn, client_id, cfg.get("meta_form_id"))
         react = {"count": react, **await _reactivation(conn, client_id, client["name"])}
     state = await sa.get_state(client_id)
     state["data"] = ap_raw.get("data") or {}
@@ -95,6 +96,11 @@ async def gather(client_id: int) -> dict:
         _safe(meta_setup.form_summary(form_id, page_id)) if form_id and page_id else asyncio.sleep(0, None),
     )
     ready_why = meta_setup.campaign_ready(camp)[1] if camp and not camp.get("error") else None
+    if camp and not camp.get("error") and camp.get("ads"):
+        # Meta's own rendering of each ad (Facebook + Instagram feed), shown on the page.
+        previews = await asyncio.gather(*[_safe(meta_setup.ad_previews(a["id"])) for a in camp["ads"]])
+        for a, pv in zip(camp["ads"], previews):
+            a["previews"] = pv if isinstance(pv, dict) and not pv.get("error") else {}
     base = booking_engine.public_base()
     return {
         "client": client, "cfg": cfg, "booking": bs, "event_types": events, "hours": hours, "messages": messages,
@@ -103,7 +109,7 @@ async def gather(client_id: int) -> dict:
         "funnel_domain_url": f"https://{cfg['funnel_domain']}" if cfg.get("funnel_domain") else None,
         "booking_url": booking_engine.booking_page_url(bs["booking_slug"]) if bs.get("booking_slug") else None,
         "portal_url": portal, "review_count": len(reviews), "react_contacts": react["count"], "reactivation": react,
-        "voice": voice, "dm": _dm(),
+        "voice": voice, "dm": _dm(), "form_shots": form_shots,
         "cap": {"cap": cap["cap"]} if cap else {}, "meta_page": page if page and not page.get("error") else page,
         "meta_ad_account": acct, "campaign": camp, "campaign_ready_why": ready_why,
         "form": form if form and not form.get("error") else {},
@@ -112,6 +118,97 @@ async def gather(client_id: int) -> dict:
 
 
 # ---------------------------------------------------------------- public
+
+# Instant Form screenshots (setup_autopilot._queue_form_shots): the PC browser
+# job opens this page and uploads each screen of Meta's form preview here.
+SHOT_LABELS = [("intro", "Intro screen"), ("questions", "Questions"), ("questions_2", "More questions (if any)"),
+               ("review", "Review / privacy screen"), ("thank_you", "Thank-you screen")]
+
+
+async def _shot_job(token: str):
+    if not token or len(token) < 16:
+        raise HTTPException(404, "Not found")
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow("SELECT id, client_id, status, payload FROM setup_browser_jobs WHERE kind = 'form_screenshots' "
+                                  "AND payload->>'token' = $1 ORDER BY id DESC LIMIT 1", token)
+    if not row or row["status"] not in ("queued", "running"):
+        raise HTTPException(404, "Not found or already finished")
+    return row
+
+
+@router.get("/setup-shots/{token}", response_class=HTMLResponse, include_in_schema=False)
+async def shots_page(token: str):
+    await _shot_job(token)
+    inputs = "".join(
+        f'<div class="r"><label for="{k}">{label}</label><input type="file" id="{k}" accept="image/*" data-k="{k}">'
+        f'<span id="s-{k}"></span></div>' for k, label in SHOT_LABELS)
+    return HTMLResponse(
+        "<!doctype html><html><head><meta charset=utf-8><meta name=robots content=noindex><title>Form screenshots</title>"
+        "<style>body{font:16px system-ui;margin:40px;max-width:640px}.r{padding:14px 0;border-top:1px solid #ddd}"
+        "label{display:block;font-weight:600;margin-bottom:6px}span{margin-left:10px;color:#047857;font-weight:600}</style></head>"
+        f"<body><h2>Instant Form screenshots</h2><p>Upload one screenshot per screen.</p>{inputs}"
+        "<script>document.querySelectorAll('input[type=file]').forEach(function(i){i.onchange=function(){var f=i.files[0];if(!f)return;"
+        "var s=document.getElementById('s-'+i.dataset.k);s.textContent='Uploading...';"
+        "fetch(location.pathname+'/'+i.dataset.k,{method:'POST',headers:{'Content-Type':f.type||'image/png'},body:f})"
+        ".then(function(r){s.textContent=r.ok?'Saved':'Failed ('+r.status+')'}).catch(function(){s.textContent='Failed'})}});</script>"
+        "</body></html>", headers={"X-Robots-Tag": "noindex", "Cache-Control": "no-store"})
+
+
+@router.post("/setup-shots/{token}/{label}", include_in_schema=False)
+async def shots_upload(token: str, label: str, request: Request):
+    import json as _json
+    import os
+    import tempfile
+    import time
+    import r2_storage
+    if label not in dict(SHOT_LABELS):
+        raise HTTPException(400, "Unknown screen")
+    job = await _shot_job(token)
+    data = await request.body()
+    if not data or len(data) > 10 * 1024 * 1024:
+        raise HTTPException(400, "Empty or too big (10 MB max)")
+    ctype = (request.headers.get("content-type") or "image/png").split(";")[0]
+    if not ctype.startswith("image/"):
+        raise HTTPException(400, "Images only")
+    ext = {"image/jpeg": "jpg", "image/webp": "webp"}.get(ctype, "png")
+    key = f"launch-review/{job['client_id']}/form-{job['id']}-{label}-{int(time.time())}.{ext}"
+    fd, path = tempfile.mkstemp(suffix="." + ext)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        await asyncio.to_thread(r2_storage.upload_file, path, key, ctype)
+    finally:
+        os.unlink(path)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE setup_browser_jobs SET payload = jsonb_set(payload, '{shots}', "
+            "coalesce(payload->'shots', '{}'::jsonb) || $2::jsonb) WHERE id = $1",
+            job["id"], _json.dumps({label: key}))
+    return {"ok": True}
+
+
+async def _form_shots(conn, client_id: int, form_id: str | None) -> list[dict]:
+    """[{label, url}] from the latest screenshot job for this form, in screen order."""
+    if not form_id:
+        return []
+    row = await conn.fetchrow("SELECT payload FROM setup_browser_jobs WHERE client_id = $1 AND kind = 'form_screenshots' "
+                              "AND payload->>'form_id' = $2 AND payload ? 'shots' ORDER BY id DESC LIMIT 1", client_id, form_id)
+    if not row:
+        return []
+    import json as _json
+    import r2_storage
+    pl = row["payload"] if isinstance(row["payload"], dict) else _json.loads(row["payload"] or "{}")
+    shots = pl.get("shots") or {}
+    out = []
+    for k, label in SHOT_LABELS:
+        if shots.get(k):
+            try:
+                out.append({"label": label.replace(" (if any)", ""), "url": await asyncio.to_thread(r2_storage.presign_get, shots[k])})
+            except Exception:
+                pass
+    return out
 
 @router.get("/launch-review/{slug}", response_class=HTMLResponse)
 async def launch_review_page(slug: str, view: str = "internal"):

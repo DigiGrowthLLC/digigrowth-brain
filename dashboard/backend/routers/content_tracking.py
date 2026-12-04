@@ -110,7 +110,7 @@ async def track_view_event(request: Request):
         # inflates a client's real traffic stats. Checked before anything
         # else so an excluded IP never even resolves a contact lookup.
         # Manual list + IPs auto-recorded from Dylan's OS logins.
-        if ip and ip in await tracking_exclusion.excluded_ips(conn):
+        if tracking_exclusion.is_preview(request) or (ip and ip in await tracking_exclusion.excluded_ips(conn)):
             return {"ok": True}
 
         contact_id = None

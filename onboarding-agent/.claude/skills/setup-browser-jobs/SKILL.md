@@ -1,6 +1,6 @@
 ---
 name: setup-browser-jobs
-description: Recipes for the service delivery autopilot's browser jobs (setup steps with no API), run unattended by Dylan's PC worker in his signed-in Chrome via `claude -p --chrome`, or by hand when Dylan says "run the setup browser jobs" / "retry the <kind> job for <client>". Kinds: google_reviews, dns_records, page_inbox_automations, make_reauthorize.
+description: Recipes for the service delivery autopilot's browser jobs (setup steps with no API), run unattended by Dylan's PC worker in his signed-in Chrome via `claude -p --chrome`, or by hand when Dylan says "run the setup browser jobs" / "retry the <kind> job for <client>". Kinds: google_reviews, dns_records, page_inbox_automations, make_reauthorize, form_screenshots.
 ---
 
 # Setup browser jobs
@@ -110,3 +110,27 @@ The lead relay can't see the client's Page through Make's Facebook login. Payloa
    An error in the reply: `failed` with it.
 
 Result: `{"reauthorized": true, "relay": "<reply>"}`.
+
+## form_screenshots
+
+Real pictures of the client's Instant Form for the launch review page (Meta has no API that
+renders a form). Payload: `form_id`, `page_id`, `page_name`, `upload_url`. Change nothing in
+Meta: this job only looks and takes pictures.
+
+1. Open the form's preview in Meta (new tab): Meta Business Suite for `page_name` → All tools →
+   **Instant Forms** (or `https://business.facebook.com/latest/instant_forms?asset_id=<page_id>`),
+   find the form whose ID is `form_id` (the ID shows in the form's details; the newest form named
+   like "<client> - New Patient (DigiGrowth ...)" is usually it) and open its **Preview**. Don't
+   edit, duplicate, archive or publish anything.
+2. Make the phone preview as large and clean as you can (close side panels, zoom the page if that
+   helps), then take one screenshot per screen as you step through the preview: the intro, the
+   questions (a second shot if they don't fit), the review / privacy screen, and the thank-you
+   screen. If your screenshot tool can zoom into just the phone preview, use that.
+3. Open `upload_url` in another tab. It has one file input per screen: `intro`, `questions`,
+   `questions_2`, `review`, `thank_you`. Upload each screenshot to its input with the image
+   upload tool and wait for "Saved" next to it. Skip inputs for screens the form doesn't have.
+4. Close your tabs.
+
+`stuck` on a login / "confirm it's you". `failed` if the form or its preview can't be found.
+Result: `{"screens": ["intro", "questions", "thank_you", ...]}`.
+

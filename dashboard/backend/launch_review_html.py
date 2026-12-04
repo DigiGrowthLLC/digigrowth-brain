@@ -117,148 +117,192 @@ APPROVED = {"ACTIVE", "PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED"}
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 CSS = """
-:root{--bg:#f4f6fb;--paper:#fff;--ink:#0f172a;--ink2:#334155;--muted:#64748b;--dim:#94a3b8;--line:#e6eaf2;--line2:#d6dce8;
---blue:#2f6fd0;--blue2:#e8f0fc;--navy:#0a1330;--green:#047857;--green2:#e7f6ef;--amber:#b45309;--amber2:#fdf3e3;--red:#c62828;--red2:#fdecec}
+:root{--bg:#070c1f;--bg2:#0b1230;--ink:#eef2ff;--ink2:#c9d2ef;--muted:#94a0c4;--dim:#5d6a92;--line:rgba(148,170,255,.13);--line2:rgba(148,170,255,.22);
+--card:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
+--blue:#3a7bd5;--cyan:#5fd4ff;--violet:#8f7bff;--amber:#f5a524;--green:#34d399;--red:#ff7b7b;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:20px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
-h1,h2,h3,h4{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.01em;margin:0}
-a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
-.top{background:var(--navy);color:#cbd5f5;font-size:13px}
-.top .in{max-width:1180px;margin:0 auto;padding:12px 28px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.top b{color:#fff;font-family:'Space Grotesk',sans-serif;font-size:14px}
-.top a.view{color:#fff;border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:8px;font-weight:600}
-.hero{background:linear-gradient(160deg,#0a1330 0%,#13245a 60%,#1c3a86 100%);color:#fff;padding:56px 0 64px}
-.hero .in{max-width:1180px;margin:0 auto;padding:0 28px}
-.lock{display:flex;align-items:center;gap:14px;margin-bottom:26px;color:#cbd5f5;font-weight:600}
-.lock img{height:44px;max-width:150px;object-fit:contain;background:#fff;border-radius:10px;padding:5px 8px}
-.lock .x{opacity:.5}
-.hero h1{font-size:44px;line-height:1.1;font-weight:700;max-width:820px}
-.hero p.lead{font-size:18px;color:#d5def7;max-width:720px;margin:16px 0 0}
-.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:34px}
-.key{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px 18px}
-.key .k{font-size:12.5px;color:#aebbe3;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
-.key .v{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600;margin-top:4px;line-height:1.3}
-.journey{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:30px;font-size:14px;color:#d5def7}
-.journey span.s{background:rgba(255,255,255,.1);border-radius:99px;padding:6px 14px;color:#fff}
-.journey span.a{opacity:.5}
-.layout{max-width:1180px;margin:0 auto;padding:40px 28px 80px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:44px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Space Grotesk',Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+background-image:linear-gradient(rgba(148,170,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(148,170,255,.045) 1px,transparent 1px);
+background-size:64px 64px;mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.35) 60%,rgba(0,0,0,.15));-webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.35) 60%,rgba(0,0,0,.15))}
+body>*{position:relative;z-index:1}
+h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;letter-spacing:-.015em;margin:0}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+.mono{font-family:'Share Tech Mono',monospace;letter-spacing:.14em;text-transform:uppercase}
+.top{background:rgba(5,9,25,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.top .in{max-width:1180px;margin:0 auto;padding:11px 28px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top b{color:var(--ink);font-weight:400;display:flex;align-items:center;gap:10px}
+.top b:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.top a.view{color:var(--cyan);border:1px solid rgba(95,212,255,.35);padding:4px 12px;border-radius:8px;margin-left:10px}
+.hero{position:relative;padding:64px 0 60px;overflow:hidden;border-bottom:1px solid var(--line)}
+.orb{position:absolute;width:640px;height:640px;border-radius:50%;filter:blur(110px);opacity:.32;background:radial-gradient(circle,var(--blue),transparent 65%);top:-300px;right:-120px}
+.hero .in{max-width:1180px;margin:0 auto;padding:0 28px;position:relative}
+.lock{display:inline-flex;align-items:center;gap:14px;padding:8px 16px 8px 10px;border:1px solid var(--line2);border-radius:10px;background:rgba(255,255,255,.03);margin-bottom:30px;font-weight:600}
+.lock img{height:34px;max-width:150px;object-fit:contain;background:#fff;border-radius:7px;padding:4px 8px}
+.lock .x{color:var(--dim);font-family:'Share Tech Mono',monospace}
+.kicker{font-family:'Share Tech Mono',monospace;color:var(--cyan);font-size:12.5px;letter-spacing:.16em;text-transform:uppercase}
+.hero h1{font-size:clamp(32px,4.6vw,54px);line-height:1.06;font-weight:700;max-width:900px;letter-spacing:-.03em;margin-top:14px}
+.grad{background:linear-gradient(90deg,var(--cyan),var(--blue) 55%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{font-size:17px;color:var(--muted);max-width:740px;margin:18px 0 0}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:40px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line)}
+.key{padding:16px 18px 18px 0}.key+.key{padding-left:18px;border-left:1px solid var(--line)}
+.key .k{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.key .v{font-size:19px;font-weight:600;margin-top:5px;line-height:1.3}
+.journey{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:28px;font-size:14px}
+.journey span.s{border:1px solid rgba(95,212,255,.28);background:rgba(58,123,213,.12);border-radius:99px;padding:6px 14px;color:var(--ink)}
+.journey span.a{color:var(--cyan);opacity:.7}
+.layout{max-width:1180px;margin:0 auto;padding:44px 28px 80px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:40px}
 nav.toc{position:sticky;top:24px;align-self:start;font-size:14.5px}
-nav.toc .h{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700;margin-bottom:10px}
-nav.toc a{display:flex;gap:10px;padding:7px 10px;border-radius:8px;color:var(--ink2);text-decoration:none}
-nav.toc a:hover{background:var(--paper)}
-nav.toc a .n{color:var(--dim);font-variant-numeric:tabular-nums;width:18px}
+nav.toc .h{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+nav.toc a{display:flex;gap:10px;padding:7px 10px;border-radius:8px;color:var(--muted);text-decoration:none;border:1px solid transparent}
+nav.toc a:hover{color:var(--ink);background:rgba(255,255,255,.03);border-color:var(--line)}
+nav.toc a .n{color:var(--cyan);font-family:'Share Tech Mono',monospace;width:20px}
 nav.toc a .d{width:7px;height:7px;border-radius:50%;margin-left:auto;align-self:center}
-.d.bad{background:var(--red)}.d.warn{background:#e59a1e}
+.d.bad{background:var(--red);box-shadow:0 0 8px var(--red)}.d.warn{background:var(--amber);box-shadow:0 0 8px var(--amber)}
 main{min-width:0}
-.chapter{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:40px 44px;margin-bottom:28px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
-.ch-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-.ch-no{font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--blue);font-size:15px}
-.ch-head h2{font-size:30px;font-weight:700}
-.ch-head .pill{margin-left:auto}
-.ch-sub{color:var(--muted);font-size:17px;margin:8px 0 26px;max-width:680px}
-.pill{display:inline-flex;align-items:center;padding:3px 11px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap;border:1px solid transparent}
-.pill.good{background:var(--green2);color:var(--green)}.pill.warn{background:var(--amber2);color:var(--amber)}
-.pill.bad{background:var(--red2);color:var(--red)}.pill.info{background:var(--blue2);color:var(--blue)}
-.internal{border:1px solid #f1d9a8;background:#fffaf0;border-radius:14px;padding:18px 20px;margin-bottom:26px}
-.internal .lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);margin-bottom:10px;display:flex;justify-content:space-between;gap:10px}
-.internal .lab span{color:var(--dim);font-weight:600;text-transform:none;letter-spacing:0}
-.note{padding:10px 14px;border-radius:10px;font-size:15px;margin-bottom:8px;background:#fff;border:1px solid var(--line)}
-.note b{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:2px}
-.note.fix{border-color:#f5c2c2}.note.fix b{color:var(--red)}
-.note.call{border-color:#f1d9a8}.note.call b{color:var(--amber)}
-.note.info b{color:var(--muted)}
+.chapter{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:38px 42px;margin-bottom:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.ch-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ch-no{font-family:'Share Tech Mono',monospace;color:var(--cyan);font-size:13px;letter-spacing:.16em;display:flex;align-items:center;gap:12px}
+.ch-no:after{content:"";width:40px;height:1px;background:linear-gradient(90deg,var(--cyan),transparent)}
+.ch-head h2{font-size:clamp(24px,3vw,32px);font-weight:700;letter-spacing:-.025em;width:100%;margin-top:8px}
+.ch-head .ionly{position:absolute;right:0}
+.ch-head{position:relative}
+.ch-sub{color:var(--muted);font-size:16.5px;margin:8px 0 26px;max-width:680px}
+.pill{display:inline-flex;align-items:center;padding:3px 11px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap;border:1px solid var(--line2)}
+.pill.good{color:var(--green);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+.pill.warn{color:var(--amber);border-color:rgba(245,165,36,.35);background:rgba(245,165,36,.08)}
+.pill.bad{color:var(--red);border-color:rgba(255,123,123,.35);background:rgba(255,123,123,.08)}
+.pill.info{color:var(--cyan);border-color:rgba(95,212,255,.3);background:rgba(95,212,255,.07)}
+.internal{border:1px solid rgba(245,165,36,.3);background:rgba(245,165,36,.05);border-radius:14px;padding:18px 20px;margin-bottom:26px}
+.internal .lab{font-family:'Share Tech Mono',monospace;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.internal .lab span{color:var(--dim);letter-spacing:.06em}
+.note{padding:10px 14px;border-radius:10px;font-size:15px;margin-bottom:8px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+.note b{font-family:'Share Tech Mono',monospace;font-size:11px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:2px}
+.note.fix{border-color:rgba(255,123,123,.3);background:rgba(255,123,123,.06)}.note.fix b{color:var(--red)}
+.note.call{border-color:rgba(245,165,36,.3)}.note.call b{color:var(--amber)}
+.note.info{color:var(--muted)}.note.info b{color:var(--dim)}
 .steps{margin-top:6px}
-.step{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:9px 0;border-top:1px dashed #ecdcbc;font-size:14.5px}
+.step{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:9px 0;border-top:1px dashed rgba(245,165,36,.2);font-size:14.5px}
 .step:first-child{border-top:0}
 .step .t{font-weight:600}.step .dt{color:var(--muted);font-size:13.5px}
-.block{margin-top:26px}
+.block{margin-top:28px}
 .block>h3{font-size:19px;font-weight:600;margin-bottom:4px}
 .block>p.h{color:var(--muted);font-size:14.5px;margin:0 0 14px}
-.spec{display:grid;grid-template-columns:200px minmax(0,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.spec{display:grid;grid-template-columns:200px minmax(0,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.015)}
 .spec>div{padding:12px 18px;border-top:1px solid var(--line);font-size:15px}
 .spec>div:nth-child(-n+2){border-top:0}
-.spec .k{color:var(--muted);background:#fafbfd}
-.spec .v{color:var(--ink)}
-.spec .grp{grid-column:1/-1;background:#f3f6fb;font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:9px 18px}
+.spec .k{color:var(--muted)}
+.spec .grp{grid-column:1/-1;background:rgba(58,123,213,.1);font-family:'Share Tech Mono',monospace;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);padding:9px 18px}
 .muted{color:var(--muted)}.small{font-size:13.5px}
-.empty{border:1.5px dashed var(--line2);border-radius:14px;padding:22px;color:var(--muted);text-align:center;font-size:15px}
-/* Facebook-style ad */
+.empty{border:1px dashed var(--line2);border-radius:14px;padding:22px;color:var(--muted);text-align:center;font-size:15px}
+/* Facebook-style ad (white, like the real feed) */
 .ads{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px}
-.fb{border:1px solid var(--line2);border-radius:12px;background:#fff;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.fb{border-radius:12px;background:#fff;color:#050505;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:Inter,system-ui,sans-serif}
 .fb-h{display:flex;gap:10px;align-items:center;padding:12px 14px}
 .fb-av{width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:700;overflow:hidden;flex:none}
 .fb-av img{width:100%;height:100%;object-fit:cover}
-.fb-h b{font-size:15px;display:block;line-height:1.2}.fb-h span{font-size:12.5px;color:var(--muted)}
+.fb-h b{font-size:15px;display:block;line-height:1.2}.fb-h span{font-size:12.5px;color:#65676b}
 .fb-t{padding:0 14px 12px;font-size:14.5px;white-space:pre-wrap;line-height:1.5}
 .fb-t.clip{max-height:9.2em;overflow:hidden;position:relative}
 .fb-t.clip:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5em;background:linear-gradient(transparent,#fff)}
-.more{border:0;background:none;color:var(--muted);font:600 13.5px Inter,sans-serif;padding:0 14px 10px;cursor:pointer;text-align:left}
+.more{border:0;background:none;color:#65676b;font:600 13.5px Inter,sans-serif;padding:0 14px 10px;cursor:pointer;text-align:left}
 .fb-m{position:relative;background:#eef1f6}
 .fb-m img{width:100%;display:block;max-height:560px;object-fit:contain}
-.fb-m .ph{height:240px;display:grid;place-items:center;color:var(--muted);font-size:14px}
+.fb-m .ph{height:240px;display:grid;place-items:center;color:#65676b;font-size:14px}
 .fb-m .vid{position:absolute;top:10px;left:10px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff}
 .fb-f{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:#f0f2f5}
-.fb-f .u{font-size:12px;color:var(--muted);text-transform:uppercase}.fb-f b{font-size:15px;line-height:1.3}
+.fb-f .u{font-size:12px;color:#65676b;text-transform:uppercase}.fb-f b{font-size:15px;line-height:1.3}
 .btn-fb{background:#e2e5ea;color:#050505;font-weight:600;font-size:14px;padding:8px 14px;border-radius:7px;white-space:nowrap}
-.fb-meta{padding:12px 14px;border-top:1px solid var(--line);font-size:13.5px;margin-top:auto}
+.fb-meta{padding:12px 14px;border-top:1px solid #e4e6eb;font-size:13.5px;margin-top:auto}
 .fb-meta .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.alt{margin-top:10px;padding:10px 12px;background:#f7f9fc;border-radius:10px;white-space:pre-wrap;font-size:13.5px}
-.alt .l{display:block;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
-/* phone screens (lead form) */
+.fb-meta .muted{color:#65676b}
+.alt{margin-top:10px;padding:10px 12px;background:#f5f7fa;border-radius:10px;white-space:pre-wrap;font-size:13.5px}
+.alt .l{display:block;font-size:11.5px;font-weight:700;color:#65676b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.fb .pill.good{background:#e7f6ef;color:#047857;border-color:transparent}.fb .pill.warn{background:#fdf3e3;color:#b45309;border-color:transparent}
+.fb .pill.bad{background:#fdecec;color:#c62828;border-color:transparent}
+/* phone screens (lead form, white like Facebook's) */
 .screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
-.phone{border:1px solid var(--line2);border-radius:22px;padding:22px 20px;background:#fff;box-shadow:0 4px 18px rgba(15,23,42,.07);font-size:14.5px;overflow-wrap:anywhere}
-.phone .lab{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--blue);margin-bottom:10px}
-.phone h4{font-size:17px;line-height:1.3;margin-bottom:8px}
-.phone ul,.phone ol{margin:6px 0 0;padding-left:20px}.phone li{margin-bottom:6px}
+.fscr{border-radius:22px;padding:22px 20px;background:#fff;color:#050505;box-shadow:0 10px 30px rgba(0,0,0,.35);font:14.5px/1.5 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+.fscr .lab{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#1b74e4;margin-bottom:10px}
+.fscr h4{font:600 17px/1.3 Inter,sans-serif;margin-bottom:8px}
+.fscr .muted{color:#65676b}.fscr a{color:#1b74e4}
+.fscr ul,.fscr ol{margin:6px 0 0;padding-left:20px}.fscr li{margin-bottom:6px}
 .opts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
-.opts span{border:1px solid var(--line2);border-radius:99px;padding:2px 10px;font-size:12.5px;color:var(--ink2)}
-.fbtn{display:block;text-align:center;background:var(--blue);color:#fff;border-radius:9px;padding:10px;font-weight:600;margin-top:14px}
+.opts span{border:1px solid #ccd0d5;border-radius:99px;padding:2px 10px;font-size:12.5px;color:#333}
+.fbtn{display:block;text-align:center;background:#1b74e4;color:#fff;border-radius:9px;padding:10px;font-weight:600;margin-top:14px}
+/* live page previews, like the blueprint */
+.devices{position:relative;padding-right:200px;margin-top:6px;min-height:650px}
+.browser{border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 40px 90px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12)}
+.bar3{display:flex;align-items:center;gap:7px;padding:10px 14px;background:#e9ebf0}
+.bar3 i{width:11px;height:11px;border-radius:50%;background:#ff5f57;display:inline-block}
+.bar3 i:nth-child(2){background:#febc2e}.bar3 i:nth-child(3){background:#28c840}
+.bar3 .url{margin-left:12px;flex:1;background:#fff;border-radius:7px;padding:5px 12px;font:12px Inter,system-ui,sans-serif;color:#555;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.vp{position:relative;width:100%;aspect-ratio:1280/760;overflow:hidden;background:#fff}
+.vp iframe{position:absolute;top:0;left:0;width:1280px;height:760px;border:0;transform-origin:0 0}
+.dphone{position:absolute;right:0;top:110px;width:250px;padding:10px;border-radius:40px;background:linear-gradient(145deg,#2a3150,#0b1024);box-shadow:0 40px 90px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(255,255,255,.12)}
+.dphone:before{content:"";position:absolute;top:17px;left:50%;transform:translateX(-50%);width:70px;height:20px;border-radius:12px;background:#000;z-index:2}
+.dscreen{border-radius:31px;overflow:hidden;background:#fff;height:500px;position:relative}
+.dscreen iframe{position:absolute;top:0;left:0;width:375px;border:0;transform-origin:0 0}
+.pvs{display:flex;flex-wrap:wrap;gap:26px}
+.pv{flex:none}.pv .lab{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.pv iframe{border:0;border-radius:12px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.45);display:block}
+.adrow{padding:26px 0;border-top:1px solid var(--line)}.adrow:first-child{border-top:0;padding-top:0}
+.adrow .hd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.adrow .hd h4{font-size:17px}
+.adrow .copyv{flex:1;min-width:260px}
+.adrow .alt{background:rgba(255,255,255,.025);border:1px solid var(--line);color:var(--ink2);margin-top:0;margin-bottom:10px}
+.adrow .alt .l{color:var(--dim);font-family:'Share Tech Mono',monospace;font-weight:400;letter-spacing:.12em}
+@media(max-width:980px){.devices{padding-right:0;min-height:0}.devices .browser{display:none}.dphone{position:relative;top:0;margin:0 auto}}
+.shots{display:flex;flex-wrap:wrap;gap:20px}
+.shots figure{margin:0;flex:1 1 220px;max-width:300px}
+.shots .lab{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.shots img{width:100%;border-radius:14px;display:block;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.45)}
 /* message threads */
-.thread{border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-top:16px}
+.thread{border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-top:16px;background:rgba(255,255,255,.015)}
 .thread h4{font-size:17px}.thread p.h{color:var(--muted);font-size:14px;margin:2px 0 6px}
 .msg{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
 .thread h4+.msg,.thread p.h+.msg{border-top:0}
-.msg .w{font-size:13px;color:var(--muted);font-weight:600;padding-top:9px}
-.bub{background:#eef1f6;border-radius:18px 18px 18px 5px;padding:10px 15px;font-size:15px;white-space:pre-wrap;max-width:560px;line-height:1.5}
-.mf{background:var(--blue2);color:var(--blue);border-radius:5px;padding:0 5px;font-size:.92em;font-weight:600}
+.msg .w{font-family:'Share Tech Mono',monospace;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding-top:11px}
+.bub{background:rgba(58,123,213,.12);border:1px solid rgba(95,212,255,.18);border-radius:16px 16px 16px 4px;padding:10px 15px;font-size:15px;white-space:pre-wrap;max-width:560px;line-height:1.5}
+.mf{background:rgba(95,212,255,.15);color:var(--cyan);border-radius:5px;padding:0 5px;font-size:.92em;font-weight:600}
 /* call transcript */
 .convo{display:flex;flex-direction:column;gap:8px;max-width:680px}
 .cv{max-width:80%;padding:10px 15px;border-radius:16px;font-size:15px;line-height:1.5}
-.cv .who{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:1px}
-.cv.a{background:var(--blue2);align-self:flex-start;border-bottom-left-radius:5px}
-.cv.p{background:#eef1f6;align-self:flex-end;border-bottom-right-radius:5px}
-.bul{margin:0;padding-left:20px}.bul li{margin-bottom:6px}
+.cv .who{display:block;font-family:'Share Tech Mono',monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:2px}
+.cv.a{background:rgba(58,123,213,.12);border:1px solid rgba(95,212,255,.18);align-self:flex-start;border-bottom-left-radius:4px}
+.cv.p{background:rgba(255,255,255,.04);border:1px solid var(--line);align-self:flex-end;border-bottom-right-radius:4px}
+.bul{margin:0;padding-left:20px;color:var(--ink2)}.bul li{margin-bottom:6px}
 .posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
-.post{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#fff}
-.post img,.post video{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#eef1f6}
-.post .ph{aspect-ratio:1/1;display:grid;place-items:center;color:var(--muted);font-size:13px;background:#eef1f6}
+.post{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:var(--bg2)}
+.post img,.post video{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#070c1f}
+.post .ph{aspect-ratio:1/1;display:grid;place-items:center;color:var(--dim);font-size:13px}
 .post .c{padding:12px 14px;font-size:13.5px;white-space:pre-wrap}
-.post .when{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
-details{margin-top:16px;border:1px solid var(--line);border-radius:12px}
-details>summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:14.5px;color:var(--blue);list-style:none}
+.post .when{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+details{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.015)}
+details>summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:14.5px;color:var(--cyan);list-style:none}
 details>summary::-webkit-details-marker{display:none}
 details>summary:before{content:"+ "}details[open]>summary:before{content:"- "}
 details .di{padding:0 16px 16px}
-.copy{white-space:pre-wrap;font-size:13.5px;background:#f7f9fc;border-radius:10px;padding:14px;color:var(--ink2);max-height:520px;overflow:auto}
-.chg{margin-top:26px;background:none;border:1px dashed var(--line2);color:var(--muted);padding:8px 14px;border-radius:9px;cursor:pointer;font:500 13.5px Inter,sans-serif}
-.chg:hover{color:var(--ink);border-color:var(--blue)}
+.copy{white-space:pre-wrap;font-size:13.5px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:10px;padding:14px;color:var(--ink2);max-height:520px;overflow:auto}
+.chg{margin-top:26px;background:none;border:1px dashed var(--line2);color:var(--muted);padding:8px 14px;border-radius:9px;cursor:pointer;font:500 13.5px 'Space Grotesk',sans-serif}
+.chg:hover{color:var(--ink);border-color:var(--cyan)}
 .ok{display:none;color:var(--green);margin-left:10px;font-size:14px}.err{display:none;color:var(--red);margin-top:10px}
-.approve{border:1px solid #bfe3d2;background:var(--green2);border-radius:16px;padding:24px 26px;margin-top:22px}
-.approve.blocked{border-color:#f5c2c2;background:var(--red2)}
+.approve{border:1px solid rgba(52,211,153,.35);background:linear-gradient(180deg,rgba(52,211,153,.1),rgba(52,211,153,.02));border-radius:16px;padding:24px 26px;margin-top:22px}
+.approve.blocked{border-color:rgba(255,123,123,.3);background:linear-gradient(180deg,rgba(255,123,123,.07),rgba(255,123,123,.01))}
 .approve ul{margin:8px 0 0;padding-left:20px}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:10px;border:0;font:600 15px 'Space Grotesk',sans-serif;cursor:pointer;background:var(--green);color:#fff}
-.btn[disabled]{opacity:.4;cursor:not-allowed}.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line2)}
-textarea{width:100%;min-height:80px;margin:10px 0;padding:12px;border-radius:10px;border:1px solid var(--line2);font:15px Inter,sans-serif}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:10px;border:0;font:600 15px 'Space Grotesk',sans-serif;cursor:pointer;background:linear-gradient(90deg,#34d399,#3a7bd5);color:#04101f}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+textarea{width:100%;min-height:80px;margin:10px 0;padding:12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--ink);font:15px 'Space Grotesk',sans-serif}
 .log{list-style:none;margin:0;padding:0}
 .log li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
-.log li:first-child{border-top:0}.log .w{color:var(--muted);font-size:13px}
-footer{max-width:1180px;margin:0 auto;padding:0 28px 50px;color:var(--dim);font-size:13px;display:flex;justify-content:space-between}
+.log li:first-child{border-top:0}.log .w{color:var(--dim);font-size:13px}
+footer{max-width:1180px;margin:0 auto;padding:0 28px 50px;color:var(--dim);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 body.client .internal,body.client .chg,body.client .ionly{display:none!important}
 @media(max-width:980px){.layout{grid-template-columns:1fr}nav.toc{display:none}.chapter{padding:28px 22px}
-.hero h1{font-size:32px}.spec{grid-template-columns:1fr}.spec .k{border-top:1px solid var(--line);padding-bottom:2px;background:none;font-size:13px}
+.key+.key{padding-left:0;border-left:0}.spec{grid-template-columns:1fr}.spec .k{border-top:1px solid var(--line);padding-bottom:2px;font-size:13px}
 .spec .v{border-top:0!important;padding-top:0}.msg{grid-template-columns:1fr;gap:6px}.msg .w{padding-top:0}}
-@media print{nav.toc,.chg,.top a.view{display:none}.layout{grid-template-columns:1fr}.chapter{break-inside:avoid-page;box-shadow:none}}
+@media print{nav.toc,.chg,.top a.view{display:none}.layout{grid-template-columns:1fr}.chapter{break-inside:avoid-page}}
 """
 
 
@@ -480,7 +524,25 @@ def render(d: dict, view: str = "internal") -> str:
             "campaign is built in the ad account. It's built paused, so nothing runs before launch.") + "</div>"
 
     # ---------------------------------------------------------- 2 Ads
-    if good_camp and camp["ads"]:
+    if good_camp and camp["ads"] and any(a.get("previews") for a in camp["ads"]):
+        rows_ = ""
+        for a in camp["ads"]:
+            pv = a.get("previews") or {}
+            frames = "".join(
+                f'<div class="pv"><div class="lab">{lab}</div><iframe src="{_e(pv[k]["src"])}" width="{pv[k]["width"]}" height="{pv[k]["height"]}" '
+                f'loading="lazy" scrolling="no" title="{_e(a["name"])} on {lab}"></iframe></div>'
+                for k, lab in (("facebook", "Facebook feed"), ("instagram", "Instagram feed")) if pv.get(k))
+            texts = a.get("primary_text") or []
+            alts = "".join(f'<div class="alt"><span class="l">Text version {n}</span>{_e(x)}</div>' for n, x in enumerate(texts[1:], 2)) \
+                + "".join(f'<div class="alt"><span class="l">Headline version {n}</span>{_e(x)}</div>' for n, x in enumerate((a.get("headlines") or [])[1:], 2))
+            issues = "".join(f'<div class="pill bad" style="margin:0 6px 6px 0">{_e(i)}</div>' for i in a.get("review_issues") or [])
+            rows_ += (f'<div class="adrow"><div class="hd"><h4>{_e(a["name"])}</h4><span class="ionly">'
+                      f'{_pill("done" if a["status"] in APPROVED else "bad" if a["status"] in ("DISAPPROVED", "WITH_ISSUES") else "waiting", STATUS.get(a["status"], _nice(a["status"])))}</span></div>'
+                      f'<div class="pvs">{frames}' + (f'<div class="copyv"><div class="ionly">{issues}</div>{alts}</div>' if alts or issues else "")
+                      + '</div></div>')
+        content["ads"] = ('<p class="small muted" style="margin:-8px 0 20px">Rendered by Meta itself, exactly as it shows in the feed. '
+                          'Press play on a video ad to watch it.</p>' + rows_)
+    elif good_camp and camp["ads"]:
         pg = page.get("name") or name
         logo = (c.get("logo_url") or "").strip()
         av = f'<img src="{_e(logo)}" alt="">' if logo else _e(pg[:1].upper())
@@ -514,17 +576,22 @@ def render(d: dict, view: str = "internal") -> str:
         qs = form.get("question_detail") or [{"label": q, "options": []} for q in form.get("questions") or []]
         intro = ""
         if form.get("intro_title") or form.get("intro_lines"):
-            intro = (f'<div class="phone"><div class="lab">Screen 1 · Intro</div><h4>{_e(form.get("intro_title"))}</h4>'
+            intro = (f'<div class="fscr"><div class="lab">Screen 1 · Intro</div><h4>{_e(form.get("intro_title"))}</h4>'
                      + (f'<ul>{"".join(f"<li>{_e(x)}</li>" for x in form.get("intro_lines") or [])}</ul>' if form.get("intro_lines") else "")
                      + '<span class="fbtn">Continue</span></div>')
         qhtml = "".join(f'<li><b>{_e(q["label"])}</b>' + (f'<div class="opts">{"".join(f"<span>{_e(o)}</span>" for o in q["options"])}</div>' if q.get("options") else "")
                         + "</li>" for q in qs)
-        questions = f'<div class="phone"><div class="lab">Screen 2 · Questions</div><ol>{qhtml}</ol><span class="fbtn">Submit</span></div>'
-        ty = (f'<div class="phone"><div class="lab">Screen 3 · Thank you</div><h4>{_e(form.get("thank_you_title") or "")}</h4>'
+        questions = f'<div class="fscr"><div class="lab">Screen 2 · Questions</div><ol>{qhtml}</ol><span class="fbtn">Submit</span></div>'
+        ty = (f'<div class="fscr"><div class="lab">Screen 3 · Thank you</div><h4>{_e(form.get("thank_you_title") or "")}</h4>'
               f'<p class="muted" style="margin:0">{_e(form.get("thank_you_body") or "")}</p>'
               f'<span class="fbtn">{_e(form.get("thank_you_button") or "Continue")}</span>'
               f'<p class="small muted" style="margin:8px 0 0">Opens {_link(form.get("thank_you_url"))}</p></div>')
-        content["leadform"] = (f'<div class="screens">{intro}{questions}{ty}</div>' + _block("Form settings", _spec([
+        shots = d.get("form_shots") or []
+        screens = (f'<div class="shots">' + "".join(
+            f'<figure><div class="lab">{_e(x["label"])}</div><img src="{_e(x["url"])}" alt="{_e(x["label"])}" loading="lazy"></figure>'
+            for x in shots) + '</div><p class="small muted" style="margin:14px 0 0">Screenshots of the real form, taken from Meta during setup.</p>'
+                   ) if shots else f'<div class="screens">{intro}{questions}{ty}</div>'
+        content["leadform"] = (screens + _block("Form settings", _spec([
             ("Form type", "Higher intent: people review their answers before they send, so you get fewer junk leads"
              if form.get("higher_intent") else "More volume"),
             ("Privacy policy", _link(form.get("privacy_url"))),
@@ -537,11 +604,20 @@ def render(d: dict, view: str = "internal") -> str:
 
     # ---------------------------------------------------------- 4 Landing page
     url = d.get("funnel_domain_url") or d.get("funnel_url")
-    content["funnel"] = _spec([
+    live = d.get("funnel_url") or url
+    if live:
+        src = live + ("&" if "?" in live else "?") + "dgpreview=1"
+        content["funnel"] = (f'<div class="devices"><div class="browser"><div class="bar3"><i></i><i></i><i></i><span class="url">{_e((url or "").split("//")[-1])}</span></div>'
+                             f'<div class="vp"><iframe class="fit-desk" src="{_e(src)}" loading="lazy" title="Landing page on a computer"></iframe></div></div>'
+                             f'<div class="dphone"><div class="dscreen"><iframe class="fit-phone" src="{_e(src)}" loading="lazy" title="Landing page on a phone"></iframe></div></div></div>'
+                             '<p class="small muted" style="margin:18px 0 0">This is the live page. Scroll inside either screen to see all of it.</p>')
+    else:
+        content["funnel"] = ""
+    content["funnel"] += '<div class="block">' + _spec([
         ("Landing page", _link(url) or "Not built yet"),
         ("Your domain", _e(cfg.get("funnel_domain")) if cfg.get("funnel_domain") else "Being connected; the link above works in the meantime"),
         ("Booking page", _link(d.get("booking_url"))),
-    ])
+    ]) + "</div>"
 
     # ---------------------------------------------------------- 5 Texting
     seqs: dict[str, list] = {}
@@ -602,7 +678,11 @@ def render(d: dict, view: str = "internal") -> str:
             + _fold("Show the full call script", f'<div class="copy">{_e(vo.get("script"))}</div>', internal=True))
 
     # ---------------------------------------------------------- 7 Booking
-    content["booking"] = _spec([
+    bk = d.get("booking_url")
+    bk_frame = (f'<div class="browser" style="margin-bottom:24px"><div class="bar3"><i></i><i></i><i></i><span class="url">{_e(bk.split("//")[-1])}</span></div>'
+                f'<div class="vp"><iframe class="fit-desk" src="{_e(bk + ("&" if "?" in bk else "?") + "dgpreview=1")}" loading="lazy" title="Booking page"></iframe></div></div>'
+                ) if bk else ""
+    content["booking"] = bk_frame + _spec([
         ("Visit", _e(offer_name) if ev else "Not set yet"),
         ("Price", (price + (f' <span class="muted small">(normally {_money_c(ev["anchor_price_cents"])})</span>' if ev.get("anchor_price_cents") else ""))
          if ev and price else ("Free" if ev else "")),
@@ -759,7 +839,7 @@ def render(d: dict, view: str = "internal") -> str:
         internal = (f'<div class="internal"><div class="lab">For Dylan<span>{_e(summary)} · hidden in the client view</span></div>'
                     f'{notes_html}<div class="steps">{step_html}</div></div>') if notes_html or step_html else ""
         chapters.append(
-            f'<section class="chapter" id="{key}"><div class="ch-head"><span class="ch-no">{i:02d}</span><h2>{_e(title)}</h2>'
+            f'<section class="chapter" id="{key}"><div class="ch-head"><span class="ch-no">{i:02d} / {len(shown):02d}</span><h2>{_e(title)}</h2>'
             f'<span class="ionly">{_pill(sst)}</span></div><p class="ch-sub">{_e(sub)}</p>{internal}{content.get(key, "")}'
             + ("" if approved or key == "launch" else f'<button class="chg" data-sec="{_e(title)}">Ask for a change in {_e(title)}</button><span class="ok">Saved to your To-Do list.</span>')
             + "</section>")
@@ -778,7 +858,7 @@ def render(d: dict, view: str = "internal") -> str:
     keys = [("Offer", _e(offer_name) + (f" · {price}" if price else "")),
             ("Goal", _e(goal) or "Being set"),
             ("Total ad spend", f'${float(cap["cap"]):,.0f}' if cap.get("cap") else "Being set"),
-            ("Status", _e(status_v) + (f'<span class="ionly" style="display:block;font-size:13px;color:#ffb4b4;font-weight:500">{needs} thing{"s" if needs != 1 else ""} need you</span>'
+            ("Status", _e(status_v) + (f'<span class="ionly" style="display:block;font-size:13px;color:var(--red);font-weight:500">{needs} thing{"s" if needs != 1 else ""} need you</span>'
                                        if needs and not approved else ""))]
     keys_html = "".join(f'<div class="key"><div class="k">{k}</div><div class="v">{v}</div></div>' for k, v in keys)
     journey = ["Sees an ad", "Fills out the form", "Gets a text and a call", "Books a visit", "Gets reminders", "Comes in"]
@@ -786,15 +866,16 @@ def render(d: dict, view: str = "internal") -> str:
     toggle = (f'<a class="view" href="?view=client">Client view</a>' if not client_view else "")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0a1330">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#070c1f">
 <title>{_e(name)} · Launch plan</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body class="{"client" if client_view else "internal-view"}">
 <div class="top"><div class="in"><b>{_e(name)} · Launch plan</b><span>{"" if client_view else "Internal view · "}Updated {_e(datetime.now(ET).strftime("%b %d, %I:%M %p"))} ET {toggle}</span></div></div>
-<header class="hero"><div class="in">
+<header class="hero"><div class="orb"></div><div class="in">
   <div class="lock">{lock}</div>
-  <h1>Your new patient system, step by step</h1>
+  <div class="kicker">Launch plan</div>
+  <h1>Your new patient system, <span class="grad">step by step</span></h1>
   <p class="lead">Everything we've built to bring {_e(name)} new patients, in the order a patient goes through it: from the ad they see to the visit they book.</p>
   <div class="keys">{keys_html}</div>
   <div class="journey">{journey_html}</div>
@@ -803,6 +884,9 @@ def render(d: dict, view: str = "internal") -> str:
 <footer><span>Prepared by DigiGrowth for {_e(name)}</span><span>{"" if client_view else "Internal: don't send this link to the client"}</span></footer>
 <script>
 (function(){{
+function fit(){{document.querySelectorAll('iframe.fit-desk').forEach(function(f){{f.style.transform='scale('+(f.parentNode.clientWidth/1280)+')'}});
+document.querySelectorAll('iframe.fit-phone').forEach(function(f){{var sc=f.parentNode.clientWidth/375;f.style.transform='scale('+sc+')';f.style.height=(f.parentNode.clientHeight/sc)+'px'}})}}
+fit();window.addEventListener('resize',fit);
 var base=location.pathname.replace(/\\/$/,'');
 var a=document.getElementById('approve');
 if(a)a.onclick=function(){{if(!confirm('Approve launch for {_e(name)}? This switches the agents on and publishes the ads.'))return;a.disabled=true;

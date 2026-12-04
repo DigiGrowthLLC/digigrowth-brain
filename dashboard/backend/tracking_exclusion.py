@@ -109,7 +109,21 @@ async def excluded_ips(conn=None) -> set[str]:
     return ips
 
 
+PREVIEW_PARAM = "dgpreview"
+
+
+def is_preview(request: Request) -> bool:
+    """The launch review embeds the live funnel / booking page with
+    ?dgpreview=1 (Dylan, 2026-12-03): those views, and every request the
+    embedded page makes (its Referer carries the flag), never count."""
+    if request.query_params.get(PREVIEW_PARAM) == "1":
+        return True
+    return f"{PREVIEW_PARAM}=1" in (request.headers.get("referer") or "")
+
+
 async def is_excluded(request: Request) -> bool:
+    if is_preview(request):
+        return True
     ip = client_ip(request)
     return bool(ip) and ip in await excluded_ips()
 
