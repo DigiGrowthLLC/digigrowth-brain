@@ -4151,13 +4151,15 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
                 <option value="ai_active">AI is handling</option>
                 <option value="booked">Booked</option>
               </select>
+              <select className="dg-input" value={sinceFilter} onChange={(e) => setSinceFilter(e.target.value)} style={{ fontSize: 11, padding: "6px 8px", flex: 1, minWidth: 0 }}>
+                {PORTAL_PERIOD_OPTIONS.map(([v, l]) => <option key={v} value={v}>{v === "all" ? "Any time" : l}</option>)}
+              </select>
+            </div>
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <select className="dg-input" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} style={{ fontSize: 11, padding: "6px 8px", flex: 1, minWidth: 0 }}>
                 <option value="">All tags</option>
                 {allTags.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
               </select>
-            </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-              <PeriodToggle days={sinceFilter} setDays={setSinceFilter} options={PORTAL_PERIOD_OPTIONS} />
               <span className="mono" style={{ fontSize: 9, color: "#4a6a90", whiteSpace: "nowrap" }}>{total} THREAD{total === 1 ? "" : "S"}</span>
             </div>
           </div>
