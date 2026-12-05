@@ -589,7 +589,7 @@ const OFFER_PRESETS = [
 const EMPTY_EVENT = {
   name: "New Patient Assessment", description: "", duration_min: 30, location_type: "in_person", location_text: "",
   price_cents: 0, anchor_price_cents: null, spots_per_month: null, ask_question: "What brings you in?",
-  buffer_before_min: 0, buffer_after_min: 15, min_notice_hours: 12, max_days_ahead: 5, daily_cap: null,
+  buffer_before_min: 0, buffer_after_min: 15, min_notice_hours: 12, max_days_ahead: 14, daily_cap: null,
   slot_interval_min: 30, active: true, sort_order: 0,
 };
 

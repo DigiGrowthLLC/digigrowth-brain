@@ -2635,7 +2635,7 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE booking_settings ADD COLUMN IF NOT EXISTS abandon_followup BOOLEAN NOT NULL DEFAULT true;
             -- Patient booking pages show only the next 5 days (Dylan, 2026-12-02);
             -- the AI agents book further out (booking_engine.AGENT_MAX_DAYS_AHEAD).
-            ALTER TABLE booking_event_types ALTER COLUMN max_days_ahead SET DEFAULT 5;
+            ALTER TABLE booking_event_types ALTER COLUMN max_days_ahead SET DEFAULT 14;
             CREATE TABLE IF NOT EXISTS schema_one_time (name TEXT PRIMARY KEY, ran_at TIMESTAMPTZ NOT NULL DEFAULT now());
             ALTER TABLE bookings ADD COLUMN IF NOT EXISTS session_id TEXT;
             -- When Page details were last auto-filled from portal/website/funnel (booking_autofill.py).
@@ -2745,6 +2745,12 @@ async def _create_schema(pool: asyncpg.Pool):
             "INSERT INTO schema_one_time (name) VALUES ('booking_page_5_days') ON CONFLICT DO NOTHING RETURNING 1"
         ):
             await conn.execute("UPDATE booking_event_types SET max_days_ahead = 5")
+        # One time (Dylan, 2026-12-05): self-booking pages show 2 weeks (14 days).
+        if await conn.fetchval(
+            "INSERT INTO schema_one_time (name) VALUES ('booking_page_14_days') ON CONFLICT DO NOTHING RETURNING 1"
+        ):
+            await conn.execute("ALTER TABLE booking_event_types ALTER COLUMN max_days_ahead SET DEFAULT 14")
+            await conn.execute("UPDATE booking_event_types SET max_days_ahead = 14")
         # One time (2026-12-02): check-in texts sent before the switch to the
         # agent's name went out as the owner; those threads keep the owner voice.
         if await conn.fetchval(
