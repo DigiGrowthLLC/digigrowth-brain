@@ -3738,7 +3738,7 @@ function LessonsPanel({ token }) {
   );
 }
 
-function InboxThread({ token, contactId, onSent, onBack }) {
+function InboxThread({ token, contactId, onSent, onBack, onMarkedUnread }) {
   const [thread, setThread] = useState(null);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState("");
@@ -3819,9 +3819,26 @@ function InboxThread({ token, contactId, onSent, onBack }) {
         <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, color: "#d0e8ff" }}>
           <LeadName id={contact.id}>{contact.owner || contact.business || "—"}</LeadName>
         </div>
-        <div style={{ fontSize: 11, color: "#5a7096", marginTop: 2 }}>
-          {contact.phone || "No phone number on file"}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ fontSize: 11, color: "#5a7096", marginTop: 2 }}>
+            {contact.phone || "No phone number on file"}
+          </div>
+          <button className="btn btn-secondary" style={{ fontSize: 10, padding: "3px 10px" }}
+            title="Put this conversation back in your Unread list"
+            onClick={async () => {
+              const r = await fetch(`/portal-api/${token}/inbox/${contactId}/unread`, { method: "POST" });
+              if (r.ok) onMarkedUnread?.();
+            }}>
+            Mark unread
+          </button>
         </div>
+        {(contact.tags || []).length > 0 && (
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
+            {contact.tags.map((t) => (
+              <span key={t} className="mono" style={{ fontSize: 8, letterSpacing: "0.06em", padding: "1px 6px", borderRadius: 4, color: "#a06ef0", background: "rgba(160,110,240,0.1)" }}>{t}</span>
+            ))}
+          </div>
+        )}
       </div>
 
       {contact.phone && (
@@ -3889,8 +3906,9 @@ function InboxThread({ token, contactId, onSent, onBack }) {
           <div style={{ fontSize: 11.5, color: "#f0a028", marginBottom: 10, lineHeight: 1.5 }}>{notice}</div>
         )}
         <textarea
-          className="dg-input" rows={2} placeholder="Type a text reply..."
+          className="dg-input" rows={2} placeholder="Type a text reply… (Ctrl+Enter to send)"
           value={draft} onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !sending) send(); }}
           style={{ width: "100%", boxSizing: "border-box", resize: "vertical", marginBottom: 8 }}
         />
         <button className="btn btn-primary" onClick={send} disabled={sending || !draft.trim()} style={{ fontSize: 11 }}>
@@ -3982,22 +4000,35 @@ function useIsNarrow(maxPx) {
   return narrow;
 }
 
+const INBOX_PAGE = 100;
+const SEG_BTN = (active) => ({
+  flex: 1, padding: "6px 0", borderRadius: 6, cursor: "pointer", whiteSpace: "nowrap",
+  border: `1px solid ${active ? "rgba(58,123,213,0.6)" : "rgba(58,123,213,0.2)"}`,
+  background: active ? "rgba(58,123,213,0.15)" : "transparent",
+  color: active ? "#6ab0ff" : "#5a7aa0", fontSize: 11, fontWeight: 600,
+});
+
 function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
   const narrow = useIsNarrow(INBOX_NARROW_PX);
-  const paneHeight = narrow ? "calc(100dvh - 140px)" : 560;
+  const paneHeight = narrow ? "calc(100dvh - 140px)" : 620;
   const [convos, setConvos] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [needsYouCount, setNeedsYouCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [sinceFilter, setSinceFilter] = useState("all");
   const [tagFilter, setTagFilter] = useState("");
   const [allTags, setAllTags] = useState([]);
-  // Search — same business/owner/phone/email match the CRM's contact
-  // search uses (GET /contacts?search=), applied client-side here since
-  // the inbox list is small per client and already fully loaded.
+  // Search runs on the server (name, phone, email and any message text, like
+  // the OS inbox), debounced so each keystroke isn't a request.
   const [searchQuery, setSearchQuery] = useState("");
-  // Read/Unread/All — same client-side filter as the internal InboxPanel's
-  // readFilter (that one's client-side there too, not a backend param).
+  const [searchQ, setSearchQ] = useState("");
+  // "all" | "unread" | "read" — server-side, same as the OS inbox.
   const [readFilter, setReadFilter] = useState("all");
+  // "all" | "needs_you" | "ai_active" | "booked"
+  const [stateFilter, setStateFilter] = useState("all");
+  const [pageSize, setPageSize] = useState(INBOX_PAGE);
   // "followups" | "lessons" | null: the panel open above the inbox.
   const [panel, setPanel] = useState(null);
   const [followUpCount, setFollowUpCount] = useState(null);
@@ -4007,43 +4038,42 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
   };
   useEffect(() => { loadFollowUpCount(); /* eslint-disable-next-line */ }, [token]);
 
-  const load = async () => {
-    setLoading(true);
-    const params = new URLSearchParams({ since: sinceFilter });
-    if (tagFilter) params.set("tag", tagFilter);
-    const r = await fetch(`/portal-api/${token}/inbox?${params.toString()}`);
-    if (r.ok) setConvos(await r.json());
-    setLoading(false);
-  };
+  useEffect(() => {
+    const id = setTimeout(() => setSearchQ(searchQuery.trim()), 300);
+    return () => clearTimeout(id);
+  }, [searchQuery]);
+  useEffect(() => { setPageSize(INBOX_PAGE); }, [sinceFilter, tagFilter, readFilter, stateFilter, searchQ]);
 
-  // Same background refetch as InboxThread — new leads texting in
-  // (or the response AI's reply landing) should surface here without the
-  // client having to reload the page. Skips setLoading to avoid flashing
-  // "LOADING..." over an already-populated list every tick.
-  const refreshSilently = async () => {
-    const params = new URLSearchParams({ since: sinceFilter });
+  const fetchList = async () => {
+    const params = new URLSearchParams({ since: sinceFilter, read: readFilter, state: stateFilter, limit: String(pageSize) });
     if (tagFilter) params.set("tag", tagFilter);
+    if (searchQ) params.set("q", searchQ);
     const r = await fetch(`/portal-api/${token}/inbox?${params.toString()}`);
-    if (r.ok) setConvos(await r.json());
+    if (r.ok) {
+      const d = await r.json();
+      setConvos(d.rows); setTotal(d.total); setUnreadCount(d.unread_count); setNeedsYouCount(d.needs_you_count);
+    }
   };
+  const load = async () => { setLoading(true); await fetchList(); setLoading(false); };
 
   useEffect(() => {
     fetch(`/portal-api/${token}/tags`).then((r) => r.ok && r.json()).then((d) => d && setAllTags(d));
     /* eslint-disable-next-line */
   }, [token]);
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [token, sinceFilter, tagFilter]);
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [token, sinceFilter, tagFilter, readFilter, stateFilter, searchQ, pageSize]);
 
+  // New texts (or the response AI's reply) surface without a reload; polls
+  // pause while the tab is in the background and catch up on return.
   useEffect(() => {
-    const id = setInterval(refreshSilently, 10000);
-    return () => clearInterval(id);
+    const tick = () => { if (!document.hidden) fetchList(); };
+    const id = setInterval(tick, 10000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
     /* eslint-disable-next-line */
-  }, [token, sinceFilter, tagFilter]);
+  }, [token, sinceFilter, tagFilter, readFilter, stateFilter, searchQ, pageSize]);
 
-  // Jumped here from a lead's "Message" button — open that contact's
-  // thread directly even if it has no prior messages yet (InboxThread/the
-  // backend's GET /{token}/inbox/{contactId} both handle an empty
-  // history fine), then clear the pending target so re-visiting the tab
-  // later doesn't keep forcing it back open.
+  // Jumped here from a lead's "Message" button — open that contact's thread
+  // directly even with no prior messages, then clear the pending target.
   useEffect(() => {
     if (initialContactId) {
       setSelected(initialContactId);
@@ -4057,33 +4087,25 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
     setConvos((prev) => prev.map((c) => (c.contact_id === contactId ? { ...c, unread: false } : c)));
   };
 
-  const q = searchQuery.trim().toLowerCase();
-  const visibleConvos = convos
-    .filter((c) => !q || [c.business, c.owner, c.phone, c.email, c.last_message].some((v) => (v || "").toLowerCase().includes(q)))
-    .filter((c) => readFilter === "all" || (readFilter === "unread" ? c.unread : !c.unread));
+  const markAllRead = async () => {
+    await fetch(`/portal-api/${token}/inbox/read-all`, { method: "POST" });
+    load();
+  };
+
+  const filtered = searchQ || readFilter !== "all" || stateFilter !== "all" || tagFilter || sinceFilter !== "all";
+  const clearFilters = () => { setSearchQuery(""); setReadFilter("all"); setStateFilter("all"); setTagFilter(""); setSinceFilter("all"); };
+  const chip = (color, bg) => ({ fontSize: 8, letterSpacing: "0.06em", padding: "1px 6px", borderRadius: 4, color, background: bg, fontFamily: "'Share Tech Mono', monospace" });
 
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
         <SectionHeading>Inbox</SectionHeading>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <input
-            className="dg-input"
-            placeholder="Search name, phone, email…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ fontSize: 11, padding: "6px 10px", width: narrow ? "100%" : 220 }}
-          />
-          <select className="dg-input" value={readFilter} onChange={(e) => setReadFilter(e.target.value)} style={{ fontSize: 11, padding: "6px 10px", width: 110 }}>
-            <option value="all">All</option>
-            <option value="unread">Unread</option>
-            <option value="read">Read</option>
-          </select>
-          <select className="dg-input" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} style={{ fontSize: 11, padding: "6px 10px", width: 130 }}>
-            <option value="">All tags</option>
-            {allTags.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
-          </select>
-          <PeriodToggle days={sinceFilter} setDays={setSinceFilter} options={PORTAL_PERIOD_OPTIONS} />
+          {unreadCount > 0 && (
+            <button className="btn btn-secondary" style={{ fontSize: 11, padding: "6px 12px" }} onClick={markAllRead}>
+              Mark all read
+            </button>
+          )}
           <button className={`btn ${panel === "followups" ? "btn-primary" : "btn-secondary"}`} style={{ fontSize: 11, padding: "6px 12px" }}
             onClick={() => setPanel(panel === "followups" ? null : "followups")}>
             Follow-ups{followUpCount ? ` (${followUpCount})` : ""}
@@ -4100,71 +4122,119 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
       )}
       {panel === "lessons" && <LessonsPanel token={token} />}
       <CampaignActivityPanel token={token} />
-      <div className="glass-card" style={{ padding: 0, overflow: "hidden", display: "grid", gridTemplateColumns: narrow ? "1fr" : "300px 1fr", height: paneHeight }}>
-        <div style={{ borderRight: narrow ? "none" : "1px solid rgba(58,123,213,0.12)", overflowY: "auto", display: narrow && selected ? "none" : "block" }}>
-          {loading && <div style={{ padding: 20, fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#4a6a90" }}>LOADING…</div>}
-          {!loading && visibleConvos.length === 0 && (
-            <div style={{ padding: 20, fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#4a6a90", lineHeight: 1.6 }}>
-              {q || readFilter !== "all" ? "NO MATCHES" : "NO CONVERSATIONS YET — this fills in once your texting number is connected."}
+      <div className="glass-card" style={{ padding: 0, overflow: "hidden", display: "grid", gridTemplateColumns: narrow ? "1fr" : "320px 1fr", height: paneHeight }}>
+        <div style={{ borderRight: narrow ? "none" : "1px solid rgba(58,123,213,0.12)", display: narrow && selected ? "none" : "flex", flexDirection: "column", minHeight: 0 }}>
+          {/* Filter bar — same shape as the OS inbox's */}
+          <div style={{ padding: "12px 14px", borderBottom: "1px solid rgba(58,123,213,0.12)", display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ position: "relative" }}>
+              <input
+                className="dg-input"
+                placeholder="Search name, phone, or message text…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Escape") setSearchQuery(""); }}
+                style={{ width: "100%", boxSizing: "border-box", fontSize: 12, padding: "7px 28px 7px 10px" }}
+              />
+              {searchQuery && (
+                <button onClick={() => setSearchQuery("")} title="Clear search"
+                  style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "transparent", border: "none", color: "#5a7aa0", cursor: "pointer", fontSize: 14, padding: "2px 4px" }}>×</button>
+              )}
             </div>
-          )}
-          {visibleConvos.map((c) => {
-            const isSel = selected === c.contact_id;
-            // Unread highlight mirrors the internal InboxPanel's own
-            // treatment exactly (tinted background + accent left border +
-            // glowing dot + bold name) — selection always wins visually
-            // over unread once a thread's open, same as internal.
-            const isUnread = c.unread && !isSel;
-            return (
-              <button
-                key={c.contact_id}
-                onClick={() => openConvo(c.contact_id)}
-                style={{
-                  display: "block", width: "100%", textAlign: "left", cursor: "pointer",
-                  padding: "12px 16px", border: "none", borderTop: "none", borderRight: "none",
-                  borderBottom: "1px solid rgba(58,123,213,0.08)",
-                  borderLeft: isSel ? "2px solid #3a7bd5" : (isUnread ? "2px solid rgba(58,123,213,0.5)" : "2px solid transparent"),
-                  background: isSel ? "rgba(58,123,213,0.1)" : (isUnread ? "rgba(58,123,213,0.06)" : "none"),
-                  transition: "background 0.1s",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  {isUnread && (
-                    <span title="Unread message" style={{
-                      width: 7, height: 7, borderRadius: "50%", flexShrink: 0,
-                      background: "#3a7bd5", boxShadow: "0 0 6px 1px rgba(58,123,213,0.7)",
-                    }} />
-                  )}
-                  <span style={{ fontSize: 13, fontWeight: isUnread ? 700 : 600, color: isUnread ? "#f0f4ff" : "#d0e8ff", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {c.owner || c.business || c.phone || c.email}
-                  </span>
-                </div>
-                <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                  {c.channels.map((ch) => (
-                    <span key={ch} className="mono" style={{ fontSize: 8, color: "#3a7bd5", letterSpacing: "0.06em" }}>{ch.toUpperCase()}</span>
-                  ))}
-                  {/* The AI handed this thread off without telling the lead. */}
-                  {c.needs_human && (
-                    <span className="mono" title="The AI handed this conversation to you and is paused on it" style={{ fontSize: 8, color: "#f5a623", letterSpacing: "0.06em" }}>NEEDS YOU</span>
-                  )}
-                </div>
-                {c.last_message && (
-                  <div style={{ fontSize: 11, color: isUnread ? "#8aaad0" : "#5a7096", fontWeight: isUnread ? 600 : 400, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {c.last_message}
+            <div style={{ display: "flex", gap: 6 }}>
+              {[
+                { v: "all", label: "All" },
+                { v: "unread", label: `Unread${unreadCount ? ` (${unreadCount})` : ""}` },
+                { v: "read", label: "Read" },
+              ].map((o) => (
+                <button key={o.v} onClick={() => setReadFilter(o.v)} style={SEG_BTN(readFilter === o.v)}>{o.label}</button>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              <select className="dg-input" value={stateFilter} onChange={(e) => setStateFilter(e.target.value)} style={{ fontSize: 11, padding: "6px 8px", flex: 1, minWidth: 0 }}>
+                <option value="all">All conversations</option>
+                <option value="needs_you">{`Needs you${needsYouCount ? ` (${needsYouCount})` : ""}`}</option>
+                <option value="ai_active">AI is handling</option>
+                <option value="booked">Booked</option>
+              </select>
+              <select className="dg-input" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} style={{ fontSize: 11, padding: "6px 8px", flex: 1, minWidth: 0 }}>
+                <option value="">All tags</option>
+                {allTags.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
+              </select>
+            </div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+              <PeriodToggle days={sinceFilter} setDays={setSinceFilter} options={PORTAL_PERIOD_OPTIONS} />
+              <span className="mono" style={{ fontSize: 9, color: "#4a6a90", whiteSpace: "nowrap" }}>{total} THREAD{total === 1 ? "" : "S"}</span>
+            </div>
+          </div>
+
+          <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+            {loading && <div style={{ padding: 20, fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#4a6a90" }}>LOADING…</div>}
+            {!loading && convos.length === 0 && (
+              <div style={{ padding: 20, fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#4a6a90", lineHeight: 1.7 }}>
+                {filtered
+                  ? <>NO MATCHES <button onClick={clearFilters} style={{ background: "none", border: "none", color: "#3a7bd5", cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", padding: 0 }}>· CLEAR FILTERS</button></>
+                  : "NO CONVERSATIONS YET — this fills in once your texting number is connected."}
+              </div>
+            )}
+            {convos.map((c) => {
+              const isSel = selected === c.contact_id;
+              // Selection always wins visually over unread once a thread's open.
+              const isUnread = c.unread && !isSel;
+              return (
+                <button
+                  key={c.contact_id}
+                  onClick={() => openConvo(c.contact_id)}
+                  style={{
+                    display: "block", width: "100%", textAlign: "left", cursor: "pointer",
+                    padding: "12px 16px", border: "none",
+                    borderBottom: "1px solid rgba(58,123,213,0.08)",
+                    borderLeft: isSel ? "2px solid #3a7bd5" : (isUnread ? "2px solid rgba(58,123,213,0.5)" : "2px solid transparent"),
+                    background: isSel ? "rgba(58,123,213,0.1)" : (isUnread ? "rgba(58,123,213,0.06)" : "none"),
+                    transition: "background 0.1s",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    {isUnread && (
+                      <span title="Unread message" style={{ width: 7, height: 7, borderRadius: "50%", flexShrink: 0, background: "#3a7bd5", boxShadow: "0 0 6px 1px rgba(58,123,213,0.7)" }} />
+                    )}
+                    <span style={{ fontSize: 13, fontWeight: isUnread ? 700 : 600, color: isUnread ? "#f0f4ff" : "#d0e8ff", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {c.owner || c.business || c.phone || c.email}
+                    </span>
+                    <span style={{ fontSize: 10, color: isUnread ? "#6ab0ff" : "#4a6a90", flexShrink: 0 }}>{fmtListTime(c.last_message_at)}</span>
                   </div>
-                )}
+                  <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap", alignItems: "center" }}>
+                    {c.needs_human && <span title="The AI handed this conversation to you and is paused on it" style={chip("#f5a623", "rgba(245,166,35,0.12)")}>NEEDS YOU</span>}
+                    {c.booked && <span style={chip("#14c882", "rgba(20,200,130,0.12)")}>BOOKED</span>}
+                    {!c.needs_human && c.ai_status === "ai_active" && <span style={chip("#6ab0ff", "rgba(58,123,213,0.12)")}>AI ACTIVE</span>}
+                    {(c.tags || []).map((t) => <span key={t} style={chip("#a06ef0", "rgba(160,110,240,0.1)")}>{t}</span>)}
+                  </div>
+                  {c.last_message && (
+                    <div style={{ fontSize: 11, color: isUnread ? "#8aaad0" : "#5a7096", fontWeight: isUnread ? 600 : 400, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {c.last_message}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+            {convos.length < total && (
+              <button onClick={() => setPageSize((n) => n + INBOX_PAGE)}
+                style={{ width: "100%", padding: "12px 16px", cursor: "pointer", background: "transparent", border: "none", color: "#3a7bd5", fontFamily: "'Share Tech Mono', monospace", fontSize: 9, letterSpacing: "0.06em" }}>
+                LOAD MORE ({total - convos.length} OLDER)
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
         {/* Grid items default to min-height: auto, so without an explicit
             height + overflow:hidden here this column grows to fit
             InboxThread's content instead of being capped at the grid
-            row's 560px track — that's what let the thread panel overflow
+            row's track — that's what let the thread panel overflow
             past the glass-card and get clipped instead of scrolling. */}
         <div style={{ height: paneHeight, overflow: "hidden", display: narrow && !selected ? "none" : "block" }}>
           {selected ? (
-            <InboxThread token={token} contactId={selected} onSent={() => { load(); loadFollowUpCount(); }} onBack={narrow ? () => setSelected(null) : null} />
+            <InboxThread token={token} contactId={selected}
+              onSent={() => { fetchList(); loadFollowUpCount(); }}
+              onMarkedUnread={() => { setSelected(null); fetchList(); }}
+              onBack={narrow ? () => setSelected(null) : null} />
           ) : (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "#5a7aa0", fontSize: 13 }}>
               Select a conversation
@@ -4174,6 +4244,15 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
       </div>
     </div>
   );
+}
+
+// "3:42 PM" today, "Mon" within a week, else "Nov 4" — the list's compact stamp.
+function fmtListTime(ts) {
+  if (!ts) return "";
+  const d = new Date(ts), diff = Date.now() - d;
+  if (diff < 86400000 && d.getDate() === new Date().getDate()) return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  if (diff < 6 * 86400000) return d.toLocaleDateString("en-US", { weekday: "short" });
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 // Portal shell (revamp 2026-11-16): DigiGrowth's own navy + blue, with a few

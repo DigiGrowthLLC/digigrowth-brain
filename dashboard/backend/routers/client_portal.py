@@ -1902,6 +1902,11 @@ async def portal_inbox_list(
     since: str = "all",
     tag: Optional[str] = None,
     status: Optional[str] = None,
+    q: Optional[str] = None,
+    read: str = "all",
+    state: str = "all",
+    limit: int = 100,
+    offset: int = 0,
 ):
     """Excludes the anchor contact (is_client_anchor) — same reasoning as
     portal_stats()'s SMS totals: that thread is Dylan's own cold-
@@ -1921,6 +1926,10 @@ async def portal_inbox_list(
         raise HTTPException(status_code=400, detail="since must be 'all', 'today', 'week', or 'month'")
     if channel not in ("all", "sms"):
         raise HTTPException(status_code=400, detail="channel must be 'all' or 'sms'")
+    if read not in ("all", "unread", "read"):
+        raise HTTPException(status_code=400, detail="read must be 'all', 'unread' or 'read'")
+    if state not in ("all", "needs_you", "ai_active", "booked"):
+        raise HTTPException(status_code=400, detail="state must be 'all', 'needs_you', 'ai_active' or 'booked'")
 
     client = await get_client_from_token(token)
 
@@ -1939,7 +1948,15 @@ async def portal_inbox_list(
         sms_rows = await conn.fetch(
             f"""
             WITH csm AS ({_client_sms_counterparty_sql('$1')})
-            SELECT c.id AS contact_id, c.business, c.owner, c.phone, c.email,
+            SELECT c.id AS contact_id, c.business, c.owner, c.phone, c.email, c.tags,
+                   EXISTS(
+                       SELECT 1 FROM appointment_reminders ar
+                       WHERE ar.contact_id = c.id AND ar.status != 'canceled'
+                   ) AS booked,
+                   (SELECT clc.status FROM client_lead_conversations clc
+                       WHERE clc.client_id = $1
+                         AND right(regexp_replace(clc.phone, '\\D', '', 'g'), 10) = right(regexp_replace(c.phone, '\\D', '', 'g'), 10)
+                       ORDER BY clc.last_message_at DESC NULLS LAST LIMIT 1) AS ai_status,
                    (SELECT csm.body FROM csm WHERE {sms_router._phone_match('csm.counterparty', 'c.phone')}
                         ORDER BY csm.created_at DESC LIMIT 1) AS last_message,
                    (SELECT csm.created_at FROM csm WHERE {sms_router._phone_match('csm.counterparty', 'c.phone')}
@@ -1967,6 +1984,7 @@ async def portal_inbox_list(
             "last_message": r["last_message"], "last_message_at": r["last_message_at"], "unread": r["unread"],
             # The AI handed this thread off (silently) and is paused on it.
             "needs_human": r["needs_human"],
+            "tags": list(r["tags"] or []), "booked": r["booked"], "ai_status": r["ai_status"],
         }
         for r in sms_rows
         if r["last_message_at"] is not None  # no texts yet — don't list it as a thread
@@ -1977,7 +1995,52 @@ async def portal_inbox_list(
         cutoff = datetime.now(dt_timezone.utc) - timedelta(days=cutoff_days)
         results = [e for e in results if e["last_message_at"] and e["last_message_at"] >= cutoff]
 
-    return sorted(results, key=lambda e: e["last_message_at"] or "", reverse=True)
+    # Search: name/business/email/phone digits, plus ANY message text in the
+    # thread (same as the OS inbox), so an old thread is findable by what was said.
+    term = (q or "").strip().lower()
+    if term:
+        import re as _re
+        digits = _re.sub(r"\D", "", term)
+        async with pool.acquire() as conn:
+            hit_rows = await conn.fetch(
+                f"""
+                WITH csm AS ({_client_sms_counterparty_sql('$1')})
+                SELECT DISTINCT c.id AS contact_id
+                FROM contacts c JOIN csm ON {sms_router._phone_match('csm.counterparty', 'c.phone')}
+                WHERE c.client_id = $1 AND NOT c.is_client_anchor AND csm.body ILIKE $2
+                """,
+                client["id"], f"%{term}%",
+            )
+        text_hits = {r["contact_id"] for r in hit_rows}
+
+        def _matches(e):
+            if e["contact_id"] in text_hits:
+                return True
+            hay = " ".join(filter(None, [e["owner"], e["business"], e["email"]])).lower()
+            if term in hay:
+                return True
+            return len(digits) >= 3 and digits in _re.sub(r"\D", "", e["phone"] or "")
+        results = [e for e in results if _matches(e)]
+
+    # Counts for the tab badges ignore the read/state filters themselves.
+    unread_count = sum(1 for e in results if e["unread"])
+    needs_you_count = sum(1 for e in results if e["needs_human"])
+    if read == "unread":
+        results = [e for e in results if e["unread"]]
+    elif read == "read":
+        results = [e for e in results if not e["unread"]]
+    if state == "needs_you":
+        results = [e for e in results if e["needs_human"]]
+    elif state == "ai_active":
+        results = [e for e in results if e["ai_status"] == "ai_active" and not e["needs_human"]]
+    elif state == "booked":
+        results = [e for e in results if e["booked"]]
+
+    results.sort(key=lambda e: e["last_message_at"], reverse=True)
+    total = len(results)
+    start = max(offset, 0)
+    return {"rows": results[start:start + max(1, min(limit, 500))], "total": total,
+            "unread_count": unread_count, "needs_you_count": needs_you_count}
 
 
 @router.get("/{token}/inbox/{contact_id}")
@@ -1989,7 +2052,7 @@ async def portal_inbox_thread(token: str, contact_id: str):
     pool = await get_pool()
     async with pool.acquire() as conn:
         contact = await conn.fetchrow(
-            "SELECT id, business, owner, phone, email, client_followup_snooze_until, client_followup_snooze_note, "
+            "SELECT id, business, owner, phone, email, tags, client_followup_snooze_until, client_followup_snooze_note, "
             "client_followup_set_by FROM contacts WHERE id = $1 AND client_id = $2 AND NOT is_client_anchor",
             contact_id, client["id"],
         )
@@ -2061,8 +2124,50 @@ async def portal_inbox_thread(token: str, contact_id: str):
                   "set_by": contact["client_followup_set_by"] or "ai", "timezone": clinic_tz}
                  if contact["client_followup_snooze_until"] else None)
     base = {k: contact[k] for k in ("id", "business", "owner", "phone", "email")}
+    base["tags"] = list(contact["tags"] or [])
     return {"contact": base, "messages": messages, "ai": dict(ai) if ai else None,
             "follow_up": follow_up, "timezone": clinic_tz}
+
+
+@router.post("/{token}/inbox/{contact_id}/unread")
+async def portal_mark_unread(token: str, contact_id: str):
+    """Marks a thread unread again: rewinds the read marker to just before the
+    lead's latest inbound text, so it shows as unread in the list."""
+    client = await get_client_from_token(token)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        contact = await conn.fetchrow(
+            "SELECT phone FROM contacts WHERE id = $1 AND client_id = $2 AND NOT is_client_anchor",
+            contact_id, client["id"],
+        )
+        if not contact or not (contact["phone"] or "").strip():
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        last_in = await conn.fetchval(
+            f"""
+            SELECT max(created_at) FROM ({_client_sms_counterparty_sql('$1')}) m
+            WHERE direction = 'inbound' AND {sms_router._phone_match('m.counterparty', '$2')}
+            """,
+            client["id"], contact["phone"],
+        )
+        if last_in is None:
+            return {"ok": False, "detail": "No texts from this lead to mark unread."}
+        await conn.execute(
+            "UPDATE contacts SET client_channel_last_read_at = $2 - interval '1 second' WHERE id = $1",
+            contact_id, last_in,
+        )
+    return {"ok": True}
+
+
+@router.post("/{token}/inbox/read-all")
+async def portal_mark_all_read(token: str):
+    client = await get_client_from_token(token)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE contacts SET client_channel_last_read_at = now() WHERE client_id = $1 AND NOT is_client_anchor",
+            client["id"],
+        )
+    return {"ok": True}
 
 
 @router.post("/{token}/inbox/{contact_id}/resume-ai")
