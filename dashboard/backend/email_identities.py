@@ -88,14 +88,18 @@ async def pick_identity(conn, provider: str) -> dict | None:
     provider == 'other' and the case where only one provider has active
     identities so far. Returns None (caller skips/retries next poll) if
     zero active identities exist anywhere."""
-    rows = await conn.fetch(
-        "SELECT * FROM email_send_identities WHERE status = 'active' AND provider = $1 ORDER BY id",
-        provider,
-    )
-    if not rows:
-        rows = await conn.fetch(
-            "SELECT * FROM email_send_identities WHERE status = 'active' ORDER BY id",
-        )
+    # 2026-12-05 routing (Dylan): the info. Microsoft tenant's mail to
+    # Microsoft-hosted recipients is dropped (5.7.708, support call pending),
+    # while it reaches Gmail inboxes fine. So Microsoft recipients are only
+    # ever served by non-Microsoft identities, and every other recipient
+    # (Gmail, custom domains) round-robins across ALL active identities.
+    # Once Microsoft lifts the block, delete this branch to restore
+    # same-provider matching.
+    active = await conn.fetch("SELECT * FROM email_send_identities WHERE status = 'active' ORDER BY id")
+    if provider == "microsoft":
+        rows = [r for r in active if r["provider"] != "microsoft"]
+    else:
+        rows = list(active)
     if not rows:
         return None
 
