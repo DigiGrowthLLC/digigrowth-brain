@@ -3429,8 +3429,8 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
       )}
 
       {selected.size > 0 && (
-        <div className="glass-card-sm" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", marginBottom: 10 }}>
-          <span style={{ fontSize: 12, color: "#f0f4ff", flex: 1 }}>
+        <div className="glass-card-sm" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, padding: "10px 14px", marginBottom: 10 }}>
+          <span style={{ fontSize: 12, fontWeight: 600, color: "#f0f4ff", flex: 1, whiteSpace: "nowrap", minWidth: 110 }}>
             {selected.size} lead{selected.size > 1 ? "s" : ""} selected
             {bulkErr && <span style={{ color: "#f06060", marginLeft: 10, fontSize: 11 }}>{bulkErr}</span>}
           </span>
@@ -3446,13 +3446,13 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
           ) : (
             <>
               <select className="dg-input" value="" onChange={(e) => bulkSetStage(e.target.value)}
-                style={{ fontSize: 11, padding: "4px 8px", background: "#080c14" }}>
+                style={{ fontSize: 12, padding: "6px 10px", background: "#080c14", width: 150, flex: "0 0 auto" }}>
                 <option value="">Set stage…</option>
                 <option value="auto">Automatic</option>
                 {CARE_STAGES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
               </select>
               <select className="dg-input" value="" onChange={(e) => bulkAddTag(e.target.value)}
-                style={{ fontSize: 11, padding: "4px 8px", background: "#080c14" }}>
+                style={{ fontSize: 12, padding: "6px 10px", background: "#080c14", width: 150, flex: "0 0 auto" }}>
                 <option value="">Add tag…</option>
                 {allTags.map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
                 <option value="__new__">+ New tag…</option>
@@ -3462,7 +3462,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
                   <input className="dg-input" autoFocus value={bulkNewTag} placeholder="New tag name"
                     onChange={(e) => setBulkNewTag(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") bulkAddNewTag(); if (e.key === "Escape") setBulkNewTag(null); }}
-                    style={{ fontSize: 11, padding: "4px 8px", background: "#080c14", width: 120 }} />
+                    style={{ fontSize: 12, padding: "6px 10px", background: "#080c14", width: 150 }} />
                   <button className="btn" style={{ fontSize: 11 }} onClick={bulkAddNewTag} disabled={!bulkNewTag.trim()}>Create + add</button>
                 </>
               )}
