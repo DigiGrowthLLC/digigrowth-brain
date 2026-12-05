@@ -929,7 +929,7 @@ async def _finalize(booking_id: int) -> None:
 
     if not b["google_event_id"] and s.get("calendar_id"):
         desc = "\n".join(x for x in [
-            f"Phone: {b['phone']}", f"Email: {b['email']}",
+            f"Phone: {b['phone']}", f"Email: {b['email']}" if b["email"] else None,
             f"Note: {b['answer']}" if b["answer"] else None,
             f"Paid online: ${b['price_cents'] / 100:.2f}" if b["paid_at"] else None,
             f"Source: {'Facebook/Instagram ad' if b['utm_content'] == 'meta' else 'Ad funnel' if b['utm_source'] == 'paid_ad' else 'Booking page'}",

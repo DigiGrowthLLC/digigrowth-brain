@@ -400,6 +400,7 @@ async function bookMode() {
       const btn = $("#go"), label = btn.innerHTML; $("#err").textContent = "";
       const name = $("#n").value.trim(), phone = $("#p").value;
       if (!name) { $("#err").textContent = "Please enter your name."; return; }
+      if (name.split(/\s+/).filter(Boolean).length < 2) { $("#err").textContent = "Please enter your first and last name."; return; }
       if (digits(phone).length < 10) { $("#err").textContent = "Please enter a 10-digit mobile number."; return; }
       btn.disabled = true; btn.textContent = "One moment...";
       try {

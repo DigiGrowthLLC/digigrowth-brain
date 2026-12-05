@@ -775,6 +775,12 @@ async def public_reserve(key: str, request: Request, payload: dict):
     fwd_host = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip()
     page_base = (f"https://{fwd_host}{base_path}" if fwd_host and base_path.startswith("/lp/")
                  else f"{be.public_base()}{base_path}")
+    # The page asks for a full name (Brian Murphy, Pinnacle, 2026-12-05: a
+    # first name alone left the clinic's calendar with nobody to look up).
+    # Enforced here, not in reserve(), so the AI agents keep booking by the
+    # name the lead texted under.
+    if len(str(payload.get("name") or "").split()) < 2:
+        raise HTTPException(409, "Please enter your first and last name.")
     try:
         return await be.reserve(
             ctx["settings"]["client_id"], int(payload.get("event_type_id") or 0), payload.get("start") or "",
