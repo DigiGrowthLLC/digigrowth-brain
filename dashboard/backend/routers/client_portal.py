@@ -2129,6 +2129,33 @@ async def portal_inbox_thread(token: str, contact_id: str):
             "follow_up": follow_up, "timezone": clinic_tz}
 
 
+@router.get("/{token}/ai-agent")
+async def portal_ai_agent_state(token: str):
+    """On/off state of the clinic's text AI (client_marketing_config.response_ai_enabled)
+    plus whether a texting number exists, for the inbox's AI switch."""
+    client = await get_client_from_token(token)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT response_ai_enabled, twilio_number FROM client_marketing_config WHERE client_id = $1", client["id"])
+    return {"enabled": bool(row and row["response_ai_enabled"]), "has_number": bool(row and row["twilio_number"])}
+
+
+@router.post("/{token}/ai-agent")
+async def portal_ai_agent_set(token: str, body: dict):
+    client = await get_client_from_token(token)
+    enabled = bool(body.get("enabled"))
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT twilio_number FROM client_marketing_config WHERE client_id = $1", client["id"])
+        if enabled and not (row and row["twilio_number"]):
+            raise HTTPException(status_code=400, detail="Your texting number isn't connected yet.")
+        await conn.execute(
+            "UPDATE client_marketing_config SET response_ai_enabled = $2 WHERE client_id = $1", client["id"], enabled)
+    return {"enabled": enabled}
+
+
 @router.post("/{token}/inbox/{contact_id}/unread")
 async def portal_mark_unread(token: str, contact_id: str):
     """Marks a thread unread again: rewinds the read marker to just before the

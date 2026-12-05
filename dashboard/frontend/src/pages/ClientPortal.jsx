@@ -3744,6 +3744,9 @@ function InboxThread({ token, contactId, onSent, onBack, onMarkedUnread }) {
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState(null);
   const [sending, setSending] = useState(false);
+  const bottomRef = useRef(null);
+  const msgCount = thread?.messages?.length ?? 0;
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgCount]);
 
   const load = async () => {
     setLoading(true);
@@ -3812,29 +3815,27 @@ function InboxThread({ token, contactId, onSent, onBack, onMarkedUnread }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <div style={{ padding: "14px 18px", borderBottom: "1px solid rgba(58,123,213,0.12)" }}>
-        {onBack && (
-          <button onClick={onBack} className="btn btn-secondary" style={{ fontSize: 10, marginBottom: 8 }}>← ALL CONVERSATIONS</button>
-        )}
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 14, color: "#d0e8ff" }}>
-          <LeadName id={contact.id}>{contact.owner || contact.business || "—"}</LeadName>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-          <div style={{ fontSize: 11, color: "#5a7096", marginTop: 2 }}>
-            {contact.phone || "No phone number on file"}
+      <div style={{ padding: "14px 20px", borderBottom: "0.5px solid #1a2540", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", flexShrink: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+          {onBack && (
+            <button onClick={onBack} style={{ background: "none", border: "none", color: "#3a7bd5", cursor: "pointer", fontFamily: "'Share Tech Mono', monospace", fontSize: 10, letterSpacing: "0.06em", padding: "4px 6px 4px 0", flexShrink: 0 }}>‹ BACK</button>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14, fontWeight: 600, color: "#f0f4ff" }}>
+              <LeadName id={contact.id}>{contact.owner || contact.business || "—"}</LeadName>
+            </div>
+            <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 9, color: "#3a5a80", letterSpacing: "0.1em", marginTop: 2 }}>
+              {[contact.phone || "NO PHONE NUMBER ON FILE", ...(contact.tags || [])].join(" · ")}
+            </div>
           </div>
-          <button className="btn btn-secondary" style={{ fontSize: 10, padding: "3px 10px" }}
-            title="Put this conversation back in your Unread list"
-            onClick={async () => {
-              const r = await fetch(`/portal-api/${token}/inbox/${contactId}/unread`, { method: "POST" });
-              if (r.ok) onMarkedUnread?.();
-            }}>
-            Mark unread
-          </button>
         </div>
-        {(contact.tags || []).length > 0 && (
-          <div style={{ fontSize: 11, color: "#6a86ad", marginTop: 4 }}>{contact.tags.join(" · ")}</div>
-        )}
+        <button className="btn btn-ghost" style={{ fontSize: 10 }} title="Put this conversation back in your Unread list"
+          onClick={async () => {
+            const r = await fetch(`/portal-api/${token}/inbox/${contactId}/unread`, { method: "POST" });
+            if (r.ok) onMarkedUnread?.();
+          }}>
+          MARK UNREAD
+        </button>
       </div>
 
       {contact.phone && (
@@ -3872,9 +3873,9 @@ function InboxThread({ token, contactId, onSent, onBack, onMarkedUnread }) {
           the glass-card's fixed 560px height and getting clipped by its
           overflow:hidden instead of actually scrolling. Reported live as
           "doesn't let me scroll" with the last message cut off. */}
-      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 18, display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "16px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
         {messages.length === 0 && (
-          <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#4a6a90" }}>NO MESSAGES YET</div>
+          <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#1a2f52" }}>NO MESSAGES YET</div>
         )}
         {messages.map((m, i) => {
           const outbound = m.direction === "outbound";
@@ -3882,34 +3883,35 @@ function InboxThread({ token, contactId, onSent, onBack, onMarkedUnread }) {
           return (
             <div key={i} style={{ display: "flex", justifyContent: outbound ? "flex-end" : "flex-start" }}>
               <div style={{
-                maxWidth: "72%", padding: "9px 13px", borderRadius: 12,
-                background: outbound ? "rgba(58,123,213,0.18)" : "rgba(255,255,255,0.04)",
-                border: outbound ? "1px solid rgba(58,123,213,0.3)" : "1px solid rgba(255,255,255,0.06)",
+                maxWidth: "min(420px, 82%)", padding: "9px 13px", borderRadius: outbound ? "8px 8px 2px 8px" : "8px 8px 8px 2px",
+                background: outbound ? "#1f3d70" : "#0d1626", border: `0.5px solid ${outbound ? "#2857a0" : "#1a2540"}`,
               }}>
-                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 3 }}>
-                  <span className="mono" style={{ fontSize: 9, color: "#3a7bd5", letterSpacing: "0.06em" }}>{m.channel.toUpperCase()}</span>
-                  <span style={{ fontSize: 9, color: "#5a7aa0" }}>{fmtMsgTime(m.sent_at)}</span>
+                <div style={{ fontSize: 13, color: outbound ? "#c8dcff" : "#8aaad0", lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{m.body}</div>
+                <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 9, color: outbound ? "#5a7faa" : "#4a6a8a", marginTop: 4, textAlign: outbound ? "right" : "left" }}>
+                  {fmtMsgTime(m.sent_at)}
                 </div>
-                <div style={{ fontSize: 13, color: "#d0e8ff", lineHeight: 1.5, whiteSpace: "pre-wrap" }}>{m.body}</div>
               </div>
             </div>
           );
         })}
+        <div ref={bottomRef} />
       </div>
 
-      <div style={{ padding: 14, borderTop: "1px solid rgba(58,123,213,0.12)" }}>
+      <div style={{ padding: "12px 20px", borderTop: "0.5px solid #1a2540", flexShrink: 0 }}>
         {notice && (
           <div style={{ fontSize: 11.5, color: "#f0a028", marginBottom: 10, lineHeight: 1.5 }}>{notice}</div>
         )}
-        <textarea
-          className="dg-input" rows={2} placeholder="Type a text reply… (Ctrl+Enter to send)"
-          value={draft} onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !sending) send(); }}
-          style={{ width: "100%", boxSizing: "border-box", resize: "vertical", marginBottom: 8 }}
-        />
-        <button className="btn btn-primary" onClick={send} disabled={sending || !draft.trim()} style={{ fontSize: 11 }}>
-          {sending ? "SENDING..." : "SEND"}
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <textarea
+            className="dg-input" rows={2} placeholder="Type a reply… (Ctrl+Enter to send)"
+            value={draft} onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !sending) send(); }}
+            style={{ flex: 1, resize: "none", fontSize: 13 }}
+          />
+          <button className="btn btn-primary" onClick={send} disabled={sending || !draft.trim()} style={{ alignSelf: "flex-end" }}>
+            {sending ? "..." : "SEND"}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -4034,6 +4036,23 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
   };
   useEffect(() => { loadFollowUpCount(); /* eslint-disable-next-line */ }, [token]);
 
+  // The clinic's text AI: on/off (response_ai_enabled). Clients have no draft/auto modes.
+  const [ai, setAi] = useState(null);
+  const [aiSaving, setAiSaving] = useState(false);
+  const [aiError, setAiError] = useState("");
+  useEffect(() => {
+    fetch(`/portal-api/${token}/ai-agent`).then((r) => r.ok && r.json()).then((d) => d && setAi(d));
+  }, [token]);
+  const setAiEnabled = async (enabled) => {
+    if (!ai || ai.enabled === enabled || aiSaving) return;
+    if (!enabled && !window.confirm("Turn your AI off? It stops answering new texts. Leads who text will wait for you to reply.")) return;
+    setAiSaving(true); setAiError("");
+    const r = await fetch(`/portal-api/${token}/ai-agent`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) setAi({ ...ai, enabled: d.enabled }); else setAiError(d.detail || "Couldn't change it");
+    setAiSaving(false);
+  };
+
   useEffect(() => {
     const id = setTimeout(() => setSearchQ(searchQuery.trim()), 300);
     return () => clearTimeout(id);
@@ -4091,154 +4110,183 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
   const filtered = searchQ || readFilter !== "all" || stateFilter !== "all" || tagFilter || sinceFilter !== "all";
   const clearFilters = () => { setSearchQuery(""); setReadFilter("all"); setStateFilter("all"); setTagFilter(""); setSinceFilter("all"); };
 
+  const MONO = { fontFamily: "'Share Tech Mono', monospace", letterSpacing: "0.06em" };
+  const selectStyle = {
+    ...MONO, fontSize: 9, background: "#0d1626", color: "#c4d0e8", border: "1px solid #1a2540",
+    borderRadius: 6, padding: "5px 8px", cursor: "pointer", minWidth: 0, textOverflow: "ellipsis", flex: 1,
+  };
+  const badgeFor = (c) => c.needs_human ? { label: "NEEDS YOU", cls: "badge-amber" }
+    : c.booked ? { label: "BOOKED", cls: "badge-green" }
+    : c.ai_status === "ai_active" ? { label: "AI ACTIVE", cls: "badge-blue" } : null;
+  const linkBtn = (color) => ({ ...MONO, fontSize: 9, padding: 0, border: "none", background: "transparent", cursor: "pointer", color, textAlign: "left", whiteSpace: "nowrap" });
+  const modal = (title, sub, children) => (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.65)", backdropFilter: "blur(6px)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+      onClick={() => setPanel(null)}>
+      <div className="glass-card" style={{ width: "100%", maxWidth: 620, maxHeight: "85vh", padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ padding: "18px 22px 14px", borderBottom: "0.5px solid #1a2540", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div>
+            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 15, fontWeight: 700, color: "#f0f4ff" }}>{title}</div>
+            <div style={{ ...MONO, fontSize: 9, color: "#5a6f8f", marginTop: 3 }}>{sub}</div>
+          </div>
+          <button onClick={() => setPanel(null)} style={{ background: "transparent", border: "none", color: "#3a5a80", cursor: "pointer", fontSize: 18, lineHeight: 1, padding: "2px 6px" }}>×</button>
+        </div>
+        <div style={{ padding: "16px 22px", overflowY: "auto" }}>{children}</div>
+      </div>
+    </div>
+  );
+
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
-        <SectionHeading>Inbox</SectionHeading>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          {unreadCount > 0 && (
-            <button className="btn btn-secondary" style={{ fontSize: 11, padding: "6px 12px" }} onClick={markAllRead}>
-              Mark all read
-            </button>
-          )}
-          <button className={`btn ${panel === "followups" ? "btn-primary" : "btn-secondary"}`} style={{ fontSize: 11, padding: "6px 12px" }}
-            onClick={() => setPanel(panel === "followups" ? null : "followups")}>
-            Follow-ups{followUpCount ? ` (${followUpCount})` : ""}
-          </button>
-          <button className={`btn ${panel === "lessons" ? "btn-primary" : "btn-secondary"}`} style={{ fontSize: 11, padding: "6px 12px" }}
-            onClick={() => setPanel(panel === "lessons" ? null : "lessons")}>
-            Lessons learned
-          </button>
-        </div>
-      </div>
-      {panel === "followups" && (
-        <FollowUpsPanel token={token} onChanged={loadFollowUpCount}
-          onOpen={(id) => { openConvo(id); setPanel(null); }} />
-      )}
-      {panel === "lessons" && <LessonsPanel token={token} />}
-      <CampaignActivityPanel token={token} />
-      <div className="glass-card" style={{ padding: 0, overflow: "hidden", display: "grid", gridTemplateColumns: narrow ? "1fr" : "320px 1fr", height: paneHeight }}>
-        <div style={{ borderRight: narrow ? "none" : "1px solid rgba(58,123,213,0.12)", display: narrow && selected ? "none" : "flex", flexDirection: "column", minHeight: 0 }}>
-          {/* Filter bar — same shape as the OS inbox's */}
-          <div style={{ padding: "12px 14px", borderBottom: "1px solid rgba(58,123,213,0.12)", display: "flex", flexDirection: "column", gap: 8 }}>
-            <div style={{ position: "relative" }}>
-              <input
-                className="dg-input"
-                placeholder="Search name, phone, or message text…"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Escape") setSearchQuery(""); }}
-                style={{ width: "100%", boxSizing: "border-box", fontSize: 12, padding: "7px 28px 7px 10px" }}
-              />
-              {searchQuery && (
-                <button onClick={() => setSearchQuery("")} title="Clear search"
-                  style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "transparent", border: "none", color: "#5a7aa0", cursor: "pointer", fontSize: 14, padding: "2px 4px" }}>×</button>
-              )}
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              {[
-                { v: "all", label: "All" },
-                { v: "unread", label: `Unread${unreadCount ? ` (${unreadCount})` : ""}` },
-                { v: "read", label: "Read" },
-              ].map((o) => (
-                <button key={o.v} onClick={() => setReadFilter(o.v)} style={SEG_BTN(readFilter === o.v)}>{o.label}</button>
-              ))}
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              <select className="dg-input" value={stateFilter} onChange={(e) => setStateFilter(e.target.value)} style={{ fontSize: 11, padding: "6px 8px", flex: 1, minWidth: 0 }}>
-                <option value="all">All conversations</option>
-                <option value="needs_you">{`Needs you${needsYouCount ? ` (${needsYouCount})` : ""}`}</option>
-                <option value="ai_active">AI is handling</option>
-                <option value="booked">Booked</option>
-              </select>
-              <select className="dg-input" value={sinceFilter} onChange={(e) => setSinceFilter(e.target.value)} style={{ fontSize: 11, padding: "6px 8px", flex: 1, minWidth: 0 }}>
-                {PORTAL_PERIOD_OPTIONS.map(([v, l]) => <option key={v} value={v}>{v === "all" ? "Any time" : l}</option>)}
-              </select>
-            </div>
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <select className="dg-input" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} style={{ fontSize: 11, padding: "6px 8px", flex: 1, minWidth: 0 }}>
-                <option value="">All tags</option>
-                {allTags.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
-              </select>
-              <span className="mono" style={{ fontSize: 9, color: "#4a6a90", whiteSpace: "nowrap" }}>{total} THREAD{total === 1 ? "" : "S"}</span>
+      <SectionHeading>Inbox</SectionHeading>
+      {panel === "followups" && modal("Scheduled Follow-Ups", "CHECK-INS YOUR AI WILL SEND · SOONEST FIRST",
+        <FollowUpsPanel token={token} onChanged={loadFollowUpCount} onOpen={(id) => { openConvo(id); setPanel(null); }} />)}
+      {panel === "lessons" && modal("What Your AI Learned From You", "FROM THREADS WHERE YOU REPLIED YOURSELF · LESSONS IN USE GO INTO EVERY REPLY",
+        <LessonsPanel token={token} />)}
+      <div className="glass-card" style={{ padding: 0, overflow: "hidden", display: "flex", height: paneHeight }}>
+        {/* Sidebar — same stack as the OS inbox: title, AI bar, filters, list */}
+        <aside style={{ width: narrow ? "100%" : 280, flexShrink: 0, borderRight: narrow ? "none" : "0.5px solid #1a2540", display: narrow && selected ? "none" : "flex", flexDirection: "column", minHeight: 0 }}>
+          <div style={{ padding: "14px 16px", borderBottom: "0.5px solid #1a2540", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 14, fontWeight: 600, color: "#f0f4ff" }}>Inbox</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              {unreadCount > 0 && <button onClick={markAllRead} style={linkBtn("#3a7bd5")}>MARK ALL READ</button>}
+              <div style={{ ...MONO, fontSize: 9, color: "#3a5a80" }}>{total} THREADS</div>
             </div>
           </div>
 
+          {ai && (
+            <div style={{ padding: "8px 16px", borderBottom: "0.5px solid #1a2540", display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span title={ai.has_number ? "Your AI answers new texts" : "Your texting number isn't connected yet"}
+                  style={{ ...MONO, fontSize: 9, color: "#8fa3c4", display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
+                  <span style={{ width: 6, height: 6, borderRadius: 3, flexShrink: 0, background: ai.enabled ? "#14c882" : "#5a6f8f" }} />
+                  AI AGENT{ai.has_number ? "" : " · NO NUMBER YET"}
+                </span>
+                <div style={{ flex: 1 }} />
+                <div style={{ display: "flex", border: "1px solid rgba(58,123,213,0.2)", borderRadius: 6, overflow: "hidden", flexShrink: 0 }}>
+                  {[["off", false, "#5a6f8f"], ["on", true, "#14c882"]].map(([k, val, col]) => (
+                    <button key={k} onClick={() => setAiEnabled(val)} disabled={aiSaving}
+                      style={{ ...MONO, fontSize: 9, padding: "3px 9px", cursor: "pointer", border: "none", whiteSpace: "nowrap",
+                        background: ai.enabled === val ? `${col}26` : "transparent", color: ai.enabled === val ? col : "#5a6f8f" }}>
+                      {k.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {aiError && <div style={{ ...MONO, fontSize: 9, color: "#dc3c3c" }}>{aiError.toUpperCase()}</div>}
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                {followUpCount > 0 && <button onClick={() => setPanel("followups")} title="Check-ins your AI will send" style={linkBtn("#e0a030")}>{followUpCount} FOLLOW-UP{followUpCount === 1 ? "" : "S"} →</button>}
+                <button onClick={() => setPanel("lessons")} title="What your AI learned from your own replies" style={linkBtn("#14c882")}>LESSONS LEARNED →</button>
+              </div>
+            </div>
+          )}
+
+          <div style={{ padding: "10px 16px", borderBottom: "0.5px solid #1a2540", display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ position: "relative" }}>
+              <input className="dg-input" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Escape") setSearchQuery(""); }}
+                placeholder="Search name, phone, message text..."
+                style={{ width: "100%", boxSizing: "border-box", fontSize: 12, padding: "7px 28px 7px 10px" }} />
+              {searchQuery && (
+                <button onClick={() => setSearchQuery("")} title="Clear search"
+                  style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", background: "transparent", border: "none", color: "#5a6f8f", cursor: "pointer", fontSize: 14, lineHeight: 1, padding: "2px 4px" }}>×</button>
+              )}
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              {[["all", "ALL"], ["unread", `UNREAD${unreadCount ? ` (${unreadCount})` : ""}`], ["read", "READ"]].map(([v, label]) => (
+                <button key={v} onClick={() => setReadFilter(v)}
+                  style={{ flex: 1, padding: "5px 0", borderRadius: 6, cursor: "pointer", ...MONO, fontSize: 9,
+                    border: `1px solid ${readFilter === v ? "rgba(58,123,213,0.6)" : "rgba(58,123,213,0.2)"}`,
+                    background: readFilter === v ? "rgba(58,123,213,0.15)" : "transparent",
+                    color: readFilter === v ? "#3a7bd5" : "#5a6f8f" }}>{label}</button>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 6 }}>
+              <select value={stateFilter} onChange={(e) => setStateFilter(e.target.value)} style={selectStyle}>
+                <option value="all">ALL STATUSES</option>
+                <option value="needs_you">{`NEEDS YOU${needsYouCount ? ` (${needsYouCount})` : ""}`}</option>
+                <option value="ai_active">AI ACTIVE</option>
+                <option value="booked">BOOKED</option>
+              </select>
+              <select value={sinceFilter} onChange={(e) => setSinceFilter(e.target.value)} style={selectStyle}>
+                <option value="all">ALL TIME</option>
+                <option value="today">TODAY</option>
+                <option value="week">LAST 7 DAYS</option>
+                <option value="month">LAST 30 DAYS</option>
+              </select>
+            </div>
+            {allTags.length > 0 && (
+              <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} style={{ ...selectStyle, flex: "none", width: "100%" }}>
+                <option value="">ALL TAGS</option>
+                {allTags.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}
+              </select>
+            )}
+          </div>
+
           <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-            {loading && <div style={{ padding: 20, fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#4a6a90" }}>LOADING…</div>}
+            {loading && <div style={{ padding: 16, ...MONO, fontSize: 10, color: "#1a2f52" }}>LOADING...</div>}
             {!loading && convos.length === 0 && (
-              <div style={{ padding: 20, fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#4a6a90", lineHeight: 1.7 }}>
+              <div style={{ padding: 16, ...MONO, fontSize: 10, color: "#3a5a80", lineHeight: 1.7 }}>
                 {filtered
-                  ? <>NO MATCHES <button onClick={clearFilters} style={{ background: "none", border: "none", color: "#3a7bd5", cursor: "pointer", fontFamily: "inherit", fontSize: "inherit", padding: 0 }}>· CLEAR FILTERS</button></>
-                  : "NO CONVERSATIONS YET — this fills in once your texting number is connected."}
+                  ? <>NO MATCHING CONVERSATIONS <button onClick={clearFilters} style={linkBtn("#3a7bd5")}>· CLEAR FILTERS</button></>
+                  : "NO CONVERSATIONS YET. THIS FILLS IN ONCE YOUR TEXTING NUMBER IS CONNECTED."}
               </div>
             )}
             {convos.map((c) => {
               const isSel = selected === c.contact_id;
-              // Selection always wins visually over unread once a thread's open.
               const isUnread = c.unread && !isSel;
+              const badge = badgeFor(c);
               return (
-                <button
-                  key={c.contact_id}
-                  onClick={() => openConvo(c.contact_id)}
+                <button key={c.contact_id} onClick={() => openConvo(c.contact_id)}
                   style={{
-                    display: "block", width: "100%", textAlign: "left", cursor: "pointer",
-                    padding: "12px 16px", border: "none",
-                    borderBottom: "1px solid rgba(58,123,213,0.08)",
+                    width: "100%", textAlign: "left", padding: "12px 16px", cursor: "pointer", display: "block",
+                    background: isSel ? "#0d1626" : (isUnread ? "rgba(58,123,213,0.06)" : "transparent"),
+                    borderTop: "none", borderRight: "none", borderBottom: "0.5px solid #1a2540",
                     borderLeft: isSel ? "2px solid #3a7bd5" : (isUnread ? "2px solid rgba(58,123,213,0.5)" : "2px solid transparent"),
-                    background: isSel ? "rgba(58,123,213,0.1)" : (isUnread ? "rgba(58,123,213,0.06)" : "none"),
-                    transition: "background 0.1s",
+                    transition: "all 0.1s",
                   }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    {isUnread && (
-                      <span title="Unread message" style={{ width: 7, height: 7, borderRadius: "50%", flexShrink: 0, background: "#3a7bd5", boxShadow: "0 0 6px 1px rgba(58,123,213,0.7)" }} />
-                    )}
-                    <span style={{ fontSize: 13, fontWeight: isUnread ? 700 : 600, color: isUnread ? "#f0f4ff" : "#d0e8ff", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {c.owner || c.business || c.phone || c.email}
+                  onMouseEnter={(e) => { if (!isSel) e.currentTarget.style.background = "#0a1020"; }}
+                  onMouseLeave={(e) => { if (!isSel) e.currentTarget.style.background = isUnread ? "rgba(58,123,213,0.06)" : "transparent"; }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 3 }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: 6, overflow: "hidden", flex: 1 }}>
+                      {isUnread && <span title="Unread message" style={{ width: 7, height: 7, borderRadius: "50%", flexShrink: 0, background: "#3a7bd5", boxShadow: "0 0 6px 1px rgba(58,123,213,0.7)" }} />}
+                      <span style={{ fontSize: 13, fontWeight: isUnread ? 700 : 500, color: isUnread ? "#f0f4ff" : "#c4d0e8", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {c.owner || c.business || c.phone || c.email}
+                      </span>
                     </span>
+                    {badge && <span className={`badge ${badge.cls}`} style={{ marginLeft: 6, flexShrink: 0 }}>{badge.label}</span>}
                   </div>
-                  {(c.needs_human || c.booked || c.ai_status === "ai_active") && (
-                    <div style={{ marginTop: 3, fontSize: 10.5, fontWeight: 600, color: c.needs_human ? "#f5a623" : c.booked ? "#14c882" : "#6ab0ff" }}
-                      title={c.needs_human ? "The AI handed this conversation to you and is paused on it" : undefined}>
-                      {c.needs_human ? "Needs you" : c.booked ? "Booked" : "AI is handling"}
-                    </div>
-                  )}
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 3 }}>
-                    <div style={{ flex: 1, minWidth: 0, fontSize: 11, color: isUnread ? "#8aaad0" : "#5a7096", fontWeight: isUnread ? 600 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div style={{ ...MONO, fontSize: 9, color: "#2a4a7a" }}>{c.phone || c.email}</div>
+                  {c.last_message && (
+                    <div style={{ fontSize: 11, color: isUnread ? "#8aaad0" : "#3a4f6f", fontWeight: isUnread ? 600 : 400, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {c.last_message}
                     </div>
-                    <span style={{ fontSize: 10, color: "#4a6a90", flexShrink: 0 }}>{fmtListTime(c.last_message_at)}</span>
-                  </div>
+                  )}
                 </button>
               );
             })}
             {convos.length < total && (
-              <button onClick={() => setPageSize((n) => n + INBOX_PAGE)}
-                style={{ width: "100%", padding: "12px 16px", cursor: "pointer", background: "transparent", border: "none", color: "#3a7bd5", fontFamily: "'Share Tech Mono', monospace", fontSize: 9, letterSpacing: "0.06em" }}>
+              <button onClick={() => setPageSize((n) => n + INBOX_PAGE)} style={{ width: "100%", padding: "12px 16px", cursor: "pointer", background: "transparent", border: "none", color: "#3a7bd5", ...MONO, fontSize: 9 }}>
                 LOAD MORE ({total - convos.length} OLDER)
               </button>
             )}
           </div>
-        </div>
-        {/* Grid items default to min-height: auto, so without an explicit
-            height + overflow:hidden here this column grows to fit
-            InboxThread's content instead of being capped at the grid
-            row's track — that's what let the thread panel overflow
-            past the glass-card and get clipped instead of scrolling. */}
-        <div style={{ height: paneHeight, overflow: "hidden", display: narrow && !selected ? "none" : "block" }}>
+        </aside>
+
+        {/* Thread — fills the rest, same as the OS inbox */}
+        <div style={{ flex: 1, minWidth: 0, height: paneHeight, overflow: "hidden", display: narrow && !selected ? "none" : "block" }}>
           {selected ? (
             <InboxThread token={token} contactId={selected}
               onSent={() => { fetchList(); loadFollowUpCount(); }}
               onMarkedUnread={() => { setSelected(null); fetchList(); }}
               onBack={narrow ? () => setSelected(null) : null} />
           ) : (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "#5a7aa0", fontSize: 13 }}>
-              Select a conversation
+            <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", ...MONO, fontSize: 10, color: "#1a2f52", letterSpacing: "0.2em" }}>
+              SELECT A CONVERSATION
             </div>
           )}
         </div>
       </div>
+      <CampaignActivityPanel token={token} />
     </div>
   );
 }
