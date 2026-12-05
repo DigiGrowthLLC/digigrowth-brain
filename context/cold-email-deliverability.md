@@ -78,9 +78,9 @@ does; see "Instantly replacement" below.
 
 ## Status 2026-12-05 (Touch 1 relaunch day)
 - Touch 1 body rewritten (shorter, one "guarantee"); mail-tester 10/10, all test seeds landed in Gmail Promotions (partner inboxes). 699 sends → 0.7% plays before this.
-- **Microsoft tenant (dylan@info) drops mail to Microsoft-hosted recipients** (UCF edu + outlook.com test never arrived; Sept 5.7.708). It reaches Gmail Inbox. Paid Business Basic, no restricted entities, message trace empty. Microsoft support is phone-only (1 800 865 9408), Dylan to call.
-- **Routing (`email_identities.pick_identity`)**: Microsoft recipients → non-Microsoft identities only; Gmail/other → round-robin across all active identities. Delete that branch once Microsoft lifts the block.
-- dylan@info stays `warming` until activated by hand (`POST /api/email-identities/1/activate`; ramp 8/day +2).
+- **Correction:** dylan@info is NOT blocked. Mail to Microsoft recipients (UCF, outlook.com) was delivered but landed in **Junk**; Dylan had not checked Junk. dylan@mail to UCF also lands in Junk. Seeds: info→Gmail partners Inbox; mail→Gmail Promotions. (Partner inboxes, n=2-3, UCF is a strict edu tenant.) No Microsoft support call needed.
+- **Routing (`email_identities.pick_identity`)**: plain round-robin across ALL active identities for every recipient (no provider matching).
+- dylan@info activated 2026-12-05 (ramp 8/day +2).
 
 ## Instantly replacement (identity_warmup.py)
 

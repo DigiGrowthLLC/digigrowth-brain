@@ -83,23 +83,13 @@ async def get_cached_provider(conn, contact: dict) -> str:
 # ── Identity selection (round-robin per provider) ────────────────────────
 
 async def pick_identity(conn, provider: str) -> dict | None:
-    """Round-robins across active identities matching `provider`. Falls
-    back to any active identity (any provider) if none match — covers
-    provider == 'other' and the case where only one provider has active
-    identities so far. Returns None (caller skips/retries next poll) if
-    zero active identities exist anywhere."""
-    # 2026-12-05 routing (Dylan): the info. Microsoft tenant's mail to
-    # Microsoft-hosted recipients is dropped (5.7.708, support call pending),
-    # while it reaches Gmail inboxes fine. So Microsoft recipients are only
-    # ever served by non-Microsoft identities, and every other recipient
-    # (Gmail, custom domains) round-robins across ALL active identities.
-    # Once Microsoft lifts the block, delete this branch to restore
-    # same-provider matching.
-    active = await conn.fetch("SELECT * FROM email_send_identities WHERE status = 'active' ORDER BY id")
-    if provider == "microsoft":
-        rows = [r for r in active if r["provider"] != "microsoft"]
-    else:
-        rows = list(active)
+    """Round-robins across ALL active identities, whatever the recipient's
+    provider (Dylan, 2026-12-05: alternate between the mailboxes for every
+    recipient instead of matching Google-to-Google / Microsoft-to-Microsoft;
+    `provider` is kept in the signature for callers but no longer used).
+    Returns None (caller skips/retries next poll) if zero active identities
+    exist anywhere."""
+    rows = await conn.fetch("SELECT * FROM email_send_identities WHERE status = 'active' ORDER BY id")
     if not rows:
         return None
 
