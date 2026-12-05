@@ -134,17 +134,17 @@ async def send_booking_notification(row: dict):
                             conn, client["id"], row.get("prospect_phone"),
                         ))
                         text = _fill(sms_template, client_first_name, lead_name, when)
-                        # Deliberately NOT sms_router._store_message /
-                        # _get_or_create_conversation — those write into
-                        # sms_conversations/sms_messages, which are shaped
-                        # for PROSPECT threads (read by the Inbox + Analytics
-                        # as outreach conversations). Sending to the client's
-                        # own number through them would create a phantom
-                        # "prospect conversation" with the client, polluting
-                        # the Inbox and skewing outreach analytics. Send
-                        # directly instead; client_booking_notification_sent_at
-                        # is this feature's own audit trail.
                         sms_router._send_twilio(phone, text)
+                        # Logged to the owner's chat thread (Dylan wanted it visible,
+                        # 2026-12-05). is_automated=True keeps it out of outreach
+                        # analytics, same as the milestone texts (csm_extras._log_to_chat).
+                        try:
+                            await sms_router._get_or_create_conversation(conn, phone)
+                            await sms_router._store_message(
+                                conn, phone, "assistant", text,
+                                stage="client_booking_alert", is_automated=True)
+                        except Exception as e:
+                            print(f"[client_booking_notification] chat-log write failed for client {client['id']}: {e}")
                     except Exception as e:
                         print(f"[client_booking_notification] SMS failed for client {client['id']} ({phone}): {e}")
 
