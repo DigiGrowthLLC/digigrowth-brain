@@ -3833,11 +3833,7 @@ function InboxThread({ token, contactId, onSent, onBack, onMarkedUnread }) {
           </button>
         </div>
         {(contact.tags || []).length > 0 && (
-          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
-            {contact.tags.map((t) => (
-              <span key={t} className="mono" style={{ fontSize: 8, letterSpacing: "0.06em", padding: "1px 6px", borderRadius: 4, color: "#a06ef0", background: "rgba(160,110,240,0.1)" }}>{t}</span>
-            ))}
-          </div>
+          <div style={{ fontSize: 11, color: "#6a86ad", marginTop: 4 }}>{contact.tags.join(" · ")}</div>
         )}
       </div>
 
@@ -4094,7 +4090,6 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
 
   const filtered = searchQ || readFilter !== "all" || stateFilter !== "all" || tagFilter || sinceFilter !== "all";
   const clearFilters = () => { setSearchQuery(""); setReadFilter("all"); setStateFilter("all"); setTagFilter(""); setSinceFilter("all"); };
-  const chip = (color, bg) => ({ fontSize: 8, letterSpacing: "0.06em", padding: "1px 6px", borderRadius: 4, color, background: bg, fontFamily: "'Share Tech Mono', monospace" });
 
   return (
     <div>
@@ -4200,19 +4195,19 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
                     <span style={{ fontSize: 13, fontWeight: isUnread ? 700 : 600, color: isUnread ? "#f0f4ff" : "#d0e8ff", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {c.owner || c.business || c.phone || c.email}
                     </span>
-                    <span style={{ fontSize: 10, color: isUnread ? "#6ab0ff" : "#4a6a90", flexShrink: 0 }}>{fmtListTime(c.last_message_at)}</span>
                   </div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap", alignItems: "center" }}>
-                    {c.needs_human && <span title="The AI handed this conversation to you and is paused on it" style={chip("#f5a623", "rgba(245,166,35,0.12)")}>NEEDS YOU</span>}
-                    {c.booked && <span style={chip("#14c882", "rgba(20,200,130,0.12)")}>BOOKED</span>}
-                    {!c.needs_human && c.ai_status === "ai_active" && <span style={chip("#6ab0ff", "rgba(58,123,213,0.12)")}>AI ACTIVE</span>}
-                    {(c.tags || []).map((t) => <span key={t} style={chip("#a06ef0", "rgba(160,110,240,0.1)")}>{t}</span>)}
-                  </div>
-                  {c.last_message && (
-                    <div style={{ fontSize: 11, color: isUnread ? "#8aaad0" : "#5a7096", fontWeight: isUnread ? 600 : 400, marginTop: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {c.last_message}
+                  {(c.needs_human || c.booked || c.ai_status === "ai_active") && (
+                    <div style={{ marginTop: 3, fontSize: 10.5, fontWeight: 600, color: c.needs_human ? "#f5a623" : c.booked ? "#14c882" : "#6ab0ff" }}
+                      title={c.needs_human ? "The AI handed this conversation to you and is paused on it" : undefined}>
+                      {c.needs_human ? "Needs you" : c.booked ? "Booked" : "AI is handling"}
                     </div>
                   )}
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 3 }}>
+                    <div style={{ flex: 1, minWidth: 0, fontSize: 11, color: isUnread ? "#8aaad0" : "#5a7096", fontWeight: isUnread ? 600 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {c.last_message}
+                    </div>
+                    <span style={{ fontSize: 10, color: "#4a6a90", flexShrink: 0 }}>{fmtListTime(c.last_message_at)}</span>
+                  </div>
                 </button>
               );
             })}
