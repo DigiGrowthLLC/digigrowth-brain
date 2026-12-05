@@ -1660,6 +1660,24 @@ async def portal_bulk_set_stage(token: str, body: dict):
     return {"updated": n}
 
 
+@router.post("/{token}/leads/bulk-tag")
+async def portal_bulk_add_tag(token: str, body: dict):
+    """{"ids": [...], "tag": "..."} — add one tag to many of this client's own leads."""
+    tag = str(body.get("tag") or "").strip()
+    if not tag:
+        raise HTTPException(status_code=400, detail="tag required")
+    client = await get_client_from_token(token)
+    ids = [str(i) for i in (body.get("ids") or [])][:500]
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        res = await conn.execute(
+            "UPDATE contacts SET tags = array_append(tags, $3), updated_at = now() "
+            "WHERE id = ANY($1::text[]) AND client_id = $2 AND NOT is_client_anchor AND NOT ($3 = ANY(tags))",
+            ids, client["id"], tag,
+        )
+    return {"updated": int(res.split()[-1])}
+
+
 @router.post("/{token}/leads/{contact_id}/tags")
 async def portal_add_lead_tag(token: str, contact_id: str, body: TagAssign):
     """Mirrors POST /contacts/{id}/tags (routers/crm.py) but scoped to this

@@ -3172,6 +3172,25 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
     else { const d = await r.json().catch(() => ({})); setBulkErr(d.detail || "Update failed."); }
   };
 
+  const [bulkNewTag, setBulkNewTag] = useState(null); // null = hidden, string = typing a new tag
+  const bulkAddNewTag = async () => {
+    const tag = await createTag(bulkNewTag || "");
+    if (!tag) { setBulkErr("Couldn't create tag."); return; }
+    setBulkNewTag(null);
+    await bulkAddTag(tag.name);
+  };
+  const bulkAddTag = async (tag) => {
+    if (tag === "__new__") { setBulkNewTag(""); return; }
+    if (!tag) return;
+    setBulkErr("");
+    const r = await fetch(`/portal-api/${token}/leads/bulk-tag`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: [...selected], tag }),
+    });
+    if (r.ok) { setSelected(new Set()); load(); }
+    else { const d = await r.json().catch(() => ({})); setBulkErr(d.detail || "Tagging failed."); }
+  };
+
   // Two clicks (Delete N -> Yes, delete) instead of a browser confirm().
   const bulkDelete = async () => {
     setBulkDeleting(true);
@@ -3432,6 +3451,21 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
                 <option value="auto">Automatic</option>
                 {CARE_STAGES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
               </select>
+              <select className="dg-input" value="" onChange={(e) => bulkAddTag(e.target.value)}
+                style={{ fontSize: 11, padding: "4px 8px", background: "#080c14" }}>
+                <option value="">Add tag…</option>
+                {allTags.map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                <option value="__new__">+ New tag…</option>
+              </select>
+              {bulkNewTag !== null && (
+                <>
+                  <input className="dg-input" autoFocus value={bulkNewTag} placeholder="New tag name"
+                    onChange={(e) => setBulkNewTag(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") bulkAddNewTag(); if (e.key === "Escape") setBulkNewTag(null); }}
+                    style={{ fontSize: 11, padding: "4px 8px", background: "#080c14", width: 120 }} />
+                  <button className="btn" style={{ fontSize: 11 }} onClick={bulkAddNewTag} disabled={!bulkNewTag.trim()}>Create + add</button>
+                </>
+              )}
               <button className="btn btn-secondary" style={{ fontSize: 11 }} onClick={() => setSelected(new Set())}>Clear</button>
               <button className="btn" onClick={() => setConfirmBulk(true)}
                 style={{ fontSize: 11, background: "transparent", border: "1px solid rgba(220,60,60,0.35)", color: "#f06060" }}>
