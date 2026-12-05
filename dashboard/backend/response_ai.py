@@ -1593,7 +1593,7 @@ async def _run_agent_turn(client_id: int, from_phone: str, system_prompt: str, m
     for _ in range(_MAX_TOOL_ITERATIONS):
         response = await asyncio.to_thread(
             api_client.messages.create,
-            model=model, max_tokens=1024, system=cached_system, tools=_TOOLS, messages=messages,
+            model=model, max_tokens=4096, system=cached_system, tools=_TOOLS, messages=messages,
         )
         _log_cache_usage("response_ai", response)
         import ai_usage
@@ -1604,6 +1604,12 @@ async def _run_agent_turn(client_id: int, from_phone: str, system_prompt: str, m
         step_text = "\n".join(text_parts).strip() or None
         if step_text:
             last_text = step_text
+        if response.stop_reason == "max_tokens":
+            # 1024 used to run out before any text came out, so the lead got
+            # no reply and the thread was marked handled (Pinnacle, Katie,
+            # 2026-12-05). Make it loud if it ever happens again.
+            print(f"[response_ai] hit max_tokens for client={client_id} phone={from_phone} "
+                  f"(text={'yes' if step_text else 'none'})")
 
         if not tool_uses:
             return step_text or last_text
