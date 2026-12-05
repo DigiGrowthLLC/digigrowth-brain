@@ -3917,69 +3917,6 @@ function InboxThread({ token, contactId, onSent, onBack, onMarkedUnread }) {
   );
 }
 
-// Filter bar mirrors the internal InboxPanel's shape (since/tag query
-// params against email_inbox.py) — see client_portal.py's
-// portal_inbox_list for the matching backend params. `status` (contact
-// pipeline status — "dialer-lead", "gatekeeper-blocked", etc.) is
-// deliberately left out of the client-facing UI even though the backend
-// accepts it: those are DigiGrowth's own internal sales-pipeline labels,
-// not something meaningful to show a client about their own leads — same
-// reasoning as excluding the anchor contact elsewhere in this file.
-// Read-only RAW feed of every text sent/received through the client's OWN
-// provisioned Twilio number (client_sms.py), unfiltered by lead — a flat,
-// most-recent-first log (anything that hit the number, matched to a lead or
-// not). InboxTab/InboxThread below is the real per-lead inbox (same
-// underlying client_sms_messages table, but matched to a contact and
-// reply-capable) — this panel stays as a raw "did anything come through at
-// all" sanity check, collapsed by default.
-function CampaignActivityPanel({ token }) {
-  const [open, setOpen] = useState(false);
-  const [sms, setSms] = useState([]);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    if (!open || loaded) return;
-    fetch(`/portal-api/${token}/campaign-sms`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((s) => { setSms(s); setLoaded(true); });
-  }, [open, loaded, token]);
-
-  return (
-    <div className="glass-card" style={{ padding: "14px 18px", marginBottom: 16 }}>
-      <button
-        onClick={() => setOpen((o) => !o)}
-        style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", gap: 8, width: "100%" }}
-      >
-        <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 13, fontWeight: 600, color: "#d0e8ff" }}>
-          Your Number Activity
-        </span>
-        <span style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#5a7aa0" }}>
-          {open ? "▾ HIDE" : "▸ SHOW"}
-        </span>
-      </button>
-      {open && (
-        <div style={{ marginTop: 14 }}>
-          {sms.length === 0 && (
-            <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 10, color: "#4a6a90" }}>
-              {loaded ? "NO MESSAGES YET" : "LOADING…"}
-            </div>
-          )}
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 260, overflowY: "auto" }}>
-            {sms.map((m) => (
-              <div key={m.id} style={{ padding: "8px 10px", borderRadius: 6, background: "rgba(255,255,255,0.02)" }}>
-                <div style={{ fontSize: 11, color: "#d0e8ff" }}>{m.body}</div>
-                <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 9, color: "#5a7aa0", marginTop: 3 }}>
-                  {m.direction === "outbound" ? `→ ${m.to_number}` : `← ${m.from_number}`} · {new Date(m.created_at).toLocaleString()}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // Phones can't fit the inbox's 300px list + thread side by side — the
 // thread got squeezed to ~60px and clipped, so a client on mobile couldn't
 // reach the reply box at all (reported live by a client replying from his
@@ -4286,7 +4223,6 @@ function InboxTab({ token, initialContactId, onInitialContactConsumed }) {
           )}
         </div>
       </div>
-      <CampaignActivityPanel token={token} />
     </div>
   );
 }
