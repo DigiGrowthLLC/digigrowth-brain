@@ -182,7 +182,8 @@ async def _get_or_create_conversation(conn, phone: str) -> dict:
     }
 
 
-async def _store_message(conn, phone: str, role: str, body: str, stage: str | None = None, is_automated: bool = False):
+async def _store_message(conn, phone: str, role: str, body: str, stage: str | None = None, is_automated: bool = False,
+                         sent_at: datetime | None = None):
     """is_automated marks a send from an unattended sequence (no_show/cancel/
     dm_followup/reminder — see those modules) rather than fresh cold outreach
     or a rep's own manual send. Excluded from outreach-volume analytics (see
@@ -194,7 +195,7 @@ async def _store_message(conn, phone: str, role: str, body: str, stage: str | No
         f"SELECT messages, phone FROM sms_conversations WHERE {_phone_match('phone', '$1')}", phone
     )
     msgs = json.loads(conv["messages"]) if conv else []
-    msgs.append({"role": role, "content": body, "ts": datetime.now(timezone.utc).isoformat()})
+    msgs.append({"role": role, "content": body, "ts": (sent_at or datetime.now(timezone.utc)).isoformat()})
 
     # Store against the conversation's own canonical phone (not necessarily
     # the format `phone` arrived in) if a conversation already exists.
@@ -257,8 +258,8 @@ async def _store_message(conn, phone: str, role: str, body: str, stage: str | No
 
     await conn.execute(
         """
-        INSERT INTO sms_messages (contact_id, phone, direction, body, stage, campaign_id, is_automated)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        INSERT INTO sms_messages (contact_id, phone, direction, body, stage, campaign_id, is_automated, sent_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, now()))
         """,
         contact_id,
         canonical_phone,
@@ -267,6 +268,7 @@ async def _store_message(conn, phone: str, role: str, body: str, stage: str | No
         stage,
         active_sms_campaign_id,
         is_automated,
+        sent_at,
     )
 
     if direction == "inbound":

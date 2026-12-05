@@ -213,12 +213,65 @@ def _reached(kpis: dict, goal: int | None) -> set[str]:
     return out
 
 
+async def _log_to_chat(conn, phone: str, text: str, stage: str, sent_at: datetime | None = None) -> None:
+    """Put a milestone text in the owner's chat log (sms_conversations + sms_messages)
+    as an outbound message from Dylan. Never raises: the text already went out."""
+    from routers import sms as sms_router
+    try:
+        await sms_router._get_or_create_conversation(conn, phone)
+        await sms_router._store_message(conn, phone, "assistant", text, stage=stage,
+                                        is_automated=True, sent_at=sent_at)
+    except Exception as e:
+        print(f"[csm_extras] chat-log write failed for {phone}: {e}")
+
+
+async def backfill_milestone_chat_logs() -> None:
+    """Idempotent: log milestone texts sent before they were logged. Body is rebuilt from the
+    current template (the sent text wasn't stored), so wording/counts are best-effort."""
+    from routers import sms as sms_router
+    settings = await cs.get_settings()
+    if (settings.get("csm_milestones_channel") or "sms").lower() != "sms":
+        return
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT client_id, campaign_launched_at, key, sent_at FROM client_milestones "
+            "WHERE sent_at IS NOT NULL AND key = ANY($1::text[]) ORDER BY sent_at", list(MILESTONES))
+        for r in rows:
+            try:
+                c = await _client_contact(conn, r["client_id"])
+                if not c["to_phone"]:
+                    continue
+                goal = (await cs.campaign_window(conn, r["client_id"]))["goal"] or ""
+                booked = {"first_lead": 0, "halfway": -(-int(goal) // 2) if goal else 0,
+                          "goal_hit": goal or 0}[r["key"]]
+                ctx = {"first_name": c["first_name"], "clinic": c["name"], "booked": booked,
+                       "goal": goal, "leads": 1}
+                text = sms_router.gsm7_safe(_fill(settings.get(f"csm_ms_{r['key']}") or "", ctx).strip())
+                if not text:
+                    continue
+                exists = await conn.fetchval(
+                    f"SELECT 1 FROM sms_messages WHERE stage = 'csm_milestone' AND direction = 'outbound' "
+                    f"AND {sms_router._phone_match('phone', '$1')} AND abs(extract(epoch FROM sent_at - $2)) < 3600 "
+                    f"LIMIT 1", c["to_phone"], r["sent_at"])
+                if exists:
+                    continue
+                await _log_to_chat(conn, c["to_phone"], text, "csm_milestone", sent_at=r["sent_at"])
+                print(f"[csm_extras] backfilled milestone {r['key']} for client {r['client_id']}")
+            except Exception as e:
+                print(f"[csm_extras] milestone backfill failed for {r['client_id']}: {e}")
+
+
 async def run_milestones() -> None:
     try:
         await sync_post_launch_checklist()
     except Exception as e:
         print(f"[csm_extras] post-launch checklist sync failed: {e}")
     await _run_milestones()
+    try:
+        await backfill_milestone_chat_logs()
+    except Exception as e:
+        print(f"[csm_extras] milestone backfill failed: {e}")
 
 
 async def _run_milestones() -> None:
@@ -275,6 +328,7 @@ async def _run_milestones() -> None:
                     continue
                 if channel == "sms" and c["to_phone"]:
                     sms_router._send_twilio(c["to_phone"], text)
+                    await _log_to_chat(conn, c["to_phone"], text, stage="csm_milestone")
                 elif c["to_email"]:
                     await _email(c["to_email"], f"{c['name']}: campaign update", text + "\n\nDylan\nDigiGrowth")
                 print(f"[csm_extras] milestone {key} sent to client {cid}")
