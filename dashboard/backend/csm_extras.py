@@ -272,6 +272,11 @@ async def run_milestones() -> None:
         await backfill_milestone_chat_logs()
     except Exception as e:
         print(f"[csm_extras] milestone backfill failed: {e}")
+    try:
+        import client_booking_notification
+        await client_booking_notification.backfill_chat_logs()
+    except Exception as e:
+        print(f"[csm_extras] booking-alert backfill failed: {e}")
 
 
 async def _run_milestones() -> None:

@@ -152,3 +152,54 @@ async def send_booking_notification(row: dict):
             "UPDATE appointment_reminders SET client_booking_notification_sent_at = now() WHERE id = $1",
             row["id"],
         )
+
+
+# Clients whose past booking alerts get logged to their chat thread (Dylan, 2026-12-05):
+# Boulder Body Solutions (Aaron) and Pinnacle Physical Therapy (Brian).
+_BACKFILL_CLIENT_IDS = (5, 6)
+
+
+async def backfill_chat_logs(client_ids=_BACKFILL_CLIENT_IDS) -> None:
+    """Idempotent. Logs booking alerts sent before they were logged, dated when they were
+    sent. The text is rebuilt from the current template (the sent text wasn't stored).
+    Only appointments the alert was really sent for (client enabled, phone on file)."""
+    from routers import sms as sms_router
+
+    templates = await _get_templates()
+    sms_template = templates["client_booking_notification_sms"]
+    if not sms_template.strip():
+        return
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT ar.id, ar.contact_id, ar.prospect_name, ar.prospect_phone, ar.appointment_at,
+                      ar.client_booking_notification_sent_at AS sent_at
+               FROM appointment_reminders ar JOIN contacts c ON c.id = ar.contact_id
+               WHERE c.client_id = ANY($1::int[]) AND NOT c.is_client_anchor
+                 AND ar.client_booking_notification_sent_at IS NOT NULL
+               ORDER BY ar.client_booking_notification_sent_at""", list(client_ids))
+        for r in rows:
+            try:
+                client = await _resolve_client(conn, r["contact_id"])
+                if not client or not client["booking_notification_enabled"]:
+                    continue
+                phone = (client["client_phone"] or client["anchor_phone"] or "").strip()
+                if not phone:
+                    continue
+                exists = await conn.fetchval(
+                    f"SELECT 1 FROM sms_messages WHERE stage = 'client_booking_alert' AND direction = 'outbound' "
+                    f"AND {sms_router._phone_match('phone', '$1')} AND body LIKE $2 "
+                    f"AND abs(extract(epoch FROM sent_at - $3)) < 3600 LIMIT 1",
+                    phone, f"%{(r['prospect_name'] or '').strip() or 'your lead'}%", r["sent_at"])
+                if exists:
+                    continue
+                when = _format_when(r["appointment_at"], await clinic_timezone(
+                    conn, client["id"], r["prospect_phone"]))
+                text = _fill(sms_template, alert_first_name(client),
+                             (r["prospect_name"] or "").strip() or "your lead", when)
+                await sms_router._get_or_create_conversation(conn, phone)
+                await sms_router._store_message(conn, phone, "assistant", text, stage="client_booking_alert",
+                                                is_automated=True, sent_at=r["sent_at"])
+                print(f"[client_booking_notification] backfilled alert for appointment {r['id']}")
+            except Exception as e:
+                print(f"[client_booking_notification] backfill failed for appointment {r['id']}: {e}")
