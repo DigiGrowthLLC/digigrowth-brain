@@ -155,7 +155,8 @@ def daily_cap(identity: dict) -> int:
 # later send day comes in under the threshold. Needs THROTTLE_MIN_SENDS that
 # day so a tiny day can't trip it. The slower bounce/health demotion in
 # identity_warmup.run_health_check still applies on top.
-THROTTLE_BOUNCE_PCT = 2.0
+THROTTLE_BOUNCE_PCT = 5.0  # raised from Instantly's 2%: at ~20 sends/day one bounce = 5%, 2% is noise
+THROTTLE_MIN_BOUNCES = 2   # a single bounce never throttles; the 8% health-check demotion stays the hard stop
 THROTTLE_FACTOR = 0.5
 THROTTLE_MIN_SENDS = 8
 
@@ -174,7 +175,8 @@ async def effective_cap(conn, identity: dict) -> int:
                    AND (sent_at AT TIME ZONE 'America/New_York')::date < (now() AT TIME ZONE 'America/New_York')::date)""",
         f"identity-{identity['id']}-%",
     )
-    if row and row["n"] >= THROTTLE_MIN_SENDS and 100.0 * row["bounced"] / row["n"] >= THROTTLE_BOUNCE_PCT:
+    if (row and row["n"] >= THROTTLE_MIN_SENDS and row["bounced"] >= THROTTLE_MIN_BOUNCES
+            and 100.0 * row["bounced"] / row["n"] >= THROTTLE_BOUNCE_PCT):
         throttled = max(1, int(cap * THROTTLE_FACTOR))
         print(f"[email_handoff_sequence] auto-throttle: identity {identity['id']} bounced "
               f"{row['bounced']}/{row['n']} last send day -> cap {cap} -> {throttled}")

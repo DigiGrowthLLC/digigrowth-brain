@@ -27,12 +27,17 @@ def test_clean_day_keeps_cap():
     assert _cap(20, 0) == h.DAILY_CAP_PER_IDENTITY
 
 
-def test_two_percent_bounces_halve_cap():
-    assert _cap(50, 1) == h.DAILY_CAP_PER_IDENTITY // 2
+def test_two_bounces_at_ten_percent_halve_cap():
+    assert _cap(20, 2) == h.DAILY_CAP_PER_IDENTITY // 2
 
 
-def test_below_threshold_keeps_cap():
-    assert _cap(100, 1) == h.DAILY_CAP_PER_IDENTITY
+def test_single_bounce_never_throttles():
+    assert _cap(20, 1) == h.DAILY_CAP_PER_IDENTITY
+    assert _cap(10, 1) == h.DAILY_CAP_PER_IDENTITY
+
+
+def test_below_percent_threshold_keeps_cap():
+    assert _cap(100, 3) == h.DAILY_CAP_PER_IDENTITY
 
 
 def test_tiny_day_cannot_trip():
