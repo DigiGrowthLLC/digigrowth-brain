@@ -238,6 +238,9 @@ section.alt{background:linear-gradient(180deg,rgba(11,18,48,.85),rgba(7,12,31,.6
 .ap .who b{display:block;font-size:15.5px}
 .ap .who span{font-size:13px;color:var(--muted)}
 .ap .ctl{display:grid;gap:10px;min-width:0}
+.dt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dt .q{font-size:13px;color:var(--muted);width:100%}
+.dt .dv{padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--ink);font:500 14px 'Space Grotesk',sans-serif;color-scheme:dark}
 .seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .seg .q{font-size:12.5px;color:var(--dim);width:150px}
 .opt{padding:8px 14px;border-radius:9px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--ink);font:600 14px 'Space Grotesk',sans-serif;cursor:pointer}
@@ -472,13 +475,21 @@ function row(a){var el=document.createElement('div');el.className='ap';
 el.innerHTML='<div class="who"><b>'+esc(a.name)+'</b><span>Last visit '+esc(a.last_visit)+'</span></div><div class="ctl"><div class="seg">'+
 '<button type="button" class="opt neg" data-v="ended">Their care has ended</button>'+
 '<button type="button" class="opt pos" data-v="still_in_care">Still in care with us</button></div>'+
+'<div class="dt" hidden><label class="q"></label><input type="date" class="dv"><button type="button" class="btn sv">Save</button>'+
+'<button type="button" class="opt bk">Back</button></div>'+
 '<div class="row"><span class="ok" hidden>Saved</span><span class="bad" hidden></span></div></div>';
-el.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){
-var ok=el.querySelector('.ok'),bad=el.querySelector('.bad');bad.hidden=true;
-el.querySelectorAll('.opt').forEach(function(x){x.disabled=true});
-fetch(base+'/'+a.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answer:b.dataset.v})})
+var ans=null,dt=el.querySelector('.dt'),dv=el.querySelector('.dv'),sv=el.querySelector('.sv'),seg=el.querySelector('.seg'),
+ok=el.querySelector('.ok'),bad=el.querySelector('.bad');
+el.querySelectorAll('.seg .opt').forEach(function(b){b.onclick=function(){ans=b.dataset.v;bad.hidden=true;
+el.querySelectorAll('.seg .opt').forEach(function(x){x.classList.toggle('on',x===b)});
+dt.querySelector('.q').textContent=ans==='ended'?'When did their care end? (If it ends soon, pick that date.)':'Until when will they be in care with you?';
+dt.hidden=false;dv.focus()}});
+el.querySelector('.bk').onclick=function(){dt.hidden=true;ans=null;bad.hidden=true;el.querySelectorAll('.seg .opt').forEach(function(x){x.classList.remove('on')})};
+sv.onclick=function(){bad.hidden=true;if(!dv.value){bad.textContent='Pick a date first.';bad.hidden=false;return}
+sv.disabled=true;
+fetch(base+'/'+a.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answer:ans,date:dv.value})})
 .then(function(r){if(!r.ok)throw 0;ok.hidden=false;setTimeout(function(){el.remove();left()},700)})
-.catch(function(){el.querySelectorAll('.opt').forEach(function(x){x.disabled=false});bad.textContent="That didn't save. Please try again.";bad.hidden=false})}});
+.catch(function(){sv.disabled=false;bad.textContent="That didn't save. Please try again.";bad.hidden=false})};
 return el}
 fetch(base).then(function(r){if(!r.ok)throw 0;return r.json()})
 .then(function(d){(d.checks||[]).forEach(function(a){box.appendChild(row(a))});left()})
@@ -702,8 +713,8 @@ def render_html(report: dict) -> str:
             head("Quick check", "check", "Are these patients still in care with you?",
                  "According to our records, these patients finished their plan of care. Before we send anyone a "
                  "check-in or offer, we want to be sure we're not texting someone you've quietly rebooked or are "
-                 "still treating. Tap one for each patient. Anyone you confirm is finished may get an occasional "
-                 "check-in text; anyone still in care is left completely alone.")
+                 "still treating. Tap one for each patient and give us the date, so a check-in never goes out too early. "
+                 "Anyone you confirm is finished may get an occasional check-in text later; anyone still in care is left completely alone.")
             + '<div class="card appts reveal" id="ccCard"><div class="ap-empty" id="ccMsg">Loading...</div>'
               '<div id="ccList"></div></div>', "carecheck"))
 

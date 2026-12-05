@@ -68,12 +68,17 @@ CONFIRM_DAYS = 120  # an unconfirmed end of care is asked about for this long af
 # care_end_answer / care_end_answered_at (the clinic's answer to "are they still in care?").
 _OLDER = f"x.last_visit IS NOT NULL AND x.last_visit <= now() - interval '{ACTIVE_DAYS} days'"
 _ANS_ENDED = "x.care_end_answer = 'ended' AND x.care_end_answered_at >= x.last_visit"
-_ANS_IN_CARE = f"x.care_end_answer = 'still_in_care' AND x.care_end_answered_at > now() - interval '{ACTIVE_DAYS} days'"
+# "Still in care until <date>"; with no date, 60 days from the answer.
+_ANS_IN_CARE = (f"x.care_end_answer = 'still_in_care' AND "
+                f"coalesce(x.care_end_date, (x.care_end_answered_at + interval '{ACTIVE_DAYS} days')::date) >= current_date")
+# "Care ended on <date>" with a date still ahead: they are in care until then.
+_ENDS_LATER = "x.care_end_answer = 'ended' AND x.care_end_date > current_date"
 _UNCONFIRMED = (f"({_OLDER}) AND NOT x.upcoming AND NOT x.react AND NOT ({_ANS_ENDED}) AND NOT ({_ANS_IN_CARE}) "
                 f"AND x.last_visit > now() - interval '{CONFIRM_DAYS} days'")
 
 _STAGE_SQL = f"""CASE
     WHEN x.upcoming THEN 'booked'
+    WHEN {_ENDS_LATER} THEN 'active'
     WHEN x.last_visit > now() - interval '{ACTIVE_DAYS} days' THEN 'active'
     WHEN x.react THEN 'reactivated'
     WHEN {_OLDER} AND ({_ANS_ENDED}) THEN 'inactive'
@@ -86,7 +91,7 @@ _STAGE_SQL = f"""CASE
     ELSE 'lead'
 END"""
 
-_FACTS_SQL = f"""SELECT c.id, c.lead_source, c.care_end_answer, c.care_end_answered_at,
+_FACTS_SQL = f"""SELECT c.id, c.lead_source, c.care_end_answer, c.care_end_answered_at, c.care_end_date,
     (SELECT max(a.appointment_at) FROM appointment_reminders a
       WHERE {_APPT} AND a.status != 'canceled' AND coalesce(a.outcome_show, '') != 'no_show'
         AND a.appointment_at <= now()) AS last_visit,
@@ -183,14 +188,27 @@ async def pending_checks(conn, client_id: int) -> list[dict]:
              "last_visit": r["care_end_last_visit"]} for r in rows]
 
 
-async def answer_check(conn, client_id: int, contact_id: str, answer: str) -> bool:
-    """The clinic's answer: 'ended' (care is over) or 'still_in_care'."""
+async def answer_check(conn, client_id: int, contact_id: str, answer: str, on: str | None = None) -> bool:
+    """The clinic's answer: 'ended' (care is over, `on` = the date it ended, or
+    will end) or 'still_in_care' (`on` = until when). The date keeps the
+    check-in timing honest: a check-in waits ACTIVE_DAYS after the end date."""
+    import datetime
     if answer not in ("ended", "still_in_care"):
         raise ValueError("answer must be 'ended' or 'still_in_care'")
+    when = None
+    if on:
+        try:
+            when = datetime.date.fromisoformat(str(on)[:10])
+        except ValueError:
+            raise ValueError("date must look like 2026-12-05")
+        today = datetime.date.today()
+        if when < today - datetime.timedelta(days=366) or when > today + datetime.timedelta(days=366):
+            raise ValueError("that date is more than a year away")
     ok = await conn.fetchval(
-        """UPDATE contacts SET care_end_answer = $3, care_end_answered_at = now(), care_end_pending = false
+        """UPDATE contacts SET care_end_answer = $3, care_end_answered_at = now(), care_end_date = $4,
+                  care_end_pending = false
            WHERE id = $1 AND client_id = $2 AND NOT is_client_anchor RETURNING true""",
-        contact_id, client_id, answer)
+        contact_id, client_id, answer, when)
     if ok:
         await refresh_stages()
     return bool(ok)

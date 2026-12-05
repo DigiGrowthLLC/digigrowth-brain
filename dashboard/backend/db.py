@@ -646,6 +646,7 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_end_last_visit TIMESTAMPTZ;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_end_answer TEXT;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_end_answered_at TIMESTAMPTZ;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_end_date DATE;  -- 'ended': when care ended; 'still_in_care': until when
             -- Self-hosted onboarding videos (R2) with a thumbnail; when set, the
             -- portal plays these instead of embed_url.
             ALTER TABLE onboarding_videos ADD COLUMN IF NOT EXISTS video_r2_key TEXT;

@@ -220,6 +220,9 @@ def _excluded_sql(playbook: str, per_enrollment: bool = False) -> str:
     # offer also skips Inactive patients (they only get the check-in).
     stage_block = (f"OR {lead_flags.STAGE_BLOCK_SQL} OR c.care_stage = 'inactive'" if playbook == "last_call"
                    else f"OR {lead_flags.STAGE_BLOCK_SQL}")
+    # A clinic-confirmed end of care date: the check-in waits 60 days after it.
+    if playbook != "last_call":
+        stage_block += " OR (c.care_end_answer = 'ended' AND c.care_end_date > current_date - 60)"
     return rf"""(
     {lead_flags.UNQUALIFIED_SQL}
     {stage_block}

@@ -125,7 +125,7 @@ async def report_answer_care_check(slug: str, contact_id: str, body: dict):
     async with pool.acquire() as conn:
         rc = await _report_client(conn, slug)
         try:
-            ok = await care_stage.answer_check(conn, rc["client_id"], contact_id, (body or {}).get("answer"))
+            ok = await care_stage.answer_check(conn, rc["client_id"], contact_id, (body or {}).get("answer"), (body or {}).get("date"))
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
     if not ok:
