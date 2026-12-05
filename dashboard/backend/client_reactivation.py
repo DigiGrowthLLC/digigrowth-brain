@@ -153,7 +153,6 @@ SEND_START_HOUR = 10
 SEND_END_HOUR = 18
 # A reply this long after the last touch still counts as a reply to it.
 _REPLY_GRACE = timedelta(days=3)
-_STOP_LINE = "Reply STOP to opt out."
 
 _PHONE_MATCH = r"right(regexp_replace({a}, '\D', '', 'g'), 10) = right(regexp_replace({b}, '\D', '', 'g'), 10)"
 
@@ -512,7 +511,7 @@ def touches_for(base: list[dict], playbook: str, enrollment: dict, ctx: dict | N
 
 async def _send_touch(campaign: dict, enrollment: dict, touch_num: int, touches: list[dict], ctx: dict) -> str:
     """Returns 'sent', 'skipped' (the send was refused, e.g. opted out
-    since) or 'failed'."""
+    since), 'invalid' (Twilio says it isn't a real number) or 'failed'."""
     import client_sms
     import response_ai
 
@@ -534,8 +533,9 @@ async def _send_touch(campaign: dict, enrollment: dict, touch_num: int, touches:
             "previous_offer": enrollment.get("offer_sent") if cycle > 1 else None,
         },
     ) or template
-    if not enrollment["touches_sent"] and cycle == 1 and "stop" not in text.lower():
-        text = f"{text} {_STOP_LINE}"
+    # No "Reply STOP to opt out" line (Dylan, 2026-12-05): database leads
+    # already know the clinic and Meta leads opted in. A STOP reply is still
+    # honored (webhook + 21610 below).
     try:
         await client_sms.send_client_sms(campaign["client_id"], phone, text, stage=f"reactivation_touch{touch_num}")
     except Exception as e:
@@ -543,6 +543,9 @@ async def _send_touch(campaign: dict, enrollment: dict, touch_num: int, touches:
         if "21610" in str(e):
             await lead_flags.set_opted_out(campaign["client_id"], phone, True)
             return "skipped"
+        if "21211" in str(e) or "Invalid 'To' Phone Number" in str(e):
+            # Not a real number (e.g. +1130...): retrying every pass never works.
+            return "invalid"
         print(f"[client_reactivation] touch {touch_num} failed for campaign={campaign['id']} phone={phone}: {e}")
         return "failed"
     return "sent"
@@ -753,6 +756,8 @@ async def _run_campaign(campaign: dict, now: datetime) -> None:
                     budget -= 1
             elif result == "skipped":
                 await _end(conn, e["id"], "opted_out", "Opted out of texts")
+            elif result == "invalid":
+                await _end(conn, e["id"], "excluded", "Phone number isn't a valid US number")
             # 'failed' stays open and is retried next pass.
 
         # Check-in and last call never finish: their 90 / 30-day rounds keep going.

@@ -2920,7 +2920,7 @@ function ReactivationCampaignEditor({ clientId, options, campaign, onSaved, onCa
         + ADD TOUCH
       </button>
       <div style={{ fontSize: 11, color: "#5a7aa0", marginTop: 6 }}>
-        Use {"{first_name}"}, {"{sender}"}, {"{business}"}, {"{checkin_question}"} (e.g. "how's your shoulder been doing?" from their tags), {"{offer}"} and {"{end_day}"}. "Reply STOP to opt out." is added to the first text automatically. Sends 10am-6pm, Monday-Saturday, clinic time.{lastCall ? " CALL = the voice agent calls first if they consented to calls, and texts only if they don't pick up." : " Check-ins repeat every 90 days, building on the last conversation, until they book or say no."}
+        Use {"{first_name}"}, {"{sender}"}, {"{business}"}, {"{checkin_question}"} (e.g. "how's your shoulder been doing?" from their tags), {"{offer}"} and {"{end_day}"}. No "Reply STOP" line is added (they know the clinic or opted in); a STOP reply still opts them out. Sends 10am-6pm, Monday-Saturday, clinic time.{lastCall ? " CALL = the voice agent calls first if they consented to calls, and texts only if they don't pick up." : " Check-ins repeat every 90 days, building on the last conversation, until they book or say no."}
       </div>
 
       <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
