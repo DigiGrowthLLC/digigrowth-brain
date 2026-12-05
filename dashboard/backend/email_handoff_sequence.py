@@ -148,6 +148,39 @@ def daily_cap(identity: dict) -> int:
     )
     return min(DAILY_CAP_PER_IDENTITY, RAMP_START + RAMP_STEP * business_days)
 
+
+# Auto-throttle (Dylan, 2026-12-05; mirrors Instantly's rule): a mailbox whose
+# most recent send day (before today, ET) had >= THROTTLE_BOUNCE_PCT bounces
+# sends THROTTLE_FACTOR of its normal cap today. It recovers by itself once a
+# later send day comes in under the threshold. Needs THROTTLE_MIN_SENDS that
+# day so a tiny day can't trip it. The slower bounce/health demotion in
+# identity_warmup.run_health_check still applies on top.
+THROTTLE_BOUNCE_PCT = 2.0
+THROTTLE_FACTOR = 0.5
+THROTTLE_MIN_SENDS = 8
+
+
+async def effective_cap(conn, identity: dict) -> int:
+    """daily_cap(), halved (min 1) when this identity's last send day bounced
+    at THROTTLE_BOUNCE_PCT or more. Test sends are ignored."""
+    cap = daily_cap(identity)
+    row = await conn.fetchrow(
+        """SELECT count(*) AS n, count(*) FILTER (WHERE bounced_at IS NOT NULL) AS bounced
+           FROM email_messages
+           WHERE direction = 'outbound' AND COALESCE(is_test, false) = false AND thread_id LIKE $1
+             AND (sent_at AT TIME ZONE 'America/New_York')::date = (
+                 SELECT max((sent_at AT TIME ZONE 'America/New_York')::date) FROM email_messages
+                 WHERE direction = 'outbound' AND COALESCE(is_test, false) = false AND thread_id LIKE $1
+                   AND (sent_at AT TIME ZONE 'America/New_York')::date < (now() AT TIME ZONE 'America/New_York')::date)""",
+        f"identity-{identity['id']}-%",
+    )
+    if row and row["n"] >= THROTTLE_MIN_SENDS and 100.0 * row["bounced"] / row["n"] >= THROTTLE_BOUNCE_PCT:
+        throttled = max(1, int(cap * THROTTLE_FACTOR))
+        print(f"[email_handoff_sequence] auto-throttle: identity {identity['id']} bounced "
+              f"{row['bounced']}/{row['n']} last send day -> cap {cap} -> {throttled}")
+        return throttled
+    return cap
+
 # {loom} is the prospect's personalized outreach video (outreach_video.py,
 # generated server-side at enrollment). A touch whose template uses {loom}
 # waits for the video; after LOOM_MAX_ATTEMPTS failed generations it sends
@@ -523,7 +556,7 @@ async def _send_touch(conn, row: dict, instance: str, templates: dict) -> bool:
     if not identity:
         print(f"[email_handoff_sequence] no active identity available for {email} — will retry next poll")
         return False
-    if await _sent_today(conn, identity["id"]) >= daily_cap(identity):
+    if await _sent_today(conn, identity["id"]) >= await effective_cap(conn, identity):
         return False  # today's cap hit — queued until 8am tomorrow
     body = await email_personalize.personalize(body, row)
 
