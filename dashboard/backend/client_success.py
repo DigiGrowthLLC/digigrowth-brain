@@ -346,6 +346,14 @@ async def gather(client_id: int, kind: str) -> dict:
             data["lead_quality"] = await csm_extras.lead_quality_summary(conn, client_id)
     except Exception as e:
         print(f"[client_success] lead quality summary failed for {client_id}: {e}")
+    try:
+        import care_stage
+        await care_stage.refresh_stages()
+        async with pool.acquire() as conn:
+            data["care_checks"] = [{"name": c["name"], "last_visit": c["last_visit"].isoformat() if c["last_visit"] else None}
+                                   for c in await care_stage.pending_checks(conn, client_id)]
+    except Exception as e:
+        print(f"[client_success] care checks failed for {client_id}: {e}")
     launched = win["launched_at"] or (datetime.now(timezone.utc) - timedelta(days=90))
     # Google review campaign (review_campaign.py): review texts + rating growth,
     # compared with the previous weekly (weekly) or the first one (final).

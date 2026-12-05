@@ -1488,7 +1488,7 @@ _LEAD_FIELDS = ("business", "owner", "phone", "email", "website", "city", "state
 
 
 @router.get("/{token}/leads")
-async def portal_list_leads(token: str, tag: Optional[str] = None):
+async def portal_list_leads(token: str, tag: Optional[str] = None, stage: Optional[str] = None):
     """Excludes the anchor contact (is_client_anchor) — that's Dylan's own
     internal sales-pipeline contact for this business (see portal_stats()'s
     comment), not a lead the client's own business generated. Without this
@@ -1501,6 +1501,9 @@ async def portal_list_leads(token: str, tag: Optional[str] = None):
     if tag:
         params.append(tag)
         conditions.append(f"${len(params)} = ANY(tags)")
+    if stage:
+        params.append(stage)
+        conditions.append(f"coalesce(care_stage, 'lead') = ${len(params)}")
     pool = await get_pool()
     async with pool.acquire() as conn:
         rows = await conn.fetch(
@@ -1619,6 +1622,42 @@ async def portal_create_tag(token: str, body: dict):
             name, body.get("color") or "#3a7bd5",
         )
     return dict(row)
+
+
+@router.put("/{token}/leads/{contact_id}/stage")
+async def portal_set_lead_stage(token: str, contact_id: str, body: dict):
+    """Set a lead's care stage by hand (lead / booked / active / inactive /
+    reactivated), or "auto" to hand it back to the automatic stage. See
+    care_stage.py."""
+    import care_stage
+    client = await get_client_from_token(token)
+    pool = await get_pool()
+    try:
+        async with pool.acquire() as conn:
+            row = await care_stage.set_stage(conn, client["id"], contact_id, body.get("stage"), "client")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not row:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    return row
+
+
+@router.post("/{token}/leads/bulk-stage")
+async def portal_bulk_set_stage(token: str, body: dict):
+    """Same as the single route for a list of lead ids (body: ids, stage)."""
+    import care_stage
+    client = await get_client_from_token(token)
+    ids = [str(i) for i in (body.get("ids") or [])][:500]
+    pool = await get_pool()
+    n = 0
+    try:
+        async with pool.acquire() as conn:
+            for cid in ids:
+                if await care_stage.set_stage(conn, client["id"], cid, body.get("stage"), "client"):
+                    n += 1
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"updated": n}
 
 
 @router.post("/{token}/leads/{contact_id}/tags")

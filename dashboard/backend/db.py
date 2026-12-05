@@ -637,6 +637,15 @@ async def _create_schema(pool: asyncpg.Pool):
                 WHERE client_cancel_sequence_sent_at IS NOT NULL AND client_cancel_steps_sent = '{}';
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS is_client_anchor BOOLEAN NOT NULL DEFAULT false;
+            -- Care stage (care_stage.py): lead / booked / active / inactive / reactivated.
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_stage TEXT;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_stage_manual BOOLEAN NOT NULL DEFAULT false;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_stage_at TIMESTAMPTZ;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_stage_by TEXT;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_end_pending BOOLEAN NOT NULL DEFAULT false;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_end_last_visit TIMESTAMPTZ;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_end_answer TEXT;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_end_answered_at TIMESTAMPTZ;
             -- Self-hosted onboarding videos (R2) with a thumbnail; when set, the
             -- portal plays these instead of embed_url.
             ALTER TABLE onboarding_videos ADD COLUMN IF NOT EXISTS video_r2_key TEXT;

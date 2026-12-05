@@ -32,6 +32,7 @@ import client_appointment_reminders
 import client_ai_lessons
 import client_appointment_sequence
 import client_followup_sequence
+import care_stage
 import client_reactivation
 import client_dm_agent
 import client_voice_agent
@@ -503,6 +504,13 @@ async def lifespan(app: FastAPI):
         IntervalTrigger(minutes=5),
         id="client-appointment-sequence",
         replace_existing=True,
+    )
+    scheduler.add_job(
+        care_stage.refresh_stages,
+        IntervalTrigger(minutes=2),
+        id="care-stage-refresh",
+        replace_existing=True,
+        next_run_time=datetime.now(timezone.utc) + timedelta(seconds=10),
     )
     scheduler.add_job(
         client_followup_sequence.send_due_touches,

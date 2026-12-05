@@ -2472,6 +2472,33 @@ function parseLeadCSV(text) {
 // Small colored pill matching the internal CRM's tag chip look — same
 // palette convention (tag.color as the border/text, a translucent fill of
 // the same hue) as CRMPanel.jsx's TagChip.
+// Care stage (care_stage.py): where a lead is in their relationship with the
+// clinic. Automatic by default; picking one here overrides it until "Automatic".
+const CARE_STAGES = [
+  { key: "lead", label: "Lead", color: "#3a7bd5" },
+  { key: "booked", label: "Booked", color: "#f0a028" },
+  { key: "active", label: "Active patient", color: "#2fbf71" },
+  { key: "inactive", label: "Inactive patient", color: "#8a9cc0" },
+  { key: "reactivated", label: "Reactivated", color: "#b06af0" },
+];
+
+function StageSelect({ lead, onChange, style }) {
+  const cur = lead.care_stage || "lead";
+  const meta = CARE_STAGES.find((x) => x.key === cur) || CARE_STAGES[0];
+  return (
+    <select
+      className="dg-input"
+      value={lead.care_stage_manual ? cur : "auto"}
+      onChange={(e) => onChange(e.target.value)}
+      title={lead.care_stage_manual ? "Set by hand" : "Automatic"}
+      style={{ fontSize: 11, padding: "3px 6px", color: meta.color, background: "#080c14", ...style }}
+    >
+      <option value="auto">{`Automatic (${meta.label})`}</option>
+      {CARE_STAGES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+    </select>
+  );
+}
+
 function TagChip({ tag, onRemove }) {
   const color = tag.color || "#3a7bd5";
   return (
@@ -2720,6 +2747,18 @@ function LeadDrawer({ token, lead, allTags, calendlyUrl, onClose, onUpdated, onD
     setTagPick("");
   };
 
+  const setStage = async (stage) => {
+    const r = await fetch(`/portal-api/${token}/leads/${lead.id}/stage`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stage }),
+    });
+    if (r.ok) {
+      const updated = await r.json();
+      setDisplay(updated);
+      onUpdated(updated);
+    }
+  };
+
   const removeTag = async (tagName) => {
     const r = await fetch(`/portal-api/${token}/leads/${lead.id}/tags/${encodeURIComponent(tagName)}`, { method: "DELETE" });
     if (r.ok) {
@@ -2883,6 +2922,14 @@ function LeadDrawer({ token, lead, allTags, calendlyUrl, onClose, onUpdated, onD
           >
             📅 Book Appointment
           </button>
+
+          <div>
+            <div style={{ ...labelStyle, marginBottom: 10 }}>STAGE</div>
+            <StageSelect lead={display} onChange={setStage} style={{ width: "100%", fontSize: 12, padding: "8px 10px" }} />
+            <div style={{ fontSize: 10, color: "#5a7aa0", marginTop: 6 }}>
+              Booked and active patients never get marketing texts. Inactive patients only get the occasional check-in.
+            </div>
+          </div>
 
           <div>
             <div style={{ ...labelStyle, marginBottom: 10 }}>TAGS</div>
@@ -3058,6 +3105,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
   // own leads via the portal_add_lead_tag/portal_remove_lead_tag endpoints.
   const [allTags, setAllTags] = useState([]);
   const [activeTag, setActiveTag] = useState("");
+  const [activeStage, setActiveStage] = useState("");
   const [tagPickFor, setTagPickFor] = useState(null); // lead id currently showing the "add tag" picker
   const [selectedLead, setSelectedLead] = useState(null); // lead currently open in the contact card drawer
 
@@ -3070,14 +3118,16 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
 
   const load = async () => {
     setLoading(true);
-    const qs = activeTag ? `?tag=${encodeURIComponent(activeTag)}` : "";
-    const r = await fetch(`/portal-api/${token}/leads${qs}`);
+    const qp = [];
+    if (activeTag) qp.push(`tag=${encodeURIComponent(activeTag)}`);
+    if (activeStage) qp.push(`stage=${encodeURIComponent(activeStage)}`);
+    const r = await fetch(`/portal-api/${token}/leads${qp.length ? `?${qp.join("&")}` : ""}`);
     if (r.ok) setLeads(await r.json());
     setLoading(false);
   };
 
   useEffect(() => { loadTags(); /* eslint-disable-next-line */ }, [token]);
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [token, activeTag]);
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [token, activeTag, activeStage]);
 
   const addTagToLead = async (leadId, tagName) => {
     if (!tagName.trim()) return;
@@ -3099,6 +3149,28 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
   });
   const allSelected = leads.length > 0 && leads.every((l) => selected.has(l.id));
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(leads.map((l) => l.id)));
+
+  const setLeadStage = async (leadId, stage) => {
+    const r = await fetch(`/portal-api/${token}/leads/${leadId}/stage`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stage }),
+    });
+    if (r.ok) {
+      const updated = await r.json();
+      setLeads((prev) => prev.map((l) => (l.id === leadId ? updated : l)));
+    }
+  };
+
+  const bulkSetStage = async (stage) => {
+    if (!stage) return;
+    setBulkErr("");
+    const r = await fetch(`/portal-api/${token}/leads/bulk-stage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: [...selected], stage }),
+    });
+    if (r.ok) { setSelected(new Set()); load(); }
+    else { const d = await r.json().catch(() => ({})); setBulkErr(d.detail || "Update failed."); }
+  };
 
   // Two clicks (Delete N -> Yes, delete) instead of a browser confirm().
   const bulkDelete = async () => {
@@ -3213,6 +3285,15 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
         <SectionHeading>Leads ({leads.length})</SectionHeading>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <select
+            className="dg-input"
+            value={activeStage}
+            onChange={(e) => setActiveStage(e.target.value)}
+            style={{ fontSize: 11, padding: "6px 10px", width: 150 }}
+          >
+            <option value="">All stages</option>
+            {CARE_STAGES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+          </select>
           <select
             className="dg-input"
             value={activeTag}
@@ -3345,6 +3426,12 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
             </>
           ) : (
             <>
+              <select className="dg-input" value="" onChange={(e) => bulkSetStage(e.target.value)}
+                style={{ fontSize: 11, padding: "4px 8px", background: "#080c14" }}>
+                <option value="">Set stage…</option>
+                <option value="auto">Automatic</option>
+                {CARE_STAGES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+              </select>
               <button className="btn btn-secondary" style={{ fontSize: 11 }} onClick={() => setSelected(new Set())}>Clear</button>
               <button className="btn" onClick={() => setConfirmBulk(true)}
                 style={{ fontSize: 11, background: "transparent", border: "1px solid rgba(220,60,60,0.35)", color: "#f06060" }}>
@@ -3362,14 +3449,14 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
               <th style={{ width: 32, padding: "10px 0 10px 14px" }}>
                 <input type="checkbox" checked={allSelected} onChange={toggleAll} title="Select all" style={{ cursor: "pointer" }} />
               </th>
-              {["Name", "Phone", "Email", "Tags"].map((h) => (
+              {["Name", "Phone", "Email", "Stage", "Tags"].map((h) => (
                 <th key={h} style={{ textAlign: "left", padding: "10px 14px", fontSize: 10, color: "#5a6f8f", fontFamily: "'Share Tech Mono', monospace", letterSpacing: "0.05em" }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {!loading && leads.length === 0 && (
-              <tr><td colSpan={5} style={{ padding: 20, textAlign: "center", color: "#5a7aa0", fontSize: 12 }}>No leads yet.</td></tr>
+              <tr><td colSpan={6} style={{ padding: 20, textAlign: "center", color: "#5a7aa0", fontSize: 12 }}>No leads yet.</td></tr>
             )}
             {leads.map((l) => (
               <tr
@@ -3385,6 +3472,9 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
                 <td style={{ padding: "10px 14px", fontSize: 12, color: "#f0f4ff" }}>{leadName(l) || "—"}</td>
                 <td style={{ padding: "10px 14px", fontSize: 12, color: "#8a9cc0" }}>{l.phone || "—"}</td>
                 <td style={{ padding: "10px 14px", fontSize: 12, color: "#8a9cc0" }}>{l.email || "—"}</td>
+                <td style={{ padding: "10px 14px" }} onClick={(e) => e.stopPropagation()}>
+                  <StageSelect lead={l} onChange={(v) => setLeadStage(l.id, v)} style={{ width: 150 }} />
+                </td>
                 <td style={{ padding: "10px 14px", fontSize: 12 }} onClick={(e) => e.stopPropagation()}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center" }}>
                     {(l.tags || []).map((tagName) => (

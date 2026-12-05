@@ -178,6 +178,7 @@ async def maybe_enroll(client_id: int, phone: str) -> None:
                   AND coalesce(c.phone, '') != ''
                   AND right(regexp_replace(c.phone, '\D', '', 'g'), 10) = right(regexp_replace($2, '\D', '', 'g'), 10)
                   AND NOT {_BOOKED_SQL} AND NOT {lead_flags.UNQUALIFIED_SQL} AND NOT {_PAUSED_SQL}
+                  AND NOT {lead_flags.STAGE_BLOCK_SQL} AND coalesce(c.care_stage, '') != 'inactive'
                   AND NOT {_IN_REACTIVATION_SQL}
                 """,
                 client_id, phone,
@@ -240,6 +241,7 @@ async def _send_unenrolled_checkins(conn, now: datetime) -> None:
                           = right(regexp_replace(c.phone, '\D', '', 'g'), 10))
                      AND a.status != 'canceled' AND a.appointment_at > now()
                ) OR {lead_flags.UNQUALIFIED_SQL} OR {lead_flags.OPTED_OUT_SQL} OR {lead_flags.DONT_CONTACT_SQL}
+                 OR {lead_flags.STAGE_BLOCK_SQL} OR c.care_stage = 'inactive'
                  OR {_PAUSED_SQL}) AS drop_it
         FROM contacts c
         JOIN clients cl ON cl.id = c.client_id
@@ -276,7 +278,8 @@ async def send_due_touches():
             f"UPDATE contacts c SET client_followup_enrolled_at = NULL, {_CLEAR_CYCLE}, "
             "client_followup_snooze_until = NULL, client_followup_snooze_note = NULL "
             f"WHERE c.client_followup_enrolled_at IS NOT NULL "
-            f"AND ({_BOOKED_SQL} OR {lead_flags.UNQUALIFIED_SQL} OR {_PAUSED_SQL} OR {_IN_REACTIVATION_SQL})"
+            f"AND ({_BOOKED_SQL} OR {lead_flags.UNQUALIFIED_SQL} OR {_PAUSED_SQL} OR {_IN_REACTIVATION_SQL}"
+            f" OR {lead_flags.STAGE_BLOCK_SQL} OR c.care_stage = 'inactive')"
         )
         await _send_unenrolled_checkins(conn, now)
         rows = await conn.fetch(

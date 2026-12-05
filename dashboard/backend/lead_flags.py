@@ -76,6 +76,10 @@ DONT_CONTACT_SQL = r"""EXISTS (
     WHERE lower(regexp_replace(dt, '[^A-Za-z]', '', 'g')) IN ('dontcontact', 'donotcontact', 'dnc', 'donotcall')
 )"""
 
+# Care stage (care_stage.py): someone booked, in care or already reactivated is
+# never sent marketing (follow-ups, offers, check-ins).
+STAGE_BLOCK_SQL = "coalesce(c.care_stage, '') IN ('booked', 'active', 'reactivated')"
+
 OPTED_OUT_SQL = r"""EXISTS (
     SELECT 1 FROM unnest(coalesce(c.tags, '{}')) ot
     WHERE lower(regexp_replace(ot, '[^A-Za-z]', '', 'g')) = 'smsoptedout'

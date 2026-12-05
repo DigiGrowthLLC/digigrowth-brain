@@ -98,6 +98,41 @@ async def report_open_appointments(slug: str):
     return {"appointments": out}
 
 
+@router.get("/report/{slug}/care-checks", include_in_schema=False)
+async def report_care_checks(slug: str):
+    """Patients whose care looks finished, for the report's "are they still in
+    care?" section (care_stage.pending_checks)."""
+    import care_stage
+    from timezone_lookup import clinic_timezone
+    from zoneinfo import ZoneInfo
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rc = await _report_client(conn, slug)
+        tz = ZoneInfo(await clinic_timezone(conn, rc["client_id"]))
+        rows = await care_stage.pending_checks(conn, rc["client_id"])
+    out = []
+    for r in rows:
+        at = r["last_visit"].astimezone(tz) if r["last_visit"] else None
+        out.append({"id": r["id"], "name": r["name"],
+                    "last_visit": f"{at.strftime('%B')} {at.day}" if at else ""})
+    return {"checks": out}
+
+
+@router.post("/report/{slug}/care-checks/{contact_id}", include_in_schema=False)
+async def report_answer_care_check(slug: str, contact_id: str, body: dict):
+    import care_stage
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rc = await _report_client(conn, slug)
+        try:
+            ok = await care_stage.answer_check(conn, rc["client_id"], contact_id, (body or {}).get("answer"))
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+    if not ok:
+        raise HTTPException(status_code=404, detail="Patient not found")
+    return {"ok": True}
+
+
 @router.get("/report/{slug}/live", include_in_schema=False)
 async def report_live_numbers(slug: str):
     """Current show-up / new-patient numbers for a report's period (Dylan,

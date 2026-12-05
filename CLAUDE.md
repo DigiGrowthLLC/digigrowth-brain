@@ -35,6 +35,7 @@ Full-stack client acquisition platform. Stack: React + Vite frontend, FastAPI + 
 - Plan of care + Google review campaign — `review_campaign.py`, `PatientOutcomeCard.jsx`
 - Sales tracking + Fireflies — `sales_tracking.py`
 - Client retention — `client_retention.py`
+- Care stage (lead/booked/active/inactive/reactivated; gates all marketing, report confirms care ended) — `care_stage.py`
 - Bookkeeping — `finance_auto.py`. **New client-side Claude calls must call `ai_usage.record(response, feature, client_id)`**
 - Per-client services + portal intake — `client_services.py`
 - Domains — OS `os.digigrowthllc.com`, portals `portal.digigrowthllc.com`, booking `booking.digigrowthllc.com`, all via the Cloudflare Worker `cloudflare/os-portal-proxy.js`. `DASHBOARD_URL` stays the Railway URL

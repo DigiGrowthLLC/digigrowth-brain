@@ -456,6 +456,37 @@ fetch(base).then(function(r){if(!r.ok)throw 0;return r.json()})
 '''
 
 
+# "Are they still in care?": loads GET /report/<slug>/care-checks, answers with
+# POST /report/<slug>/care-checks/<id> (routers/client_success.py). Hides its
+# own section once every patient is answered.
+CARE_JS = r'''
+(function(){
+var box=document.getElementById('ccList'),msg=document.getElementById('ccMsg');if(!box)return;
+var base=location.pathname.replace(/\/$/,'')+'/care-checks';
+function esc(t){var d=document.createElement('div');d.textContent=t==null?'':t;return d.innerHTML}
+function left(){var n=box.querySelectorAll('.ap').length;
+if(!n){var sec=document.getElementById('carecheck');if(sec&&!box.dataset.fresh){sec.style.display='none'}
+msg.textContent="All set, thank you. We'll only reach out to patients you've confirmed are finished.";return}
+msg.textContent=n+(n===1?' patient to confirm.':' patients to confirm.')}
+function row(a){var el=document.createElement('div');el.className='ap';
+el.innerHTML='<div class="who"><b>'+esc(a.name)+'</b><span>Last visit '+esc(a.last_visit)+'</span></div><div class="ctl"><div class="seg">'+
+'<button type="button" class="opt neg" data-v="ended">Their care has ended</button>'+
+'<button type="button" class="opt pos" data-v="still_in_care">Still in care with us</button></div>'+
+'<div class="row"><span class="ok" hidden>Saved</span><span class="bad" hidden></span></div></div>';
+el.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){
+var ok=el.querySelector('.ok'),bad=el.querySelector('.bad');bad.hidden=true;
+el.querySelectorAll('.opt').forEach(function(x){x.disabled=true});
+fetch(base+'/'+a.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answer:b.dataset.v})})
+.then(function(r){if(!r.ok)throw 0;ok.hidden=false;setTimeout(function(){el.remove();left()},700)})
+.catch(function(){el.querySelectorAll('.opt').forEach(function(x){x.disabled=false});bad.textContent="That didn't save. Please try again.";bad.hidden=false})}});
+return el}
+fetch(base).then(function(r){if(!r.ok)throw 0;return r.json()})
+.then(function(d){(d.checks||[]).forEach(function(a){box.appendChild(row(a))});left()})
+.catch(function(){msg.textContent="Couldn't load this list. Reply to Dylan and we'll sort it out."})
+})();
+'''
+
+
 def _step_width(value, top) -> float:
     """Log-scale bar width, like the portal: impressions are often 1000x bookings."""
     if not value or not top:
@@ -665,6 +696,17 @@ def render_html(report: dict) -> str:
         + '<div class="card appts reveal" id="appts"><div class="ap-empty" id="apMsg">Loading your appointments...</div>'
           '<div id="apList"></div></div>', "outcomes"))
 
+    # ---- Care-end confirmation (Dylan, 2026-12-05): only when there are patients to ask about.
+    if data.get("care_checks"):
+        add((
+            head("Quick check", "check", "Are these patients still in care with you?",
+                 "According to our records, these patients finished their plan of care. Before we send anyone a "
+                 "check-in or offer, we want to be sure we're not texting someone you've quietly rebooked or are "
+                 "still treating. Tap one for each patient. Anyone you confirm is finished may get an occasional "
+                 "check-in text; anyone still in care is left completely alone.")
+            + '<div class="card appts reveal" id="ccCard"><div class="ap-empty" id="ccMsg">Loading...</div>'
+              '<div id="ccList"></div></div>', "carecheck"))
+
     # ---- Plans of care (review_campaign.care_summary, 2026-12-01): what the
     # clinic logged after each evaluation: plan value, visits, payment, and
     # why people didn't start care.
@@ -819,7 +861,7 @@ def render_html(report: dict) -> str:
 
     # Order (Dylan, 2026-11-17): results, then what the clinic needs to do, then the read and the detail;
     # the forms near the end and the next-campaign pitch last.
-    order = ["results", "outcomes", "read", "journey", "care", "comms", "reviews", "weeks", "quality", "answers", "share", "questions", "next"]
+    order = ["results", "outcomes", "carecheck", "read", "journey", "care", "comms", "reviews", "weeks", "quality", "answers", "share", "questions", "next"]
     parts = []
     for i, sid in enumerate([o for o in order if o in blocks]):
         inner = blocks[sid].replace("{NUM}", "%02d" % (i + 1))
@@ -882,4 +924,5 @@ send({{kind:document.getElementById('kind').value,message:m,rating:picked.pulse=
 function(){{document.getElementById('msg').value='';btn.disabled=false}})}};
 }})();
 {APPTS_JS}
+{CARE_JS}
 </script></body></html>"""

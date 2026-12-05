@@ -219,6 +219,12 @@ async def send_client_sms(client_id: int, to_number: str, body: str, stage: str 
     if not manual and await lead_flags.is_unqualified(client_id, phone=to_number):
         print(f"[client_sms] {to_number} (client={client_id}) is tagged Unqualified — skipping automated SMS ({stage or 'reply'})")
         return
+    if not manual and stage:
+        import care_stage
+        cs = await care_stage.stage_for_phone(client_id, to_number)
+        if care_stage.blocks_marketing(stage, cs):
+            print(f"[client_sms] {to_number} (client={client_id}) is care stage {cs!r} — skipping marketing SMS ({stage})")
+            return
     if not manual and await lead_flags.is_opted_out(client_id, to_number):
         print(f"[client_sms] {to_number} (client={client_id}) texted STOP — skipping automated SMS ({stage or 'reply'})")
         return

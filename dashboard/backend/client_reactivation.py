@@ -216,8 +216,13 @@ def _excluded_sql(playbook: str, per_enrollment: bool = False) -> str:
         SELECT 1 FROM appointment_reminders a
         WHERE {_APPT_MATCH} AND a.appointment_at > now() - interval '60 days' AND a.status != 'canceled'
     )"""
+    # Care stage: nobody booked / in care / already reactivated; a last call's
+    # offer also skips Inactive patients (they only get the check-in).
+    stage_block = (f"OR {lead_flags.STAGE_BLOCK_SQL} OR c.care_stage = 'inactive'" if playbook == "last_call"
+                   else f"OR {lead_flags.STAGE_BLOCK_SQL}")
     return rf"""(
     {lead_flags.UNQUALIFIED_SQL}
+    {stage_block}
     OR {lead_flags.OPTED_OUT_SQL}
     OR {lead_flags.DONT_CONTACT_SQL}
     {followup}

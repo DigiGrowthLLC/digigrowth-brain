@@ -579,6 +579,21 @@ async def _enroll_from_tag(conn, contact_ids: list[str]):
         await _fire_email_handoff(dict(r))
 
 
+@router.put("/contacts/{contact_id}/stage")
+async def set_contact_stage(contact_id: str, body: dict):
+    """Set a client contact's care stage by hand, or "auto" (care_stage.py)."""
+    import care_stage
+    pool = await get_pool()
+    try:
+        async with pool.acquire() as conn:
+            row = await care_stage.set_stage(conn, None, contact_id, body.get("stage"), "dylan")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not row:
+        raise HTTPException(status_code=404, detail="Client contact not found")
+    return row
+
+
 @router.post("/contacts/{contact_id}/tags")
 async def add_contact_tag(contact_id: str, body: TagAssign):
     tag = body.tag.strip()
