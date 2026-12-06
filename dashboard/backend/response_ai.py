@@ -2053,10 +2053,14 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
         except booking_engine.BookingError as e:
             return (f"Couldn't file it: {e} Don't promise anything. Call check_availability and offer open "
                     "times, or escalate_to_human if they keep asking.")
-        who = (f"Say you'll check with {owner}" if owner else "Say you'll check with the clinic")
+        who = f"Say you'll check with {owner}" if owner else "Say you'll check with the clinic"
+        owner_note = (
+            "If you are texting AS the owner (OWNER VOICE), say \"let me check and I will text you right "
+            "back\" and do not name the owner. "
+        ) if owner else ""
         return (
             f"Request sent to the clinic for {tool_input.get('date')} {tool_input.get('time')} ({res['tz']}). "
-            f"Write ONE short text: {who} and text them right back. {'If you are texting AS the owner (OWNER VOICE), say "let me check and I will text you right back" and do not name the owner. ' if owner else ''}"
+            f"Write ONE short text: {who} and text them right back. {owner_note}"
             "Don't say they're booked and don't promise it's okay to pay in person. You won't reply again until "
             "the clinic answers; they text the lead themselves."
         )
