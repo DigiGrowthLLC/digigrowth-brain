@@ -626,6 +626,10 @@ async def send_report(report_id: int) -> dict:
                 try:
                     sms_router._send_twilio(phone, _fill(settings[f"{pre}_sms"], ctx))
                     channels.append("sms")
+                    import client_thread_log
+                    await client_thread_log.log_to_thread(
+                        conn, r["client_id"], sms_router.gsm7_safe(_fill(settings[f"{pre}_sms"], ctx)),
+                        "client_report", fallback_phone=phone)
                 except Exception as e:
                     problems.append(f"SMS failed: {e}")
             else:

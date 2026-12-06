@@ -194,6 +194,8 @@ async def provision_client_number(client_id: int, area_code: str | None = None,
 # Stages of texts that are part of the live conversation rather than a
 # sequence. None covers rows logged before AI and manual replies got their
 # own stage.
+from client_thread_log import CLIENT_DIRECTED_STAGES  # noqa: E402
+
 CONVERSATIONAL_STAGES = (None, "ai_reply", "manual_reply", "meta_lead_opener", "dm_handoff")
 
 
@@ -253,6 +255,12 @@ async def send_client_sms(client_id: int, to_number: str, body: str, stage: str 
             """,
             client_id, config["twilio_number"], to_number, body, message.sid, stage,
         )
+
+    # Texts to the client themselves (not a lead) also show in the client's OS text thread.
+    if stage in CLIENT_DIRECTED_STAGES:
+        import client_thread_log
+        async with pool.acquire() as conn:
+            await client_thread_log.log_to_thread(conn, client_id, body, stage, fallback_phone=to_number)
 
     # A conversational text (a response AI reply, the Meta lead opener, or a
     # manual portal reply) enrolls the lead in the prospect follow-up.

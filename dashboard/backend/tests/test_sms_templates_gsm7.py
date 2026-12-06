@@ -22,3 +22,11 @@ def test_reactivation_playbooks_are_gsm7():
                 if ch not in _GSM7:
                     bad.append((key, t["day"], repr(ch)))
     assert not bad, f"non-GSM-7 characters in SMS templates: {bad}"
+
+
+def test_client_directed_stages_are_thread_logged():
+    """Rule (2026-12-06): every text to a client shows in their OS text thread."""
+    import client_sms
+    import client_thread_log
+    assert "escalation_alert" in client_thread_log.CLIENT_DIRECTED_STAGES
+    assert client_sms.CLIENT_DIRECTED_STAGES is client_thread_log.CLIENT_DIRECTED_STAGES
