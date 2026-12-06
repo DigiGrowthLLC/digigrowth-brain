@@ -1148,14 +1148,16 @@ async def on_appointment_cancelled(appointment_id: int) -> None:
             pass
 
 
-async def reschedule_booking(booking_id: int, new_start_iso: str) -> dict:
+async def reschedule_booking(booking_id: int, new_start_iso: str, agent: bool = False) -> dict:
+    """Moving a confirmed booking is always free: it keeps its payment and
+    just changes the time (the new slot must be open on the calendar)."""
     pool = await get_pool()
     async with pool.acquire() as conn:
         b, ev, s, clinic, tz_name = await _context(conn, booking_id)
     if b["status"] != "confirmed":
         raise BookingError("This booking is no longer active.")
     start = _parse_start(new_start_iso)
-    await _assert_slot_open(b["client_id"], ev, start, exclude_booking_id=booking_id)
+    await _assert_slot_open(b["client_id"], ev, start, exclude_booking_id=booking_id, agent=agent)
     end = start + timedelta(minutes=ev["duration_min"])
     async with pool.acquire() as conn:
         async with conn.transaction():

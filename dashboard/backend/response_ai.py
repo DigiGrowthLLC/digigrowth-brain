@@ -1834,6 +1834,7 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                 try:
                     res = await booking_conversion.ai_book(
                         client_id, from_phone, name, tool_input.get("date") or "", tool_input.get("time") or "",
+                        reschedule=bool(existing and tool_input.get("reschedule")),
                     )
                 except booking_engine.BookingError as e:
                     if str(e) == "NEED_NAME":
@@ -1845,6 +1846,14 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                     return (
                         f"Couldn't book {tool_input.get('date')} {tool_input.get('time')}: {e} Don't tell them "
                         "they're booked. Call check_availability again and offer the next open times."
+                    )
+                if res.get("moved"):
+                    # Same booking, new time (already paid): nothing to release.
+                    await _mark_booked()
+                    return (
+                        f"Moved to {tool_input.get('date')} {tool_input.get('time')} ({res['tz']}), free of "
+                        "charge: their existing booking just changed time, so they pay nothing more and get a "
+                        "text confirming the new time. Tell them it's moved and there's no extra charge."
                     )
                 if res.get("link"):
                     refund_line = (
@@ -1947,10 +1956,14 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                 # payment, so never book it here. Text the lead the link to
                 # that exact slot; they fill the form and pay on Calendly, and
                 # its invitee.created webhook records the booking as usual.
+                # A reschedule of an existing booking is free: they already
+                # paid, so book the new slot straight through the API.
                 try:
                     paid = await calendly_integration.is_paid_event_type(token, event_type_url)
                 except Exception as e:
                     print(f"[response_ai] is_paid check failed for client={client_id}: {e}", flush=True)
+                    paid = False
+                if existing and tool_input.get("reschedule"):
                     paid = False
                 if paid:
                     try:

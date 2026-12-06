@@ -451,7 +451,8 @@ async def ai_check_availability(client_id: int, after_date: str | None) -> list[
     return picked
 
 
-async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, time_str: str) -> dict:
+async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, time_str: str,
+                  reschedule: bool = False) -> dict:
     """Books the AI agent's agreed slot. Free visit: books it and returns
     {"booked": True}. Paid visit: holds the time and returns {"link": ...},
     a one-tap pay link straight into Stripe Checkout ("token" set); without
@@ -469,6 +470,20 @@ async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, t
     except ValueError:
         raise be.BookingError("Use date YYYY-MM-DD and time HH:MM (24h).")
     start_iso = local.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    if reschedule:
+        # Moving an existing confirmed (already paid) booking is free: change
+        # its time in place, never send a second pay link (Katie, 2026-12-06).
+        d = _digits(phone)
+        async with pool.acquire() as conn:
+            cur = await conn.fetchval(
+                """SELECT id FROM bookings
+                   WHERE client_id = $1 AND status = 'confirmed' AND start_at > now()
+                     AND right(regexp_replace(coalesce(phone, ''), '\\D', '', 'g'), 10) = $2
+                   ORDER BY start_at LIMIT 1""",
+                client_id, d)
+        if cur:
+            await be.reschedule_booking(cur, start_iso, agent=True)
+            return {"booked": True, "moved": True, "tz": tz_name}
     if ev["price_cents"] > 0:
         start_utc = local.astimezone(timezone.utc)
         pol = s.get("refund_policy") or "none"
