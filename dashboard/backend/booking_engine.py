@@ -581,7 +581,7 @@ async def _assert_slot_open(client_id: int, ev: dict, start: datetime, exclude_b
 async def reserve(client_id: int, event_type_id: int, start_iso: str, name: str, phone: str, email: str | None,
                   answer: str | None, utm_source: str | None, utm_content: str | None,
                   return_base: str, session_id: str | None = None, sms_consent: bool = False,
-                  excluded: bool = False, agent: bool = False) -> dict:
+                  excluded: bool = False, agent: bool = False, pay_in_person: bool = False) -> dict:
     # Name + mobile only (Dylan, 2026-11-06): texts are how patients are
     # reached; email is optional (Stripe collects one for paid receipts).
     name, phone, email = (name or "").strip(), (phone or "").strip(), (email or "").strip() or None
@@ -603,7 +603,9 @@ async def reserve(client_id: int, event_type_id: int, start_iso: str, name: str,
     if not ev or not settings:
         raise BookingError("This booking page isn't available.")
     ev, settings = dict(ev), dict(settings)
-    paid = ev["price_cents"] > 0
+    # pay_in_person: the clinic approved paying at the visit, so book it
+    # confirmed with no online payment (pay_in_person.py).
+    paid = ev["price_cents"] > 0 and not pay_in_person
     if paid and not (settings["stripe_account_id"] and settings["stripe_charges_enabled"]
                      and await stripe_usable_for(client_id)):
         raise BookingError("Online payment isn't set up for this clinic yet. Please call the clinic to book.")
@@ -625,12 +627,12 @@ async def reserve(client_id: int, event_type_id: int, start_iso: str, name: str,
             booking = await conn.fetchrow(
                 """INSERT INTO bookings (client_id, event_type_id, status, start_at, end_at, name, phone, email,
                        answer, utm_source, utm_content, manage_token, price_cents, hold_expires_at, session_id,
-                       sms_consent, excluded)
-                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *""",
+                       sms_consent, excluded, pay_in_person)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *""",
                 client_id, event_type_id, "pending_payment" if paid else "confirmed", start, end, name, phone,
                 email, (answer or "").strip()[:1000] or None, utm_source, utm_content, token, ev["price_cents"],
                 datetime.now(timezone.utc) + timedelta(minutes=HOLD_MINUTES) if paid else None, session_id,
-                sms_consent, excluded,
+                sms_consent, excluded, pay_in_person,
             )
     booking = dict(booking)
     import booking_conversion
@@ -932,6 +934,7 @@ async def _finalize(booking_id: int) -> None:
             f"Phone: {b['phone']}", f"Email: {b['email']}" if b["email"] else None,
             f"Note: {b['answer']}" if b["answer"] else None,
             f"Paid online: ${b['price_cents'] / 100:.2f}" if b["paid_at"] else None,
+            f"PAYS IN PERSON at the visit: ${b['price_cents'] / 100:.2f}" if b.get("pay_in_person") else None,
             f"Source: {'Facebook/Instagram ad' if b['utm_content'] == 'meta' else 'Ad funnel' if b['utm_source'] == 'paid_ad' else 'Booking page'}",
             "", "Booked through DigiGrowth. To reschedule or cancel, use the DigiGrowth portal.",
         ] if x is not None)

@@ -4641,6 +4641,42 @@ function IntakeGate({ token, onDone }) {
   );
 }
 
+// Patients waiting on the clinic's yes/no to paying in person (pay_in_person.py).
+function PayInPersonBanner({ token }) {
+  const [reqs, setReqs] = useState([]);
+  const [busy, setBusy] = useState(null);
+  const [err, setErr] = useState("");
+  const load = () => fetch(`/portal-api/${token}/pay-in-person`)
+    .then((r) => (r.ok ? r.json() : [])).then(setReqs).catch(() => {});
+  useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [token]);
+  const answer = async (id, action) => {
+    setBusy(id); setErr("");
+    const r = await fetch(`/portal-api/${token}/pay-in-person/${id}/${action}`, { method: "POST" });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); setErr(d.detail || "Something went wrong."); }
+    setBusy(null); load();
+  };
+  if (!reqs.length) return null;
+  return (
+    <div style={{ marginBottom: 18, display: "grid", gap: 10 }}>
+      {reqs.map((q) => (
+        <div key={q.id} style={{ padding: "14px 18px", borderRadius: 14, border: "1px solid rgba(240,160,40,0.45)",
+                                 background: "rgba(240,160,40,0.08)", color: "#d0e8ff", fontSize: 14 }}>
+          <div style={{ fontWeight: 700, marginBottom: 4 }}>Pay-in-person request</div>
+          <div style={{ marginBottom: 10, lineHeight: 1.5 }}>
+            <b>{q.name || q.phone}</b> asked if they can pay at the clinic for <b>{q.when}</b>.
+            Approve to book them for that time and collect at the visit, or decline to send them the pay link.
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn" disabled={busy === q.id} onClick={() => answer(q.id, "approve")}>Approve: book, pay at clinic</button>
+            <button className="btn btn-secondary" disabled={busy === q.id} onClick={() => answer(q.id, "decline")}>Decline: send pay link</button>
+          </div>
+        </div>
+      ))}
+      {err && <div style={{ color: "#f06060", fontSize: 13 }}>{err}</div>}
+    </div>
+  );
+}
+
 export default function ClientPortal({ token: tokenProp }) {
   const params = useParams();
   // portal.digigrowthllc.com/<slug> passes the token in (PortalEntry.jsx);
@@ -4757,6 +4793,7 @@ export default function ClientPortal({ token: tokenProp }) {
           </div>
 
           <main className="pt-main">
+            <PayInPersonBanner token={token} />
             {tab !== "dashboard" && (
               <header style={{ marginBottom: 24 }}>
                 <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", color: "#f0f4ff" }}>{current.label}</h1>

@@ -103,6 +103,7 @@ exact same times you already gave them.
 - If the lead asks for something outside what you were told, seems upset, asks for a refund or \
 files a complaint, or you're not confident how to respond, call escalate_to_human and write no \
 text at all: the handoff is silent, never tell them someone will follow up.
+- If the lead asks whether they can pay in person instead of online, never say yes or no yourself and never escalate_to_human for it: get the time they want, then call request_pay_in_person.
 - Never claim an appointment is booked unless propose_appointment confirmed it in this same turn. \
 Never send the lead a booking link — you book it for them. The one exception: when \
 propose_appointment returns a payment link for a paid visit, send exactly that link the way its \
@@ -170,6 +171,24 @@ _TOOLS = [
                 "lead_name": {"type": "string", "description": "ONLY when a previous propose_appointment result said the name is missing — the name the lead just gave you."},
                 "lead_email": {"type": "string", "description": "ONLY when a previous propose_appointment result said the email is missing — the email the lead just gave you."},
                 "reschedule": {"type": "boolean", "description": "ONLY when they already have an appointment and clearly said they want to MOVE it to this new time. Books the new time and cancels the old one."},
+            },
+            "required": ["date", "time"],
+        },
+    },
+    {
+        "name": "request_pay_in_person",
+        "description": (
+            "ONLY when the lead asks whether they can pay in person / at the clinic / at the visit instead "
+            "of online, for a paid visit. Never promise it yourself: this asks the clinic and you wait. "
+            "Needs the specific time they want (offer times with check_availability first if they haven't "
+            "picked one). After it succeeds the thread pauses until the clinic answers."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "date": {"type": "string", "description": "YYYY-MM-DD"},
+                "time": {"type": "string", "description": "HH:MM in 24h format"},
+                "message": {"type": "string", "description": "What the lead said, in a few words."},
             },
             "required": ["date", "time"],
         },
@@ -2019,6 +2038,28 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
             return f"Booked appointment id={row['id']} for {tool_input.get('date')} {tool_input.get('time')} ({tz_name})."
         except ValueError as e:
             return f"Booking failed: {e}"
+
+    if tool_name == "request_pay_in_person":
+        import booking_engine
+        import pay_in_person
+        try:
+            async with pool.acquire() as conn:
+                contact = await _get_or_create_contact(conn, client_id, from_phone)
+                import client_reactivation
+                owner = (await client_reactivation.sender_names(conn, client_id))["owner"]
+            res = await pay_in_person.create_request(
+                client_id, from_phone, (contact or {}).get("owner") or (tool_input.get("lead_name") or None),
+                tool_input.get("date") or "", tool_input.get("time") or "", tool_input.get("message"))
+        except booking_engine.BookingError as e:
+            return (f"Couldn't file it: {e} Don't promise anything. Call check_availability and offer open "
+                    "times, or escalate_to_human if they keep asking.")
+        who = (f"Say you'll check with {owner}" if owner else "Say you'll check with the clinic")
+        return (
+            f"Request sent to the clinic for {tool_input.get('date')} {tool_input.get('time')} ({res['tz']}). "
+            f"Write ONE short text: {who} and text them right back. {'If you are texting AS the owner (OWNER VOICE), say "let me check and I will text you right back" and do not name the owner. ' if owner else ''}"
+            "Don't say they're booked and don't promise it's okay to pay in person. You won't reply again until "
+            "the clinic answers; they text the lead themselves."
+        )
 
     if tool_name == "escalate_to_human":
         reason = (tool_input.get("reason") or "").strip() or "Needs a human"

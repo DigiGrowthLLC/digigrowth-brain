@@ -1624,6 +1624,31 @@ async def portal_create_tag(token: str, body: dict):
     return dict(row)
 
 
+@router.get("/{token}/pay-in-person")
+async def portal_pay_in_person_pending(token: str):
+    """Patients waiting on this clinic's yes/no to paying in person."""
+    import pay_in_person
+    client = await get_client_from_token(token)
+    return await pay_in_person.pending(client["id"])
+
+
+@router.post("/{token}/pay-in-person/{req_id}/{action}")
+async def portal_pay_in_person_answer(token: str, req_id: int, action: str):
+    """approve: book the requested slot, pay at the visit. decline: patient
+    gets the pay link. See pay_in_person.py."""
+    import booking_engine
+    import pay_in_person
+    if action not in ("approve", "decline"):
+        raise HTTPException(status_code=404, detail="Unknown action")
+    client = await get_client_from_token(token)
+    try:
+        if action == "approve":
+            return await pay_in_person.approve(client["id"], req_id)
+        return await pay_in_person.decline(client["id"], req_id)
+    except booking_engine.BookingError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+
 @router.put("/{token}/leads/{contact_id}/stage")
 async def portal_set_lead_stage(token: str, contact_id: str, body: dict):
     """Set a lead's care stage by hand (lead / booked / active / inactive /

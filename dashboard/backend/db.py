@@ -637,6 +637,19 @@ async def _create_schema(pool: asyncpg.Pool):
                 WHERE client_cancel_sequence_sent_at IS NOT NULL AND client_cancel_steps_sent = '{}';
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS is_client_anchor BOOLEAN NOT NULL DEFAULT false;
+            -- Pay-in-person requests (pay_in_person.py): a patient asks to pay at the clinic;
+            -- the client approves (booked, no online payment) or declines (pay link).
+            CREATE TABLE IF NOT EXISTS pay_in_person_requests (
+                id SERIAL PRIMARY KEY,
+                client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+                phone TEXT NOT NULL,
+                name TEXT,
+                start_at TIMESTAMPTZ NOT NULL,
+                message TEXT,
+                status TEXT NOT NULL DEFAULT 'pending',  -- pending / approved / declined / failed
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                resolved_at TIMESTAMPTZ
+            );
             -- Care stage (care_stage.py): lead / booked / active / inactive / reactivated.
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_stage TEXT;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS care_stage_manual BOOLEAN NOT NULL DEFAULT false;
@@ -2679,6 +2692,7 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE bookings ADD COLUMN IF NOT EXISTS sms_consent BOOLEAN;
             -- Booked from an excluded IP (Dylan testing): kept out of funnel analytics.
             ALTER TABLE bookings ADD COLUMN IF NOT EXISTS excluded BOOLEAN NOT NULL DEFAULT false;
+            ALTER TABLE bookings ADD COLUMN IF NOT EXISTS pay_in_person BOOLEAN NOT NULL DEFAULT false;
             -- Card hold (2026-11-25): a paid visit 6 days out or less is only
             -- authorized at booking and captured at the 24h cancel cutoff, so a
             -- cancel before then releases the hold instead of refunding.
