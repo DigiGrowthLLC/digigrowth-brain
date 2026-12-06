@@ -3358,6 +3358,11 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16, flexWrap: "wrap", gap: 10 }}>
         <SectionHeading>Leads ({leads.length})</SectionHeading>
+        {askUntil && (
+          <CareUntilModal count={askUntil.bulk ? selected.size : 1}
+            onConfirm={(d) => (askUntil.bulk ? bulkSetStage("active", d) : setLeadStage(askUntil.leadId, "active", d))}
+            onCancel={() => setAskUntil(null)} />
+        )}
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <select
             className="dg-input"
@@ -3500,11 +3505,6 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
             </>
           ) : (
             <>
-              {askUntil && (
-                <CareUntilModal count={askUntil.bulk ? selected.size : 1}
-                  onConfirm={(d) => (askUntil.bulk ? bulkSetStage("active", d) : setLeadStage(askUntil.leadId, "active", d))}
-                  onCancel={() => setAskUntil(null)} />
-              )}
               <select className="dg-input" value="" onChange={(e) => bulkSetStage(e.target.value)}
                 style={{ fontSize: 12, padding: "6px 10px", background: "#080c14", width: 150, flex: "0 0 auto" }}>
                 <option value="">Set stage…</option>
