@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useParams } from "react-router-dom";
 import logoWordmark from "../assets/logo-wordmark.png";
 import {
@@ -2487,8 +2488,12 @@ const CARE_STAGES = [
 function CareUntilModal({ count = 1, onConfirm, onCancel }) {
   const [date, setDate] = useState("");
   const today = new Date().toISOString().slice(0, 10);
-  return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 1000,
+  // Portal to <body> so no drawer/list container can clip, close or restack it;
+  // React events still bubble through portals, so stop them here.
+  const stop = (e) => e.stopPropagation();
+  return createPortal(
+    <div onClick={stop} onMouseDown={stop}
+         style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 100000,
                   display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ background: "#0d1530", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12,
                     padding: 22, width: 340, maxWidth: "90vw" }}>
@@ -2505,7 +2510,8 @@ function CareUntilModal({ count = 1, onConfirm, onCancel }) {
           <button className="btn" style={{ fontSize: 12 }} disabled={!date} onClick={() => onConfirm(date)}>Save</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -2786,6 +2792,9 @@ function LeadDrawer({ token, lead, allTags, calendlyUrl, onClose, onUpdated, onD
       const updated = await r.json();
       setDisplay(updated);
       onUpdated(updated);
+    } else {
+      const d = await r.json().catch(() => ({}));
+      window.alert(d.detail || "Couldn't change the stage. Refresh the page and try again.");
     }
   };
 
@@ -3176,6 +3185,9 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
     if (r.ok) {
       const updated = await r.json();
       setLeads((prev) => prev.map((l) => (l.id === leadId ? updated : l)));
+    } else {
+      const d = await r.json().catch(() => ({}));
+      window.alert(d.detail || "Couldn't change the stage. Refresh the page and try again.");
     }
     setTagPickFor(null);
   };
