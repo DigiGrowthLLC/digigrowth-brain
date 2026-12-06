@@ -131,6 +131,14 @@ async def refresh_stages() -> int:
     try:
         pool = await get_pool()
         async with pool.acquire() as conn:
+            # Hand-set Active patients whose "in care until" date has passed
+            # become Inactive (care ended on that date; check-ins wait 60 days).
+            await conn.execute(
+                """UPDATE contacts SET care_stage = 'inactive', care_end_answer = 'ended',
+                          care_end_answered_at = now(), care_stage_at = now(),
+                          care_stage_by = 'care-end date'
+                   WHERE care_stage_manual AND care_stage = 'active' AND care_end_answer = 'still_in_care'
+                     AND care_end_date < current_date AND client_id IS NOT NULL""")
             res = await conn.execute(
                 f"""
                 UPDATE contacts t SET care_stage = s.stage, care_end_pending = s.pending,
@@ -149,7 +157,25 @@ async def refresh_stages() -> int:
         return 0
 
 
-async def set_stage(conn, client_id: int | None, contact_id: str, stage: str | None, by: str) -> dict | None:
+def parse_until(until) -> "datetime.date | None":
+    """Validates the 'in care until' date given with a manual Active patient."""
+    import datetime
+    if not until:
+        return None
+    try:
+        when = datetime.date.fromisoformat(str(until)[:10])
+    except ValueError:
+        raise ValueError("date must look like 2026-12-05")
+    today = datetime.date.today()
+    if when < today:
+        raise ValueError("the end of care date can't be in the past")
+    if when > today + datetime.timedelta(days=366):
+        raise ValueError("that date is more than a year away")
+    return when
+
+
+async def set_stage(conn, client_id: int | None, contact_id: str, stage: str | None, by: str,
+                    until=None) -> dict | None:
     """Set a contact's stage by hand (stage in STAGES), or hand it back to
     automatic (stage None/'auto'). client_id scopes the portal; None = the OS
     (any client's contact). Returns the updated row, or None if not found."""
@@ -159,13 +185,19 @@ async def set_stage(conn, client_id: int | None, contact_id: str, stage: str | N
         manual, value = True, stage
     else:
         raise ValueError(f"unknown stage {stage!r}")
+    # Manual Active patient + "in care until": when the date passes the sweep
+    # (expire_manual_active) flips them to Inactive and the check-ins clock starts.
+    when = parse_until(until) if value == "active" else None
     row = await conn.fetchrow(
         """UPDATE contacts SET care_stage = coalesce($3, care_stage), care_stage_manual = $4,
                   care_end_pending = CASE WHEN $4 THEN false ELSE care_end_pending END,
+                  care_end_answer = CASE WHEN $6::date IS NOT NULL THEN 'still_in_care' ELSE care_end_answer END,
+                  care_end_answered_at = CASE WHEN $6::date IS NOT NULL THEN now() ELSE care_end_answered_at END,
+                  care_end_date = CASE WHEN $6::date IS NOT NULL THEN $6::date ELSE care_end_date END,
                   care_stage_at = now(), care_stage_by = $5, updated_at = now()
            WHERE id = $1 AND client_id IS NOT NULL AND NOT is_client_anchor AND ($2::int IS NULL OR client_id = $2)
            RETURNING *""",
-        contact_id, client_id, value, manual, by,
+        contact_id, client_id, value, manual, by, when,
     )
     if row and not manual:
         # Back to automatic: recompute right away rather than waiting for the sweep.

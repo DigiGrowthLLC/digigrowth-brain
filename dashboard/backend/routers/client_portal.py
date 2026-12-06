@@ -1634,7 +1634,10 @@ async def portal_set_lead_stage(token: str, contact_id: str, body: dict):
     pool = await get_pool()
     try:
         async with pool.acquire() as conn:
-            row = await care_stage.set_stage(conn, client["id"], contact_id, body.get("stage"), "client")
+            if body.get("stage") == "active" and not body.get("until"):
+                raise ValueError("Enter the date this patient's care runs until.")
+            row = await care_stage.set_stage(conn, client["id"], contact_id, body.get("stage"), "client",
+                                             until=body.get("until"))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     if not row:
@@ -1651,9 +1654,12 @@ async def portal_bulk_set_stage(token: str, body: dict):
     pool = await get_pool()
     n = 0
     try:
+        if body.get("stage") == "active" and not body.get("until"):
+            raise ValueError("Enter the date this patient's care runs until.")
         async with pool.acquire() as conn:
             for cid in ids:
-                if await care_stage.set_stage(conn, client["id"], cid, body.get("stage"), "client"):
+                if await care_stage.set_stage(conn, client["id"], cid, body.get("stage"), "client",
+                                              until=body.get("until")):
                     n += 1
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

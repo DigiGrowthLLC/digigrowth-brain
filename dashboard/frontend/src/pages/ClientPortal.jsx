@@ -2482,6 +2482,33 @@ const CARE_STAGES = [
   { key: "reactivated", label: "Reactivated", color: "#b06af0" },
 ];
 
+// Asked whenever someone is marked Active patient: when does their care end?
+// After that date they become Inactive and the check-in clock starts.
+function CareUntilModal({ count = 1, onConfirm, onCancel }) {
+  const [date, setDate] = useState("");
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 1000,
+                  display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ background: "#0d1530", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12,
+                    padding: 22, width: 340, maxWidth: "90vw" }}>
+        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 16, fontWeight: 600, color: "#fff", marginBottom: 6 }}>
+          {count > 1 ? `Active patients (${count})` : "Active patient"}: care until when?
+        </div>
+        <div style={{ fontSize: 12, color: "#8a9cc0", marginBottom: 14, lineHeight: 1.5 }}>
+          Enter the date their plan of care ends. After it they move to Inactive patient automatically.
+        </div>
+        <input type="date" className="dg-input" min={today} value={date} onChange={(e) => setDate(e.target.value)}
+          style={{ width: "100%", fontSize: 13, padding: "8px 10px", marginBottom: 14 }} />
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+          <button className="btn btn-secondary" style={{ fontSize: 12 }} onClick={onCancel}>Cancel</button>
+          <button className="btn" style={{ fontSize: 12 }} disabled={!date} onClick={() => onConfirm(date)}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function StageSelect({ lead, onChange, style }) {
   const cur = lead.care_stage || "lead";
   const meta = CARE_STAGES.find((x) => x.key === cur) || CARE_STAGES[0];
@@ -2747,10 +2774,13 @@ function LeadDrawer({ token, lead, allTags, calendlyUrl, onClose, onUpdated, onD
     setTagPick("");
   };
 
-  const setStage = async (stage) => {
+  const [askUntil, setAskUntil] = useState(false);
+  const setStage = async (stage, until) => {
+    if (stage === "active" && !until) { setAskUntil(true); return; }
+    setAskUntil(false);
     const r = await fetch(`/portal-api/${token}/leads/${lead.id}/stage`, {
       method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ stage }),
+      body: JSON.stringify({ stage, until }),
     });
     if (r.ok) {
       const updated = await r.json();
@@ -2925,7 +2955,11 @@ function LeadDrawer({ token, lead, allTags, calendlyUrl, onClose, onUpdated, onD
 
           <div>
             <div style={{ ...labelStyle, marginBottom: 10 }}>STAGE</div>
-            <StageSelect lead={display} onChange={setStage} style={{ width: "100%", fontSize: 12, padding: "8px 10px" }} />
+            <StageSelect lead={display} onChange={(v) => setStage(v)} style={{ width: "100%", fontSize: 12, padding: "8px 10px" }} />
+            {display.care_stage === "active" && display.care_stage_manual && display.care_end_date && (
+              <div style={{ fontSize: 11, color: "#8a9cc0", marginTop: 4 }}>In care until {String(display.care_end_date).slice(0, 10)}</div>
+            )}
+            {askUntil && <CareUntilModal onConfirm={(d) => setStage("active", d)} onCancel={() => setAskUntil(false)} />}
             <div style={{ fontSize: 10, color: "#5a7aa0", marginTop: 6 }}>
               Booked and active patients never get marketing texts. Inactive patients only get the occasional check-in.
             </div>
@@ -3150,10 +3184,13 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
   const allSelected = leads.length > 0 && leads.every((l) => selected.has(l.id));
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(leads.map((l) => l.id)));
 
-  const setLeadStage = async (leadId, stage) => {
+  const [askUntil, setAskUntil] = useState(null); // {leadId} or {bulk: true}
+  const setLeadStage = async (leadId, stage, until) => {
+    if (stage === "active" && !until) { setAskUntil({ leadId }); return; }
+    setAskUntil(null);
     const r = await fetch(`/portal-api/${token}/leads/${leadId}/stage`, {
       method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ stage }),
+      body: JSON.stringify({ stage, until }),
     });
     if (r.ok) {
       const updated = await r.json();
@@ -3161,12 +3198,14 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
     }
   };
 
-  const bulkSetStage = async (stage) => {
+  const bulkSetStage = async (stage, until) => {
     if (!stage) return;
+    if (stage === "active" && !until) { setAskUntil({ bulk: true }); return; }
+    setAskUntil(null);
     setBulkErr("");
     const r = await fetch(`/portal-api/${token}/leads/bulk-stage`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: [...selected], stage }),
+      body: JSON.stringify({ ids: [...selected], stage, until }),
     });
     if (r.ok) { setSelected(new Set()); load(); }
     else { const d = await r.json().catch(() => ({})); setBulkErr(d.detail || "Update failed."); }
@@ -3445,6 +3484,11 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
             </>
           ) : (
             <>
+              {askUntil && (
+                <CareUntilModal count={askUntil.bulk ? selected.size : 1}
+                  onConfirm={(d) => (askUntil.bulk ? bulkSetStage("active", d) : setLeadStage(askUntil.leadId, "active", d))}
+                  onCancel={() => setAskUntil(null)} />
+              )}
               <select className="dg-input" value="" onChange={(e) => bulkSetStage(e.target.value)}
                 style={{ fontSize: 12, padding: "6px 10px", background: "#080c14", width: 150, flex: "0 0 auto" }}>
                 <option value="">Set stage…</option>

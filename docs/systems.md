@@ -39,3 +39,5 @@ Detailed notes on each OS system: behavior, decisions (with dates), tables, gotc
 - Care-check answers take a date (2026-12-05): "ended" = the date care ended (a future date keeps them active until then), "still in care" = until when (no date = 60 days). `contacts.care_end_date`; a check-in waits 60 days after a confirmed end date (`client_reactivation._excluded_sql`).
 
 - **Rescheduling is always free (2026-12-06)**: when a lead with an existing confirmed booking asks to move it, the AI agent calls propose_appointment reschedule=true; `booking_conversion.ai_book(reschedule=True)` moves that booking in place via `booking_engine.reschedule_booking(agent=True)` (no pay link, new slot must be open), and the Calendly path books the new slot directly instead of texting a pay link. Fixed after Katie was sent a second pay link.
+
+- **Active patient needs a care-end date (2026-12-06)**: marking a lead Active patient by hand in the client portal (single, list or bulk) opens a date prompt; `until` is required by the API, stored as care_end_date/still_in_care. `refresh_stages` flips hand-set Active patients to Inactive once the date passes (check-ins then wait 60 days).
