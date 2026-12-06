@@ -1,0 +1,149 @@
+The rules for building and automating with AI have just changed, and going into 2027,
+if you're still fixing bad results with a better prompt or a better model,
+then you're playing by the old rules. The people who are shipping the most right now
+are spending most of their AI proving the work is right instead of building,
+like an engineer at SpaceX who shipped 3,000 code changes just last month.
+So in today's video, I'm going to give you the five new rules, how to use each one,
+even if you don't code, and how her team is able to ship 11,000 changes a month without AI
+slop in there. So let's not waste any time and just get straight into this one.
+Okay, so this is Lauren Tan, who is an engineer on the Gropbot team at SpaceX. She opened up her
+talk at the AI engineer conference a few weeks ago, and that talk has already passed two million
+views on YouTube. So I did something crazy last month, and I shipped 3,000
+requests to production. So real quick, just a definition, a pull request is basically one change
+to a code base. And Lauren says that it took her about six months to build up to that many,
+and she compares it to what her review queue looks like back in 2024.
+I remember going into work in 2024 and reviewing the three pull requests that my colleagues wrote.
+And today, that number is more like 300. Every engineer is now a team of hundreds or even thousands
+of agents. And this is what she said about where all those tokens actually go.
+And now six months later, she says that 70% of her daily tokens go into verification.
+And I'd say that that tracks with what I see as well that most of my token usage goes to
+verification. The 70% there is another engineer named Cindy, and Lauren says most of hers goes the
+exact same way. And Armin Ronnaker, who created Flask, which is one of the most popular Python
+frameworks out there, gave the same number for his own agent runs. Before it's going towards the
+verification, which is typically around 70% of it. So her talk is where rule five comes from. And
+what I did is I pulled the other rules from Anthropic, the guy who created Cloud Code Boris
+Attorney, and a few other engineers who are shipping this way right now. And of course,
+a couple of my own experiments. So the reason why work flipped from building to checking is that
+building got super cheap and super easy and checking didn't really get any cheaper. And Laurie Voss,
+who co-founded NPM, put it like this, is that the cost of producing plausible code has collapsed
+while the cost of knowing whether to trust that code has stayed exactly the same in that same talk.
+He says developers who turn on coding agents write about eight times as much code, but they only
+ship about 30% faster. So where does that gap come from? Well, he says the place that everyone stuck
+is code review. Because one big change from your agent can take a person about a week to review
+properly. And if you don't write code, then this hits even harder for you. Because Armin said
+the same tools give really different results depending on who's actually driving them.
+My son is now sending me portraits on a project that we're doing together. And there's a very
+clear quality difference in what his contributions are. Because he is not as offer engineer. We're using
+the same system to prompt it. So the fix is getting something other than your own eyes to do most of
+that checking. And every one of these five rules is a way that you can actually do that. Okay, so rule
+number one is that done means proven. So Claude literally has to show you at works before it gets
+to say that it's finished. Andthropic says this pretty directly in the Claude code docs where they
+write that Claude stops when the work looks done. And if it has nothing to run that tells it whether
+it actually works, then you basically become that test suite. And that's pretty much how I work with
+Claude every day. Because almost every single task that I give it has to end with some version of
+proof to me that you're actually done. But you have to tell it what that proof looks like because
+saying all the tests pass on its own doesn't really tell you much. And you also have to set what the
+definition of good actually is. So for a website, the proof is a screenshot of the page actually working
+and the fact that they've clicked on all the buttons and made sure that every link works as expected.
+For a report, maybe it's every number matched back to the original spreadsheet that it came from.
+Boris Churny says that if you give Claude a way to actually verify its work, he estimates that it'll
+two to three x the quality of what you get back. But Claude checking its own code still isn't proof
+that the thing works for a real person. And that brings us on to rule number two. Rule two is to make Claude
+use what it built the same way a real person would actually use it. Tests and type checks are great.
+Yes. But Anthopic put out a short video on exactly this. And they say that passing all of those
+still doesn't settle it. But passing all of those doesn't prove the change does what you meant.
+What proves it is the check you do by hand afterwards. So what you need to do is you need to hand that,
+you know, by hand, check over to Claude. Claude code ships with a verify skill. And the first time
+that you run it, it opens your app, it checks your change inside the app itself and then saves the steps
+that worked as a skill in your project so that every check after that will run the exact same way. Lauren's
+team takes this one step further with something that they call a feature map which is basically a list
+of every feature in the app from the user's point of view. So when you say, you know,
+oh, that thingy up in the left sidebar, the agent doesn't have to guess what you mean. It actually
+just already knows. And over at cognition, the company behind Devon, the proof doesn't even come back as
+code anymore. Devon really comes up, shows up at PR, but then also sends back a video with the fix
+and proof. We've abstracted away all the development to be based on evidence, videos, and I can just send
+the proof that the fix is ready right back to the customer. And this works for way more than just
+apps. So if Claude builds you a slide deck, have it open the deck, screenshot every slide, and if it
+sets up an automation, then have it run one real example of that automation all the way through and show
+you what came out the other side. But even when Claude is checking its own work, it still is, you know,
+grading itself. So rule three is that whatever built the thing shouldn't be the one grading it. And
+Thobux Engineering team found that agents reliably skew positive when they grade their own work.
+And that's splitting the agent doing the work from the agent judging it is a really, really strong lever.
+I saw this myself when I had Claude add one new feature to an app 100 times in a row, and at the end
+of every round, it had to tell me whether everything still worked. It tested its new feature in a browser
+every single round, and it told me that everything works 73 times. But then I had a second Claude go in
+right after every single round and actually checked the whole app and it was able to find bugs over the run
+that the builder Claude never actually mentioned. And Mac Polcock makes the same point that even
+green check marks can fool you because agents love writing tests that just repeat the code back to itself.
+So they pass basically without proving anything. But checks can lie. Does a green CI mean that the code
+is ready for merge? No, it does not. So in Claude code, you can run slash code review, which reviews
+the change and a fresh cloud that never saw your conversation. So it's not going to be swayed by whatever
+reasoning produced the code. I also run a lot of Claude's work past codecs, which is OpenAI's
+coding agent with their official plugin because a second model tends to also catch different stuff
+than that first one. And if you don't code, it's the same idea with writing up a proposal or a reporter
+slide deck where you have a fresh chat that never saw the draft going through it and flagging anything
+that isn't backed up. And you can get to a really cool spot where you're also training these LLM
+judges so that they would understand your subjective good criteria. Now rule four is about
+where your attention still goes because even with all these checks, you can't look at everything.
+And you probably shouldn't even try to. Matt has a really simple test for this, which is whether a change
+is a one way door or a two way door. It might be that a very simple change accidentally blasts out
+an email to 60,000 people or something, in which case that is a one way door, you want to review that
+very, very carefully. And I've actually had this happen where we had an agent email about 150,000
+people at discount code that nobody actually approved. If Claude writes about paragraph, you can just fix
+it, but you can't unsend an email or undelete a file or take back a payment. So what you need to do
+is write down the one way doors in your business like sending, deleting, paying, and publishing. And those
+always get a human look or a hard block. And that's exactly why we have agents who can archive things
+but not actually delete things. Now everything that's a two way door, you can let those checks automatically
+handle because you can kind of reverse them if you need to. And if you're just throwing together a
+quick prototype to see if an idea even works, then you can probably skip a lot of that. You just have to
+think about the risks, the stakes, and match that to the way you design the system. All right, now
+moving on to rule five. This one comes straight from Lauren's talk. And it's that every time you correct
+your agent, that correction should turn into a real check. So whenever you're correcting your agent,
+think about how you can make that a deterministic check instead of adding another line to your
+rules or your agents.md because it's far more reproducible when it's in code and it lets you trust it more.
+So for me, for example, I keep an applied learning list at the bottom of my cloud.md
+where every time something fails twice or after peeing myself, a one line rule gets added so that
+cloud doesn't do that thing again. And that obviously helps but our point is that a line in a file is
+something cloud can read and still skip while the check is an actual little test that runs on its own
+every single time and it just says pass or fail. It's way more objective that way. Her team even banned
+almost all code comments because the agents were using them to write down excuses for why they didn't do
+the right thing. So the next time that you correct cloud on something that it's gotten wrong before,
+don't just add another rule but tell it, turn this into an actual check that fails automatically
+if this ever happens again and then let it build that test out for you. So I actually went ahead and
+tried this on a little checkout page for a made-up coffee shop where I planted a bug so the total only
+updates when you change a quantity. And then I asked cloud to add a discount code box and in both runs
+it caught that the total wouldn't move when you applied the code and it fixed it before it actually
+told me that it was ever done. So the models are already checking their own new work which is the same
+thing that I saw in my 100-round experiment but that check only lived inside that one chat specifically
+and nothing stops some future change from bringing the same bug right back. So what I had to do was I
+opened a fresh session and I gave it that exact line and it wrote a test that uses the page like a
+customer and compares the total to the actual math. And then I just broke the page on purpose the way
+that a future change might actually do that where it says the code is applied but the total doesn't move
+and the test went red on three checks and it showed me the exact dollar amounts that were wrong.
+So I put the fix back in it went green and now one command can catch that bug for as long as the
+page exists which is awesome. And that's how I'm able to have a lot more confidence in the fact that I
+can ship changes faster and faster without having to constantly worry that something from way back when
+has broken. And if you keep doing this long enough Lauren says the review step itself starts to
+basically disappear. And so our general principle is that every time we correct our agents it turns out to
+one of these deterministic checks and if you do this enough times you'll find that you have just
+less things to look up for in code view. And at some point you realize there's nothing left to
+review. So what does all of this actually get her team? Remember they're shipping thousands of changes
+a month. So the obvious worry is that it all just turns into slop you know spaghetti code base or whatever
+they might call it. And last month our team shipped a ridiculous 11,000 pull requests through production
+you know is it going to be a bunch of slop? And actually the number of PRs that get reverted has
+actually gotten lower on a relative basis and a study at about half a percent. A reverted
+change is one that they had to roll back. And on top of that the app actually got faster during all
+of this. So things like startup or typing and switching chats all of those types of features improved
+even with the many changes that were landing and shipping. Now whenever they cut any release
+Grocbot would spin up a project that uses the whole app like a real user and it finds bugs and it
+opens fixes for them and it merges things on its own. But she's really really clear that none of that
+works without those checks underneath it that we've talked about in this video. And if you're
+inner coding loop produces slop then automating that loop just produces more slop. And you need to
+throw more and more and more tokens at the problem which we all know is very expensive.
+So heading into 2027 what this really shows me is that getting AI to build stuff is really really
+easy. It's the easy part of the process now. And the thing actually worth spending your time and
+building expertise around is building those checks that let you trust what it builds without
+reading every single line yourself. But anyways guys I hope that all made sense that's going to
+do it for this one. If you guys enjoyed it you learned something new. Please give it a like it
+definitely helps me out a ton. And as always I appreciate you guys making it to the end of the video
+and I'll see you on the next one. Thanks everyone

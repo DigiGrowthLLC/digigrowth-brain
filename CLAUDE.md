@@ -69,3 +69,11 @@ Full-stack client acquisition platform. Stack: React + Vite frontend, FastAPI + 
 - File paths resolved with `pathlib.Path(__file__).parent...` — never hardcoded
 - `BLOCKED_FILENAMES = {".env", "credentials.json", "settings.local.json"}` checked on every file op
 - Path sandbox: `(root / rel).resolve()` then `.relative_to(root)` — raises 403 on traversal
+
+## Verification Rules (from the SpaceX/Anthropic "proof over prompts" talk, 2026-12-06)
+
+1. **Done means proven.** A task ends with proof of the right kind: UI change = screenshot + clicked the buttons/links; report/number = matched to its source; automation = one real run end to end. "Tests pass" alone is not proof.
+2. **Use it like a user.** After a change, drive the real app (run skill / Playwright), not just tests and type checks.
+3. **The builder doesn't grade itself.** For non-trivial changes run `/code-review` (fresh context) before calling it done.
+4. **One-way doors get a human gate or hard block:** sending (SMS/email/DMs/voice calls), deleting, paying/refunds, publishing (ads, posts, funnels). Archive instead of delete. Two-way doors can rely on automated checks.
+5. **Corrections become checks.** When Dylan corrects the same mistake twice, add a deterministic test in `dashboard/backend/tests/` (e.g. `test_sms_templates_gsm7.py`) instead of just another rule line. Run with `python -m pytest dashboard/backend/tests`.
