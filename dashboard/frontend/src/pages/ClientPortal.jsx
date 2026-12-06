@@ -2956,8 +2956,12 @@ function LeadDrawer({ token, lead, allTags, calendlyUrl, onClose, onUpdated, onD
           <div>
             <div style={{ ...labelStyle, marginBottom: 10 }}>STAGE</div>
             <StageSelect lead={display} onChange={(v) => setStage(v)} style={{ width: "100%", fontSize: 12, padding: "8px 10px" }} />
-            {display.care_stage === "active" && display.care_stage_manual && display.care_end_date && (
-              <div style={{ fontSize: 11, color: "#8a9cc0", marginTop: 4 }}>In care until {String(display.care_end_date).slice(0, 10)}</div>
+            {display.care_end_date && ["active", "inactive"].includes(display.care_stage) && (
+              <div style={{ fontSize: 11, color: "#8a9cc0", marginTop: 4 }}>
+                {display.care_stage === "active"
+                  ? `In care until ${String(display.care_end_date).slice(0, 10)}`
+                  : `Care ended ${String(display.care_end_date).slice(0, 10)}`}
+              </div>
             )}
             {askUntil && <CareUntilModal onConfirm={(d) => setStage("active", d)} onCancel={() => setAskUntil(false)} />}
             <div style={{ fontSize: 10, color: "#5a7aa0", marginTop: 6 }}>
