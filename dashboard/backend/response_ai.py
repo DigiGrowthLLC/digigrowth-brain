@@ -366,6 +366,57 @@ async def _send_pending_escalation_alert(client_id: int, phone: str) -> None:
         print(f"[response_ai] escalation alert failed for {phone} (client={client_id}): {e}")
 
 
+async def _is_active_patient(conn, client_id: int, phone: str) -> bool:
+    return bool(await conn.fetchval(
+        r"""
+        SELECT 1 FROM contacts c
+        WHERE c.client_id = $1 AND NOT c.is_client_anchor AND c.care_stage = 'active'
+          AND coalesce(c.phone, '') != ''
+          AND right(regexp_replace(c.phone, '\D', '', 'g'), 10) = right(regexp_replace($2, '\D', '', 'g'), 10)
+        LIMIT 1
+        """,
+        client_id, phone,
+    ))
+
+
+_ACTIVE_ALERT_HOURS = 12
+
+
+async def _alert_active_patient_texted(conn, client_id: int, phone: str, contact: dict | None) -> None:
+    """Text the clinic owner that an Active patient wrote in (the AI is off for
+    them). At most one alert per patient per 12h; logged to the client's OS
+    thread via stage escalation_alert."""
+    try:
+        forward = ((await conn.fetchval(
+            "SELECT call_forward_number FROM client_marketing_config WHERE client_id = $1", client_id)) or "").strip()
+        if not forward:
+            print(f"[response_ai] active patient {phone} (client={client_id}) texted but no call_forward_number to alert")
+            return
+        digits = "".join(ch for ch in phone if ch.isdigit())[-10:]
+        recent = await conn.fetchval(
+            r"""
+            SELECT 1 FROM client_sms_messages
+            WHERE client_id = $1 AND direction = 'outbound' AND stage = 'escalation_alert'
+              AND created_at > now() - make_interval(hours => $3)
+              AND right(regexp_replace(to_number, '\D', '', 'g'), 10) = right(regexp_replace($2, '\D', '', 'g'), 10)
+              AND regexp_replace(body, '\D', '', 'g') LIKE '%' || $4 || '%'
+            LIMIT 1
+            """,
+            client_id, forward, _ACTIVE_ALERT_HOURS, digits,
+        )
+        if recent:
+            return
+        who = ((contact or {}).get("owner") or "").strip() or phone
+        await client_sms.send_client_sms(
+            client_id, forward,
+            f"Your active patient {who} ({phone}) just texted. The AI doesn't reply to active patients, "
+            "so reply to them from your portal inbox.",
+            stage="escalation_alert",
+        )
+    except Exception as e:
+        print(f"[response_ai] active-patient alert failed for {phone} (client={client_id}): {e}")
+
+
 async def _active_lessons(conn, client_id: int) -> list[str]:
     """Lessons Dylan approved from human replies (client_ai_lessons.py)."""
     rows = await conn.fetch(
@@ -1028,6 +1079,13 @@ async def handle_inbound_sms(client_id: int, from_phone: str, body: str) -> None
                 # still reply by hand). Checks the tag, not the 'unqualified'
                 # conversation status, so removing the tag re-enables the AI.
                 await _mark_handled(conn, conversation["id"])
+                return
+            if await _is_active_patient(conn, client_id, from_phone):
+                # Marked Active patient (Aaron Shaver, 2026-12-07): the AI stays off
+                # for them and the owner is told so they reply by hand. The thread
+                # status is untouched, so the AI resumes once they go inactive.
+                await _mark_handled(conn, conversation["id"])
+                await _alert_active_patient_texted(conn, client_id, from_phone, contact)
                 return
             sent_today = await conn.fetchval(
                 r"""
