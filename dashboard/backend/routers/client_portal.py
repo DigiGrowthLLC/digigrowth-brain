@@ -1873,6 +1873,10 @@ async def portal_create_lead(token: str, body: dict):
     return dict(row)
 
 
+def _last10(phone) -> str:
+    return re.sub(r"\D", "", str(phone or ""))[-10:]
+
+
 @router.get("/{token}/reengage-setting")
 async def portal_get_reengage(token: str):
     """Whether we re-engage patients 60 days after their care ends (default on)."""
@@ -1927,15 +1931,40 @@ async def portal_import_leads(token: str, body: dict):
                     raise ValueError("Enter the date this patient's care runs until.")
             except ValueError as e:
                 raise HTTPException(status_code=400, detail=f"{(c.get('phone') or 'a row')}: {e}")
+    import patient_intake
     pool = await get_pool()
     inserted = updated = skipped = 0
+    skipped_no_phone = skipped_no_name = skipped_other_owner = 0
     stage_errors: list[str] = []
     async with pool.acquire() as conn:
+        # Same person, any phone format: match existing contacts by their last 10 digits
+        # ("(555) 201-0001", "555-201-0001" and "+15552010001" are one person).
+        wanted = list({_last10(c.get("phone")) for c in rows if len(_last10(c.get("phone"))) == 10})
+        known: dict[str, dict] = {}
+        if wanted:
+            for r in await conn.fetch(
+                r"""SELECT phone, client_id, is_client_anchor,
+                          right(regexp_replace(phone, '\D', '', 'g'), 10) AS k
+                   FROM contacts WHERE right(regexp_replace(phone, '\D', '', 'g'), 10) = ANY($1::text[])
+                   ORDER BY (client_id = $2) DESC NULLS LAST""", wanted, client["id"]):
+                known.setdefault(r["k"], dict(r))
         for c in rows:
-            phone = (c.get("phone") or "").strip()
-            if not phone or not ((c.get("owner") or c.get("business") or "").strip()):
-                skipped += 1  # name and phone are both required
+            raw_phone = (c.get("phone") or "").strip().lstrip("'")
+            if not raw_phone:
+                skipped += 1; skipped_no_phone += 1
                 continue
+            if not ((c.get("owner") or c.get("business") or "").strip()):
+                skipped += 1; skipped_no_name += 1  # name and phone are both required
+                continue
+            k = _last10(raw_phone)
+            existing = known.get(k)
+            if existing:
+                if existing["is_client_anchor"] or (existing["client_id"] is not None and existing["client_id"] != client["id"]):
+                    skipped += 1; skipped_other_owner += 1
+                    continue
+                phone = existing["phone"]  # reuse the stored format so the upsert hits that row
+            else:
+                phone = ("+1" + k) if len(k) == 10 and len(re.sub(r"\D", "", raw_phone)) in (10, 11) else raw_phone
             # Per-row details from the review step: the stage the clinic says
             # this person is in, and their condition (also stamped as a tag so
             # the list can be filtered by it for marketing).
@@ -1945,14 +1974,6 @@ async def portal_import_leads(token: str, body: dict):
             condition = (c.get("condition") or "").strip()[:40]
             condition = condition[:1].upper() + condition[1:].lower()  # one spelling = one tag
             row_tags = import_tags + ([condition] if condition else [])
-            existing = await conn.fetchrow("SELECT client_id, is_client_anchor FROM contacts WHERE phone = $1", phone)
-            if existing and existing["is_client_anchor"]:
-                skipped += 1
-                continue
-            if existing and existing["client_id"] is not None and existing["client_id"] != client["id"]:
-                skipped += 1
-                continue
-
             result = await conn.fetchrow(
                 """
                 INSERT INTO contacts (id, business, owner, phone, email, website, city, state, notes, status, client_id, tags,
@@ -1970,7 +1991,10 @@ async def portal_import_leads(token: str, body: dict):
                     website   = COALESCE(EXCLUDED.website, contacts.website),
                     city      = COALESCE(EXCLUDED.city, contacts.city),
                     state     = COALESCE(EXCLUDED.state, contacts.state),
-                    notes     = COALESCE(EXCLUDED.notes, contacts.notes),
+                    -- Never overwrite what the clinic already wrote: append new info below it.
+                    notes     = CASE WHEN contacts.notes IS NULL THEN EXCLUDED.notes
+                                     WHEN EXCLUDED.notes IS NULL OR position(EXCLUDED.notes in contacts.notes) > 0 THEN contacts.notes
+                                     ELSE contacts.notes || E'\n\n' || EXCLUDED.notes END,
                     client_id = COALESCE(contacts.client_id, EXCLUDED.client_id),
                     tags      = (SELECT array_agg(DISTINCT t) FROM unnest(contacts.tags || EXCLUDED.tags) AS t),
                     updated_at = now()
@@ -1984,7 +2008,7 @@ async def portal_import_leads(token: str, body: dict):
                 (c.get("website") or "").strip() or None,
                 (c.get("city") or "").strip() or None,
                 (c.get("state") or "").strip() or None,
-                (c.get("notes") or "").strip() or None,
+                (c.get("notes") or "").strip()[:8000] or None,
                 client["id"],
                 row_tags,
                 lead_source,
@@ -1995,6 +2019,23 @@ async def portal_import_leads(token: str, body: dict):
             else:
                 updated += 1
             try:
+                # Contact-card (patient intake) fields found in the CSV: condition, body area,
+                # duration, ... Filled in as the clinic's own entries; anything already on the
+                # card is kept.
+                intake = {k: str(v).strip()[:1000] for k, v in (c.get("intake") or {}).items()
+                          if k in patient_intake.FIELD_KEYS and str(v or "").strip()}
+                if condition and "concern" not in intake:
+                    intake["concern"] = condition
+                if intake:
+                    now = _dt.now(_tz.utc).isoformat()
+                    new_fields = {k: {"value": v, "source": "Imported list", "by": "manual", "updated_at": now}
+                                  for k, v in intake.items()}
+                    await conn.execute(
+                        """INSERT INTO patient_intake (contact_id, client_id, fields, updated_at)
+                           VALUES ($1, $2, $3::jsonb, now())
+                           ON CONFLICT (contact_id) DO UPDATE
+                           SET fields = $3::jsonb || patient_intake.fields, updated_at = now(), fingerprint = NULL""",
+                        result["id"], client["id"], json.dumps(new_fields))
                 if condition:
                     await conn.execute(
                         "INSERT INTO tags (name, color) VALUES ($1, '#3a7bd5') ON CONFLICT (name) DO NOTHING",
@@ -2007,7 +2048,9 @@ async def portal_import_leads(token: str, body: dict):
             except Exception as e:
                 stage_errors.append(f"{phone}: {e}")
 
-    return {"inserted": inserted, "updated": updated, "skipped": skipped, "stage_errors": stage_errors[:5]}
+    return {"inserted": inserted, "updated": updated, "skipped": skipped, "stage_errors": stage_errors[:5],
+            "skipped_no_phone": skipped_no_phone, "skipped_no_name": skipped_no_name,
+            "skipped_other_owner": skipped_other_owner}
 
 
 # ---------------- Inbox (scoped via contacts + the client's OWN channel tables) ----------------

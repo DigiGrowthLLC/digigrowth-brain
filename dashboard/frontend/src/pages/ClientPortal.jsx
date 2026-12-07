@@ -2417,63 +2417,97 @@ function AppointmentsTab({ token }) {
   );
 }
 
-// Keyword substring match, not exact-header match — so "Business Name",
-// "Owner Name", "Phone #", "Contact Phone Number" etc. all still map
-// correctly instead of silently going unrecognized (whole-CSV imports were
-// coming back "0 added, 0 updated, N skipped" whenever a client's export
-// used slightly different column names than the old exact alias list).
-// Order matters: earlier fields claim a header first, so a more specific
-// keyword (e.g. business's "business") grabs "Business Name" before
-// owner's generic "name" keyword gets a chance at it. Owner is deliberately
-// last since "name"/"contact" are the most generic, collision-prone terms.
-const LEAD_CSV_FIELD_KEYWORDS = [
-  ["phone", ["phone", "mobile", "cell", "telephone"]],
-  // Read by the reactivation agent ("your shoulder", "last in March"), so
-  // it can talk to a past patient like the clinic knows them.
-  ["last_visit", ["last visit", "last appointment", "last seen", "discharge"]],
-  ["condition", ["condition", "injury", "complaint", "reason", "body part"]],
-  ["business", ["business", "company"]],
-  ["email", ["email"]],
-  ["website", ["website", "url", "site", "web"]],
-  ["city", ["city", "town"]],
-  ["state", ["state", "province", "region"]],
-  ["notes", ["notes", "note", "comment"]],
-  ["owner", ["owner", "contact", "name"]],
+// Header matching is by keyword at the start of a word ("Home Phone", "Patient Name", "Body area"
+// all map), not by exact name. Earlier fields claim a header first, so specific keywords win over
+// generic ones. Each field is a contact-card field (contact details or patient intake). Any column
+// that maps to nothing is not lost: its value goes into the person's notes as "Header: value".
+const LEAD_CSV_FIELDS = [
+  ["phone", "Phone", ["phone", "mobile", "cell", "telephone"]],
+  ["last_visit", "Last visit", ["last visit", "last appointment", "last seen", "discharge", "date of last"]],
+  ["body_area", "Where it hurts", ["body area", "body part", "location of pain", "area of pain", "pain location"]],
+  ["duration", "How long", ["how long", "duration", "onset"]],
+  ["cause", "How it started", ["how it started", "cause", "mechanism", "mechanism of injury"]],
+  ["pain_level", "Pain level", ["pain level", "pain score", "pain rating"]],
+  ["impact", "What it stops them doing", ["impact", "limitation", "unable to", "functional"]],
+  ["tried_before", "What they've tried", ["tried", "previous treatment", "past treatment", "prior treatment", "treatment"]],
+  ["goals", "Goals", ["goal"]],
+  ["age", "Age", ["age"]],
+  ["insurance", "Insurance", ["insurance", "payer", "payment"]],
+  ["availability", "Best times", ["best time", "availability", "preferred time"]],
+  ["condition", "Condition", ["condition", "injury", "complaint", "diagnosis", "reason for visit", "reason for", "problem", "dx"]],
+  ["business", "Business", ["business", "company"]],
+  ["email", "Email", ["email", "e-mail"]],
+  ["website", "Website", ["website", "url", "web"]],
+  ["city", "City", ["city", "town"]],
+  ["state", "State", ["state", "province", "region"]],
+  ["notes", "Notes", ["notes", "note", "comment"]],
 ];
+const INTAKE_FIELD_KEYS = ["body_area", "duration", "cause", "pain_level", "impact", "tried_before", "goals", "age", "insurance", "availability"];
+// Keywords are plain words, so no regex escaping is needed. Matches at the start of a word.
+const kwHit = (h, kw) => new RegExp("(^|[^a-z0-9])" + kw, "i").test(h);
+
+// Reads a whole CSV (quoted cells, commas and line breaks inside quotes, "" escapes, BOM, CRLF).
+function parseCsvRows(text) {
+  const rows = []; let row = [], cur = "", inQ = false;
+  const t = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (inQ) {
+      if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
+      else cur += ch;
+    } else if (ch === '"') inQ = true;
+    else if (ch === ",") { row.push(cur.trim()); cur = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && t[i + 1] === "\n") i++;
+      row.push(cur.trim()); cur = "";
+      if (row.some((c) => c !== "")) rows.push(row);
+      row = [];
+    } else cur += ch;
+  }
+  row.push(cur.trim());
+  if (row.some((c) => c !== "")) rows.push(row);
+  return rows;
+}
+
+// -> { rows, mapped: [labels found], extras: [headers saved into notes], hasPhone }
+function parseLeadCSV(text) {
+  const all = parseCsvRows(text);
+  if (all.length < 2) return { rows: [], mapped: [], extras: [], hasPhone: false };
+  const rawHeaders = all[0].map((h) => h.replace(/['"]/g, "").trim());
+  const headers = rawHeaders.map((h) => h.toLowerCase());
+  const colMap = {}; const claimed = new Set(); const mapped = [];
+  const claim = (field, label, idx) => { colMap[field] = idx; claimed.add(idx); mapped.push(label); };
+  const find = (kws, skip) => headers.findIndex((h, i) => h && !claimed.has(i) && !(skip && skip(h)) && kws.some((kw) => kwHit(h, kw)));
+  for (const [field, label, kws] of LEAD_CSV_FIELDS.slice(0, 2)) { const i = find(kws); if (i >= 0) claim(field, label, i); }
+  // Names: "First name" + "Last name" columns are joined; otherwise one name column.
+  const fi = find(["first name", "first", "fname", "given name"]);
+  if (fi >= 0) claimed.add(fi);
+  const li = find(["last name", "last", "lname", "surname", "family name"]);
+  if (fi >= 0 && li >= 0) { claimed.add(li); colMap.first = fi; colMap.last = li; mapped.push("Name"); }
+  else { if (fi >= 0) claimed.delete(fi); }
+  for (const [field, label, kws] of LEAD_CSV_FIELDS.slice(2)) { const i = find(kws); if (i >= 0) claim(field, label, i); }
+  if (colMap.first === undefined) { const i = find(["owner", "contact", "patient", "client", "name"]); if (i >= 0) claim("owner", "Name", i); }
+  const extraIdx = headers.map((h, i) => i).filter((i) => !claimed.has(i) && rawHeaders[i]);
+  const cell = (cols, i) => (cols[i] || "").replace(/^"|"$/g, "").trim();
+  const rows = all.slice(1).map((cols) => {
+    const row = { intake: {} };
+    for (const [field, idx] of Object.entries(colMap)) {
+      if (field === "first" || field === "last") continue;
+      const v = cell(cols, idx);
+      if (INTAKE_FIELD_KEYS.includes(field)) { if (v) row.intake[field] = v; } else row[field] = v;
+    }
+    if (colMap.first !== undefined) row.owner = [cell(cols, colMap.first), cell(cols, colMap.last)].filter(Boolean).join(" ");
+    const lines = extraIdx.map((i) => (cell(cols, i) ? `${rawHeaders[i]}: ${cell(cols, i)}` : "")).filter(Boolean);
+    row.notes = [row.notes, ...lines].filter(Boolean).join("\n");
+    return row;
+  });
+  return { rows, mapped, extras: extraIdx.map((i) => rawHeaders[i]), hasPhone: colMap.phone !== undefined };
+}
 
 // Where each kind of list starts out; every row can still be changed in the review step.
 const IMPORT_DEFAULT_STAGE = { past_patient: "inactive", old_inquiry: "lead", import: "" };
 const COMMON_CONDITIONS = ["Low back pain", "Neck pain", "Shoulder pain", "Hip pain", "Knee pain", "Sciatica",
   "Ankle / foot pain", "Elbow / wrist pain", "Headaches", "Post-surgery", "Sports injury", "Auto accident"];
-
-function parseCsvLine(line) {
-  const cols = []; let cur = ""; let inQ = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') { if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
-    else if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ""; }
-    else cur += ch;
-  }
-  cols.push(cur.trim()); return cols;
-}
-
-function parseLeadCSV(text) {
-  const lines = text.replace(/\r/g, "").split("\n").filter((l) => l.trim());
-  if (lines.length < 2) return [];
-  const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase().replace(/['"]/g, "").trim());
-  const colMap = {};
-  const claimed = new Set();
-  for (const [field, keywords] of LEAD_CSV_FIELD_KEYWORDS) {
-    const idx = headers.findIndex((h, i) => !claimed.has(i) && keywords.some((kw) => h.includes(kw)));
-    if (idx >= 0) { colMap[field] = idx; claimed.add(idx); }
-  }
-  return lines.slice(1).map((line) => {
-    const cols = parseCsvLine(line);
-    const row = {};
-    for (const [field, idx] of Object.entries(colMap)) row[field] = (cols[idx] || "").replace(/^"|"$/g, "").trim();
-    return row;
-  });
-}
 
 // Small colored pill matching the internal CRM's tag chip look — same
 // palette convention (tag.color as the border/text, a translucent fill of
@@ -3148,6 +3182,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
   const [newTagName, setNewTagName] = useState("");
   const [importListType, setImportListType] = useState("import"); // contacts.lead_source for the whole file
   const [importErr, setImportErr] = useState("");
+  const [parsedInfo, setParsedInfo] = useState(null); // {mapped, extras, noPhone} from the last file
   const [reengage, setReengage] = useState(null); // null = loading; clinic-wide "re-engage after care ends" switch
   useEffect(() => {
     fetch(`/portal-api/${token}/reengage-setting`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setReengage(d.enabled)).catch(() => {});
@@ -3324,7 +3359,12 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
     const reader = new FileReader();
     reader.onload = (ev) => {
       const def = IMPORT_DEFAULT_STAGE[importListType] || "";
-      setParsed(parseLeadCSV(ev.target.result).filter((r) => r.phone).map((r, i) => ({ ...r, _id: i, stage: def, until: "" })));
+      const res = parseLeadCSV(ev.target.result);
+      if (!res.hasPhone) { setParsed(null); setImportErr("We couldn't find a phone number column. Rename the column that has phone numbers to \"Phone\" and choose the file again."); return; }
+      const withPhone = res.rows.filter((r) => r.phone);
+      if (!withPhone.length) { setParsed(null); setImportErr("No rows with a phone number were found in that file."); return; }
+      setParsed(withPhone.map((r, i) => ({ ...r, _id: i, stage: def, until: "" })));
+      setParsedInfo({ mapped: res.mapped, extras: res.extras, noPhone: res.rows.length - withPhone.length });
       setImportResult(null); setImportErr(""); setReviewSel(new Set());
     };
     reader.readAsText(file);
@@ -3474,7 +3514,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
             <>
               <div style={{ fontSize: 14, fontWeight: 600, color: "#f0f4ff" }}>Import your past patients and old leads</div>
               <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "#8aaad0", lineHeight: 1.8 }}>
-                <li>Export your list from your EMR, spreadsheet or phone as a <strong>.csv</strong> file. A <strong>name</strong> and a <strong>phone</strong> are required for each person. Email, condition and last visit are picked up if they are there.</li>
+                <li>Export your list from your EMR, spreadsheet or phone as a <strong>.csv</strong> file. A <strong>name</strong> and a <strong>phone</strong> are required for each person. Everything else in your file (condition, last visit, how long, insurance, notes...) is picked up automatically and saved to each person.</li>
                 <li>Pick the kind of list below and choose the file. The more you tell us about each person (their condition and history with your practice), the better we can tailor our marketing to them.</li>
                 <li>Next you will see every person in a table. Set their <strong>stage</strong> (lead, active, inactive...) and <strong>condition</strong> for the whole list or a selection in one click, then import.</li>
               </ol>
@@ -3498,6 +3538,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
                 </select>
               </div>
               <input type="file" accept=".csv,text/csv" onChange={handleFile} />
+              {importErr && <div style={{ fontSize: 12, color: "#e05555" }}>{importErr}</div>}
             </>
           )}
           {parsed && !importResult && (() => {
@@ -3515,6 +3556,13 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
                     <option value="import">Other contacts</option>
                   </select>
                 </div>
+                {parsedInfo && (
+                  <div style={{ fontSize: 12, color: "#8aaad0", lineHeight: 1.6 }}>
+                    We found and filled in: <strong style={{ color: "#f0f4ff" }}>{parsedInfo.mapped.join(", ") || "phone numbers"}</strong>.
+                    {parsedInfo.extras.length > 0 && <> Everything else in your file ({parsedInfo.extras.join(", ")}) is saved to each person's notes.</>}
+                    {parsedInfo.noPhone > 0 && <> {parsedInfo.noPhone} row{parsedInfo.noPhone > 1 ? "s" : ""} without a phone number {parsedInfo.noPhone > 1 ? "were" : "was"} left out.</>}
+                  </div>
+                )}
                 <div className="glass-card-sm" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", padding: "10px 12px" }}>
                   <span style={{ fontSize: 11.5, color: "#8aaad0" }}>Set for {target}:</span>
                   <select className="dg-input" value={bulkStageVal} onChange={(e) => setBulkStageVal(e.target.value)} style={{ ...ctl, width: 160 }}>
@@ -3609,7 +3657,8 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
           })()}
           {importResult && (
             <div style={{ fontSize: 13, color: "#14c882" }}>
-              Done: {importResult.inserted} added · {importResult.updated} already on your list (stage left as is) · {importResult.skipped} skipped
+              Done: {importResult.inserted} added · {importResult.updated} already on your list (details added, stage left as is) · {importResult.skipped} skipped
+              {importResult.skipped > 0 && <div style={{ color: "#8aaad0", fontSize: 12, marginTop: 4 }}>Skipped: {[importResult.skipped_no_phone && `${importResult.skipped_no_phone} no phone`, importResult.skipped_no_name && `${importResult.skipped_no_name} no name`, importResult.skipped_other_owner && `${importResult.skipped_other_owner} already belong to another account`].filter(Boolean).join(", ")}</div>}
               {importResult.stage_errors?.length > 0 && <div style={{ color: "#e05555", fontSize: 12, marginTop: 6 }}>Some stages or tags could not be set: {importResult.stage_errors.join("; ")}</div>}
             </div>
           )}
