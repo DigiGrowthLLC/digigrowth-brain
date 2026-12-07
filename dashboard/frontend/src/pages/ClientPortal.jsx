@@ -2441,6 +2441,11 @@ const LEAD_CSV_FIELD_KEYWORDS = [
   ["owner", ["owner", "contact", "name"]],
 ];
 
+// Where each kind of list starts out; every row can still be changed in the review step.
+const IMPORT_DEFAULT_STAGE = { past_patient: "inactive", old_inquiry: "lead", import: "" };
+const COMMON_CONDITIONS = ["Low back pain", "Neck pain", "Shoulder pain", "Hip pain", "Knee pain", "Sciatica",
+  "Ankle / foot pain", "Elbow / wrist pain", "Headaches", "Post-surgery", "Sports injury", "Auto accident"];
+
 function parseCsvLine(line) {
   const cols = []; let cur = ""; let inQ = false;
   for (let i = 0; i < line.length; i++) {
@@ -3142,6 +3147,11 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
   const [importTags, setImportTags] = useState([]); // tag names to stamp on every imported/updated row
   const [newTagName, setNewTagName] = useState("");
   const [importListType, setImportListType] = useState("import"); // contacts.lead_source for the whole file
+  const [importErr, setImportErr] = useState("");
+  const [reviewSel, setReviewSel] = useState(() => new Set()); // parsed-row ids ticked in the review step
+  const [bulkStageVal, setBulkStageVal] = useState("");
+  const [bulkUntil, setBulkUntil] = useState("");
+  const [bulkCond, setBulkCond] = useState("");
   const [selected, setSelected] = useState(() => new Set()); // lead ids ticked for bulk delete
   const [confirmBulk, setConfirmBulk] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -3297,25 +3307,46 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => { setParsed(parseLeadCSV(ev.target.result)); setImportResult(null); };
+    reader.onload = (ev) => {
+      const def = IMPORT_DEFAULT_STAGE[importListType] || "";
+      setParsed(parseLeadCSV(ev.target.result).filter((r) => r.phone).map((r, i) => ({ ...r, _id: i, stage: def, until: "" })));
+      setImportResult(null); setImportErr(""); setReviewSel(new Set());
+    };
     reader.readAsText(file);
   };
 
+  // Changing the list type re-defaults the stage on rows nobody has edited yet.
+  const changeListType = (next) => {
+    const prev = IMPORT_DEFAULT_STAGE[importListType] || "", def = IMPORT_DEFAULT_STAGE[next] || "";
+    setImportListType(next);
+    setParsed((rows) => rows && rows.map((r) => (!r._edited && r.stage === prev ? { ...r, stage: def } : r)));
+  };
+
+  const patchRows = (ids, patch) => setParsed((rows) => rows.map((r) => (ids.has(r._id) ? { ...r, ...patch, ...("stage" in patch ? { _edited: true } : {}) } : r)));
+  // Bulk edits hit the ticked rows, or every row when nothing is ticked.
+  const bulkTargets = () => (reviewSel.size ? reviewSel : new Set(parsed.map((r) => r._id)));
+
   const doImport = async () => {
     if (!parsed?.length) return;
+    const missing = parsed.filter((r) => r.stage === "active" && !r.until).length;
+    if (missing) { setImportErr(`${missing} active patient${missing > 1 ? "s need" : " needs"} an "in care until" date.`); return; }
+    setImportErr("");
     setImporting(true);
+    try {
     const r = await fetch(`/portal-api/${token}/leads/import`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contacts: parsed.map(({ condition, last_visit, ...row }) => ({
+        contacts: parsed.map(({ _id, _edited, last_visit, ...row }) => ({
           ...row,
-          source_detail: [condition, last_visit && `last visit ${last_visit}`].filter(Boolean).join(", "),
+          source_detail: [row.condition, last_visit && `last visit ${last_visit}`].filter(Boolean).join(", "),
         })),
         tags: importTags,
         lead_source: importListType,
       }),
     });
     if (r.ok) { setImportResult(await r.json()); load(); }
+    else { const d = await r.json().catch(() => ({})); setImportErr(d.detail || "Import failed. Try again."); }
+    } catch { setImportErr("Connection problem. Check your internet and try again."); }
     setImporting(false);
   };
 
@@ -3352,7 +3383,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
     if (tag) { setHeaderNewTagName(""); setShowNewTag(false); }
   };
 
-  const withPhone = parsed ? parsed.filter((r) => r.phone) : [];
+  const withPhone = parsed || [];
 
   return (
     <div>
@@ -3422,67 +3453,130 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
 
       {showImport && (
         <div className="glass-card" style={{ padding: "18px 20px", marginBottom: 20, display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ fontSize: 12, color: "#8aaad0", lineHeight: 1.6 }}>
-            CSV with a <strong>phone</strong> column required. Recognized headers: name, phone, email, notes, condition, last visit.
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 12, color: "#8aaad0" }}>What kind of list is this?</span>
-            <select className="dg-input" value={importListType} onChange={(e) => setImportListType(e.target.value)} style={{ fontSize: 11, padding: "6px 10px", width: 240 }}>
-              <option value="past_patient">Past patients</option>
-              <option value="old_inquiry">Old inquiries that never booked</option>
-              <option value="import">Other contacts</option>
-            </select>
-          </div>
-          <input type="file" accept=".csv,text/csv" onChange={handleFile} />
-          {parsed && !importResult && (
+          {!parsed && !importResult && (
             <>
-              <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "#6ab0ff" }}>
-                {withPhone.length} leads ready · {parsed.length - withPhone.length} skipped (no phone)
+              <div style={{ fontSize: 14, fontWeight: 600, color: "#f0f4ff" }}>Import your past patients and old leads</div>
+              <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "#8aaad0", lineHeight: 1.8 }}>
+                <li>Export your list from your EMR, spreadsheet or phone as a <strong>.csv</strong> file. Only a <strong>phone</strong> column is required. Name, email, condition and last visit are picked up if they are there.</li>
+                <li>Pick the kind of list below and choose the file.</li>
+                <li>Next you will see every person in a table. Set their <strong>stage</strong> (lead, active, inactive...) and <strong>condition</strong> for the whole list or a selection in one click, then import.</li>
+              </ol>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <span style={{ fontSize: 12, color: "#8aaad0" }}>What kind of list is this?</span>
+                <select className="dg-input" value={importListType} onChange={(e) => changeListType(e.target.value)} style={{ fontSize: 11, padding: "6px 10px", width: 240 }}>
+                  <option value="past_patient">Past patients</option>
+                  <option value="old_inquiry">Old inquiries that never booked</option>
+                  <option value="import">Other contacts</option>
+                </select>
               </div>
-              <div>
-                <div style={{ fontSize: 11.5, color: "#8aaad0", marginBottom: 6 }}>
-                  Tag these leads (optional) — useful for an old/lapsed patient list so you can tell them apart from fresh leads later:
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-                  {allTags.map((t) => {
-                    const on = importTags.includes(t.name);
-                    return (
-                      <span
-                        key={t.id}
-                        onClick={() => toggleImportTag(t.name)}
-                        style={{
-                          cursor: "pointer", display: "inline-flex", alignItems: "center",
-                          padding: "2px 8px", borderRadius: 999, fontSize: 10,
-                          fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600,
-                          color: t.color, background: on ? `${t.color}44` : `${t.color}15`,
-                          border: `1px solid ${t.color}${on ? "aa" : "40"}`,
-                        }}
-                      >
-                        {t.name}
-                      </span>
-                    );
-                  })}
-                  <input
-                    className="dg-input"
-                    placeholder="New tag name…"
-                    value={newTagName}
-                    onChange={(e) => setNewTagName(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") createAndSelectTag(); }}
-                    style={{ fontSize: 10, padding: "3px 8px", width: 130 }}
-                  />
-                  <button className="btn btn-secondary" style={{ fontSize: 10, padding: "3px 10px" }} onClick={createAndSelectTag} disabled={!newTagName.trim()}>
-                    + CREATE
-                  </button>
-                </div>
-              </div>
-              <button className="btn btn-primary" onClick={doImport} disabled={importing} style={{ fontSize: 11, width: "fit-content" }}>
-                {importing ? "IMPORTING…" : `IMPORT ${withPhone.length} LEADS${importTags.length ? ` (${importTags.length} tag${importTags.length > 1 ? "s" : ""})` : ""}`}
-              </button>
+              <input type="file" accept=".csv,text/csv" onChange={handleFile} />
             </>
           )}
+          {parsed && !importResult && (() => {
+            const stageLabel = (k) => (CARE_STAGES.find((x) => x.key === k) || {}).label;
+            const allTicked = parsed.length > 0 && reviewSel.size === parsed.length;
+            const target = reviewSel.size ? `${reviewSel.size} selected` : `all ${parsed.length}`;
+            const ctl = { fontSize: 12, padding: "6px 10px", background: "#080c14" };
+            return (
+              <>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: "#f0f4ff" }}>{parsed.length} people ready. Tell us about them.</div>
+                  <select className="dg-input" value={importListType} onChange={(e) => changeListType(e.target.value)} style={{ ...ctl, width: 230 }}>
+                    <option value="past_patient">Past patients</option>
+                    <option value="old_inquiry">Old inquiries that never booked</option>
+                    <option value="import">Other contacts</option>
+                  </select>
+                </div>
+                <div className="glass-card-sm" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", padding: "10px 12px" }}>
+                  <span style={{ fontSize: 11.5, color: "#8aaad0" }}>Set for {target}:</span>
+                  <select className="dg-input" value={bulkStageVal} onChange={(e) => setBulkStageVal(e.target.value)} style={{ ...ctl, width: 160 }}>
+                    <option value="">Stage…</option>
+                    {CARE_STAGES.filter((x) => x.key !== "booked" && x.key !== "reactivated").map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+                    <option value="auto">Automatic</option>
+                  </select>
+                  {bulkStageVal === "active" && (
+                    <input type="date" className="dg-input" value={bulkUntil} onChange={(e) => setBulkUntil(e.target.value)} title="Care runs until" min={new Date().toISOString().slice(0, 10)} style={{ ...ctl, width: 150 }} />
+                  )}
+                  <button className="btn btn-secondary" style={{ fontSize: 11 }} disabled={!bulkStageVal || (bulkStageVal === "active" && !bulkUntil)}
+                    onClick={() => { patchRows(bulkTargets(), { stage: bulkStageVal === "auto" ? "" : bulkStageVal, until: bulkStageVal === "active" ? bulkUntil : "" }); setBulkStageVal(""); }}>Apply stage</button>
+                  <span style={{ width: 1, height: 20, background: "rgba(58,123,213,0.25)", margin: "0 4px" }} />
+                  <input className="dg-input" list="import-conditions" value={bulkCond} onChange={(e) => setBulkCond(e.target.value)} placeholder="Condition (e.g. Shoulder pain)" style={{ ...ctl, width: 210 }} />
+                  <button className="btn btn-secondary" style={{ fontSize: 11 }} disabled={!bulkCond.trim()}
+                    onClick={() => { patchRows(bulkTargets(), { condition: bulkCond.trim() }); setBulkCond(""); }}>Apply condition</button>
+                  {reviewSel.size > 0 && <button className="btn btn-secondary" style={{ fontSize: 11 }} onClick={() => setReviewSel(new Set())}>Clear selection</button>}
+                </div>
+                <datalist id="import-conditions">{COMMON_CONDITIONS.map((c) => <option key={c} value={c} />)}</datalist>
+                <div style={{ maxHeight: 380, overflow: "auto", border: "1px solid rgba(58,123,213,0.15)", borderRadius: 8 }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <thead>
+                      <tr style={{ position: "sticky", top: 0, background: "#0d1630", zIndex: 1 }}>
+                        <th style={{ width: 32, padding: "8px 0 8px 12px" }}>
+                          <input type="checkbox" checked={allTicked} onChange={() => setReviewSel(allTicked ? new Set() : new Set(parsed.map((r) => r._id)))} title="Select all" />
+                        </th>
+                        {["Name", "Phone", "Stage", "Condition", "Last visit"].map((h) => (
+                          <th key={h} style={{ textAlign: "left", padding: "8px 10px", fontSize: 11, color: "#8aaad0", fontWeight: 600 }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {parsed.map((r) => (
+                        <tr key={r._id} style={{ borderTop: "1px solid rgba(58,123,213,0.08)" }}>
+                          <td style={{ width: 32, padding: "6px 0 6px 12px" }}>
+                            <input type="checkbox" checked={reviewSel.has(r._id)} onChange={() => setReviewSel((p) => { const n = new Set(p); n.has(r._id) ? n.delete(r._id) : n.add(r._id); return n; })} />
+                          </td>
+                          <td style={{ padding: "6px 10px", fontSize: 12, color: "#f0f4ff" }}>{r.owner || r.business || "—"}</td>
+                          <td style={{ padding: "6px 10px", fontSize: 12, color: "#8a9cc0", whiteSpace: "nowrap" }}>{r.phone}</td>
+                          <td style={{ padding: "6px 10px", whiteSpace: "nowrap" }}>
+                            <select className="dg-input" value={r.stage} onChange={(e) => patchRows(new Set([r._id]), { stage: e.target.value, until: "" })} style={{ ...ctl, padding: "3px 6px", fontSize: 11, width: 130 }}>
+                              <option value="">Automatic</option>
+                              {CARE_STAGES.filter((x) => x.key !== "booked" && x.key !== "reactivated").map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+                            </select>
+                            {r.stage === "active" && (
+                              <input type="date" className="dg-input" value={r.until} onChange={(e) => patchRows(new Set([r._id]), { until: e.target.value })} title="Care runs until" min={new Date().toISOString().slice(0, 10)}
+                                style={{ ...ctl, padding: "3px 6px", fontSize: 11, width: 130, marginLeft: 4, borderColor: r.until ? undefined : "#e05555" }} />
+                            )}
+                          </td>
+                          <td style={{ padding: "6px 10px" }}>
+                            <input className="dg-input" list="import-conditions" value={r.condition || ""} onChange={(e) => patchRows(new Set([r._id]), { condition: e.target.value })} placeholder="—" style={{ ...ctl, padding: "3px 6px", fontSize: 11, width: 150 }} />
+                          </td>
+                          <td style={{ padding: "6px 10px", fontSize: 11.5, color: "#8a9cc0", whiteSpace: "nowrap" }}>{r.last_visit || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11.5, color: "#8aaad0", marginBottom: 6 }}>Extra tags for the whole list (optional):</div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                    {allTags.map((t) => {
+                      const on = importTags.includes(t.name);
+                      return (
+                        <span key={t.id} onClick={() => toggleImportTag(t.name)}
+                          style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 999, fontSize: 10,
+                            fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, color: t.color, background: on ? `${t.color}44` : `${t.color}15`, border: `1px solid ${t.color}${on ? "aa" : "40"}` }}>
+                          {t.name}
+                        </span>
+                      );
+                    })}
+                    <input className="dg-input" placeholder="New tag name…" value={newTagName} onChange={(e) => setNewTagName(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Enter") createAndSelectTag(); }} style={{ fontSize: 10, padding: "3px 8px", width: 130 }} />
+                    <button className="btn btn-secondary" style={{ fontSize: 10, padding: "3px 10px" }} onClick={createAndSelectTag} disabled={!newTagName.trim()}>Create</button>
+                  </div>
+                </div>
+                {importErr && <div style={{ fontSize: 12, color: "#e05555" }}>{importErr}</div>}
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <button className="btn btn-primary" onClick={doImport} disabled={importing} style={{ fontSize: 12 }}>
+                    {importing ? "Importing…" : `Import ${parsed.length} people`}
+                  </button>
+                  <button className="btn btn-secondary" style={{ fontSize: 12 }} onClick={() => { setParsed(null); setImportErr(""); }}>Choose a different file</button>
+                </div>
+              </>
+            );
+          })()}
           {importResult && (
-            <div style={{ fontFamily: "'Share Tech Mono', monospace", fontSize: 11, color: "#14c882" }}>
-              {importResult.inserted} added · {importResult.updated} updated · {importResult.skipped} skipped
+            <div style={{ fontSize: 13, color: "#14c882" }}>
+              Done: {importResult.inserted} added · {importResult.updated} already on your list (stage left as is) · {importResult.skipped} skipped
+              {importResult.stage_errors?.length > 0 && <div style={{ color: "#e05555", fontSize: 12, marginTop: 6 }}>Some stages or tags could not be set: {importResult.stage_errors.join("; ")}</div>}
             </div>
           )}
         </div>

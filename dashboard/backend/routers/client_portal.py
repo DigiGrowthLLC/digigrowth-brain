@@ -1874,6 +1874,7 @@ async def portal_create_lead(token: str, body: dict):
 
 
 IMPORT_LEAD_SOURCES = {"past_patient", "old_inquiry", "import"}
+IMPORT_STAGES = {"lead", "active", "inactive"}
 
 
 @router.post("/{token}/leads/import")
@@ -1895,14 +1896,33 @@ async def portal_import_leads(token: str, body: dict):
     lead_source = body.get("lead_source") if body.get("lead_source") in IMPORT_LEAD_SOURCES else "import"
     import_tags = list(dict.fromkeys(import_tags + lead_flags.SOURCE_TAGS[lead_source]))
 
+    import care_stage
+    # A bad "in care until" date fails the whole import up front, before any row is written.
+    for c in rows:
+        if (c.get("stage") or "") == "active":
+            try:
+                if not care_stage.parse_until(c.get("until")):
+                    raise ValueError("Enter the date this patient's care runs until.")
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=f"{(c.get('phone') or 'a row')}: {e}")
     pool = await get_pool()
     inserted = updated = skipped = 0
+    stage_errors: list[str] = []
     async with pool.acquire() as conn:
         for c in rows:
             phone = (c.get("phone") or "").strip()
             if not phone:
                 skipped += 1
                 continue
+            # Per-row details from the review step: the stage the clinic says
+            # this person is in, and their condition (also stamped as a tag so
+            # the list can be filtered by it for marketing).
+            row_stage = (c.get("stage") or "").strip()
+            if row_stage not in IMPORT_STAGES:
+                row_stage = ""
+            condition = (c.get("condition") or "").strip()[:40]
+            condition = condition[:1].upper() + condition[1:].lower()  # one spelling = one tag
+            row_tags = import_tags + ([condition] if condition else [])
             existing = await conn.fetchrow("SELECT client_id, is_client_anchor FROM contacts WHERE phone = $1", phone)
             if existing and existing["is_client_anchor"]:
                 skipped += 1
@@ -1932,7 +1952,7 @@ async def portal_import_leads(token: str, body: dict):
                     client_id = COALESCE(contacts.client_id, EXCLUDED.client_id),
                     tags      = (SELECT array_agg(DISTINCT t) FROM unnest(contacts.tags || EXCLUDED.tags) AS t),
                     updated_at = now()
-                RETURNING (xmax = 0) AS was_inserted
+                RETURNING id, (xmax = 0) AS was_inserted
                 """,
                 str(uuid.uuid4()),
                 (c.get("business") or "").strip() or None,
@@ -1944,7 +1964,7 @@ async def portal_import_leads(token: str, body: dict):
                 (c.get("state") or "").strip() or None,
                 (c.get("notes") or "").strip() or None,
                 client["id"],
-                import_tags,
+                row_tags,
                 lead_source,
                 (c.get("source_detail") or "").strip() or None,
             )
@@ -1952,8 +1972,20 @@ async def portal_import_leads(token: str, body: dict):
                 inserted += 1
             else:
                 updated += 1
+            try:
+                if condition:
+                    await conn.execute(
+                        "INSERT INTO tags (name, color) VALUES ($1, '#3a7bd5') ON CONFLICT (name) DO NOTHING",
+                        condition)
+                # Only brand-new rows get a stage from the import. A re-import must
+                # never force a manual stage onto someone already in care or mid-campaign.
+                if row_stage and result["was_inserted"]:
+                    await care_stage.set_stage(conn, client["id"], result["id"], row_stage, "client",
+                                               until=c.get("until") if row_stage == "active" else None)
+            except Exception as e:
+                stage_errors.append(f"{phone}: {e}")
 
-    return {"inserted": inserted, "updated": updated, "skipped": skipped}
+    return {"inserted": inserted, "updated": updated, "skipped": skipped, "stage_errors": stage_errors[:5]}
 
 
 # ---------------- Inbox (scoped via contacts + the client's OWN channel tables) ----------------
