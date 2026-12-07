@@ -26,7 +26,7 @@ from merge_fields import first_name_from_owner
 from timezone_lookup import clinic_timezone
 
 _DEFAULT_SMS = (
-    "Hey {client_first_name}, we just booked you an appointment with "
+    "Hey {client_first_name}, we just booked you a visit with "
     "{lead_name} for {when}."
 )
 

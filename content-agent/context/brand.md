@@ -2,7 +2,7 @@
 
 ## Target Client
 
-**Who:** Independent service-based business owners — fitness studios, personal trainers, contractors, agencies, and similar businesses that sell appointments or consultations rather than shelf products. Fitness is the current proof-point niche (first case studies will come from here), but messaging and content should stay usable across service verticals, not fitness-only.
+**Who:** Independent service-based business owners — fitness studios, personal trainers, contractors, agencies, and similar businesses that sell visits or visits rather than shelf products. Fitness is the current proof-point niche (first case studies will come from here), but messaging and content should stay usable across service verticals, not fitness-only.
 **Pain:** Not enough leads / new clients. Relying on referrals, word of mouth, or paid ads that don't convert.
 **Goal:** Predictable, consistent flow of new patients without paying an agency for activity
 **Current offer niche:** independent PT practices (all payment models: insurance-based, cash-based and hybrid). Broader service-business content is fine for Dylan's personal brand, but offer claims are PT-specific
@@ -10,11 +10,11 @@
 
 ## DigiGrowth Value Prop
 
-We book new patient assessments directly into independent PT practices' schedules, and the
+We book new patient visits directly into independent PT practices' schedules, and the
 practice pays per booking instead of a monthly retainer. The patient offer is chosen per clinic
 ("we use a series of offers, based on what we feel is best for your clinic"); never call them
-prepaid or paid assessments. In the pilot "we completely waive our service fee" (never "free").
-Result: 7-10 new patient assessments in the first 30 days, 7 guaranteed (no booking fees until 7 are delivered). Full terms (pricing,
+prepaid or paid visits. In the pilot "we completely waive our service fee" (never "free").
+Result: 10-15 new patient visits in the first 30 days, 10 guaranteed (we keep working for free until 10 are delivered). Full terms (pricing,
 pilot, requirements): `context/offer.md` at the repo root.
 
 ## Proof Points (build these as clients come in)

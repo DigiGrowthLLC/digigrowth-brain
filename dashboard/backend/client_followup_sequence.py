@@ -442,7 +442,7 @@ async def add(client_id: int, contact_id: str) -> str | None:
         if not (row["phone"] or "").strip():
             return "This lead has no phone number on file"
         if row["booked"]:
-            return "This lead has already booked, so they get appointment reminders instead"
+            return "This lead has already booked, so they get visit reminders instead"
         if row["unqualified"]:
             return "This lead is tagged Unqualified, so they get no automated messages. Remove the tag first"
         await conn.execute(

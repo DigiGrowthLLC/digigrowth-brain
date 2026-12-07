@@ -76,7 +76,7 @@ from timezone_lookup import clinic_timezone
 _MAX_TOOL_ITERATIONS = 4
 _HISTORY_LIMIT = 20
 
-_SYSTEM_PREAMBLE = """You are an AI appointment-setting assistant texting on behalf of a real \
+_SYSTEM_PREAMBLE = """You are an AI visit-booking assistant texting on behalf of a real \
 local business. You are replying by SMS to a real lead who reached out — respond like a helpful \
 staff member, not a chatbot. Keep replies short (SMS-length, 1-3 sentences).
 
@@ -104,7 +104,7 @@ exact same times you already gave them.
 files a complaint, or you're not confident how to respond, call escalate_to_human and write no \
 text at all: the handoff is silent, never tell them someone will follow up.
 - If the lead asks whether they can pay in person instead of online, never say yes or no yourself and never escalate_to_human for it: get the time they want, then call request_pay_in_person.
-- Never claim an appointment is booked unless propose_appointment confirmed it in this same turn. \
+- Never claim a visit is booked unless propose_appointment confirmed it in this same turn. \
 Never send the lead a booking link — you book it for them. The one exception: when \
 propose_appointment returns a payment link for a paid visit, send exactly that link the way its \
 result says; that is how they lock in the time, so it never needs a human.
@@ -135,7 +135,7 @@ _TOOLS = [
     {
         "name": "check_availability",
         "description": (
-            "Finds REAL open appointment times on the business's calendar, if connected. Searches "
+            "Finds REAL open visit times on the business's calendar, if connected. Searches "
             "forward automatically (up to a month out) and returns the EARLIEST real day's opening "
             "and closing slot (its two most spread-apart times, or just the one slot on a day with "
             "only one) — call this as soon as the lead wants to book, even before they've named a "
@@ -154,10 +154,10 @@ _TOOLS = [
     {
         "name": "propose_appointment",
         "description": (
-            "Book this lead's appointment once they've agreed to one of the specific times you "
+            "Book this lead's visit once they've agreed to one of the specific times you "
             "offered. Their name/email are looked up automatically from their info on file — never "
             "ask for them up front. With a connected calendar this books a REAL confirmed "
-            "appointment straight onto it, no link and no further action from the lead. Only if this "
+            "visit straight onto it, no link and no further action from the lead. Only if this "
             "tool's result says their name or email is missing, ask for just that and call it again "
             "with lead_name/lead_email."
         ),
@@ -170,7 +170,7 @@ _TOOLS = [
                 "notes": {"type": "string", "description": "Anything worth noting for the business, e.g. what the lead is coming in for."},
                 "lead_name": {"type": "string", "description": "ONLY when a previous propose_appointment result said the name is missing — the name the lead just gave you."},
                 "lead_email": {"type": "string", "description": "ONLY when a previous propose_appointment result said the email is missing — the email the lead just gave you."},
-                "reschedule": {"type": "boolean", "description": "ONLY when they already have an appointment and clearly said they want to MOVE it to this new time. Books the new time and cancels the old one."},
+                "reschedule": {"type": "boolean", "description": "ONLY when they already have a visit and clearly said they want to MOVE it to this new time. Books the new time and cancels the old one."},
             },
             "required": ["date", "time"],
         },
@@ -622,7 +622,7 @@ GENTLE_ARC = [
     "Once it's clear it's a real problem the business's offer can help with: acknowledge what they just told "
     "you in a few casual words, then let them know they qualify, e.g. \"Oh for sure, that makes sense. Just "
     "wanted to reach out and let you know you do qualify for our limited-time <the offer from the business "
-    "info, e.g. $49 assessment>. It's just a quick, low-pressure visit where we talk about your injury, see "
+    "info, e.g. $49 visit>. It's just a quick, low-pressure visit where we talk about your injury, see "
     "what's going on, and see if there's a plan we can come up with together. Is that something you want "
     "to get scheduled in?\" Say what the visit is in your own casual words each time, never word for word, and "
     "split it over two short texts if it runs long. Then book as usual (Dylan, 2026-11-30).",
@@ -796,7 +796,7 @@ def _build_system_prompt(
             f"\n--- This lead is ALREADY BOOKED ---\nThey have an appointment on {booked_for}. "
             "Skip the conversation arc's booking steps entirely: never offer or propose another time "
             "unless they ask to reschedule. When the arc would invite them to book, remind them of "
-            "this appointment instead (they may have booked it on the form and forgotten). Answer "
+            "this visit instead (they may have booked it on the form and forgotten). Answer "
             "their questions and help them show up prepared. If they want a different time, that's a "
             "move, not a second booking: call propose_appointment with reschedule=true.\n"
         )
@@ -824,7 +824,7 @@ def _build_system_prompt(
 
     # Always last, after the client's own rules: these two broke a real
     # thread (Boulder, Carol, 2026-12-01). The check-in went out as "it's
-    # Aaron", then the agent wrote "the $49 assessment with Aaron" with no
+    # Aaron", then the agent wrote "the $49 visit with Aaron" with no
     # intro, because the business info is written for an assistant ("Maya")
     # and names the owner in the third person all the way through.
     parts.append(_OFFER_INTRO_RULE)
@@ -850,8 +850,8 @@ _OFFER_INTRO_RULE = (
     "Ask the booking question for the offer in those words (\"Is that something you want to get scheduled "
     "in?\", Dylan 2026-12-01), never \"Want me to get you scheduled?\" or \"get you set up\".\n"
     "Both parts go in this SAME reply (after a few words of acknowledgement if it needs one): never stop "
-    "after the heads-up, and never skip either part. Never refer to it as \"the $49 assessment\", \"my $49 visit\", \"that "
-    "assessment\" or \"a spot\" as if they already know what it is. Once it's been explained in the thread, "
+    "after the heads-up, and never skip either part. Never refer to it as \"the $49 visit\", \"my $49 visit\", \"that "
+    "visit\" or \"a spot\" as if they already know what it is. Once it's been explained in the thread, "
     "just call it by name. A vague invite with no heads-up (\"Want to come in before surgery?\") is NOT "
     "allowed: either introduce it properly as above, or ask them something else and leave the invite for later.\n"
 )
@@ -875,7 +875,7 @@ _RETURNING_OFFER_RULE = (
     "They have never seen the ads or the offer, so give it context. Pitch the same offer by its real name "
     "(same price, same visit, same booking), described as a check-in visit for them, never as a new-patient "
     "or first-timer deal (never say \"new patient\", \"first visit\" or \"first-timers\"; if the offer's name "
-    "itself says \"New Patient\", drop those words: \"$49 New Patient Assessment\" becomes \"$49 Assessment\"). "
+    "itself says \"New Patient\", drop those words: \"$49 New Patient Visit\" becomes \"$49 Visit\"). "
     "Cover, in your own "
     "casual words over two or three short texts:\n"
     "- you were reaching out to let them know they qualify for <offer name>, basically a check-in visit\n"
@@ -924,7 +924,7 @@ def names_owner_in_third_person(text: str, owner: str | None) -> bool:
 
 async def _fix_owner_voice(text: str, owner: str | None, client_id: int | None) -> str:
     """Belt-and-suspenders for the OWNER VOICE rule: a text sent as the owner
-    that still names them ("the $49 assessment with Aaron") gets rewritten in
+    that still names them ("the $49 visit with Aaron") gets rewritten in
     first person. Returns the original text if the rewrite fails."""
     if not names_owner_in_third_person(text, owner):
         return text
@@ -1897,7 +1897,7 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
             # contact so it's on file from then on.
             name = (contact.get("owner") if contact else None) or (tool_input.get("lead_name") or "").strip() or None
             email = (contact.get("email") if contact else None) or (tool_input.get("lead_email") or "").strip() or None
-            reason = (tool_input.get("reason") or "").strip() or "Consultation"
+            reason = (tool_input.get("reason") or "").strip() or "Visit"
             if contact_id and (tool_input.get("lead_name") or tool_input.get("lead_email")):
                 async with pool.acquire() as conn:
                     await conn.execute(
@@ -1920,7 +1920,7 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                 except booking_engine.BookingError as e:
                     if str(e) == booking_conversion.NO_MOVABLE_BOOKING:
                         return (
-                            "Not moved: this appointment can't be changed automatically. Don't say it's moved and "
+                            "Not moved: this visit can't be changed automatically. Don't say it's moved and "
                             "don't send any payment link. Tell them in one short line that the team will confirm "
                             "the new time with them, then call escalate_to_human with reason 'Wants to move their "
                             f"appointment to {tool_input.get('date')} {tool_input.get('time')}'."
@@ -2057,7 +2057,7 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                     # The API would create an unpaid invitee and the paid
                     # original would then be cancelled: a person moves it.
                     return (
-                        "Not moved: this appointment can't be changed automatically. Don't say it's moved and "
+                        "Not moved: this visit can't be changed automatically. Don't say it's moved and "
                         "don't send any payment link. Tell them in one short line that the team will confirm "
                         "the new time with them, then call escalate_to_human with reason 'Wants to move their "
                         f"appointment to {tool_input.get('date')} {tool_input.get('time')}'."

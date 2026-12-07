@@ -11,7 +11,7 @@ makes the makeover feel big without breaking it into parts. The prospect should 
 of copy believing the result and curious about how we get it. The call is where they find out.
 
 ## Message hierarchy (always in this order)
-1. **Promise:** 7-10 new patient assessments within 30 days, guaranteed.
+1. **Promise:** 10-15 new patient visits within 30 days, guaranteed.
 2. **Mechanism (named, never explained):** we give your practice a complete Digital Makeover.
 3. **Value anchor:** everything a full marketing department would do, for a fraction of what it
    costs to hire one.
@@ -24,14 +24,14 @@ makeover never appears without the guarantee next to it.
 
 ## Line bank
 Headlines / hero:
-- "7-10 new patient assessments within 30 days. Guaranteed."
-- "Your practice gets a Digital Makeover. You get 7-10 new patient assessments within 30 days, guaranteed."
-- "We don't sell marketing. We sell booked assessments, guaranteed."
+- "10-15 new patient visits within 30 days. Guaranteed."
+- "Your practice gets a Digital Makeover. You get 10-15 new patient visits within 30 days, guaranteed."
+- "We don't sell marketing. We sell booked visits, guaranteed."
 
 The "how" (mechanism):
 - "How can we guarantee it? Every practice we take on gets a complete Digital Makeover."
 - "The Digital Makeover is how we guarantee your schedule fills."
-- "Most clinics are one makeover away from a full evaluation schedule."
+- "Most clinics are one makeover away from a full schedule of visits."
 
 Value anchor:
 - "Everything a full marketing department would do, for a fraction of what it costs to hire one."
@@ -41,7 +41,7 @@ Value anchor:
 Before/after (outcomes and feelings only, never deliverables):
 - Before: "A schedule that rises and falls with referrals. A practice that's better in person than
   it looks online."
-- After: "A full evaluation schedule you can count on. A practice that looks as good online as it
+- After: "A full schedule of visits you can count on. A practice that looks as good online as it
   is in the treatment room."
 
 CTA:

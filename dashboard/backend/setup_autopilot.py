@@ -699,7 +699,7 @@ async def _goal_from_context(ctx: Ctx) -> dict | None:
     resp = await asyncio.to_thread(
         api.messages.create, model="claude-haiku-5-5", max_tokens=400,
         system="From this client context, extract the campaign promise DigiGrowth made: how many bookings, what "
-               "they count (e.g. 'assessments'), and the length in days if one is stated. Reply with JSON only: "
+               "they count (e.g. 'visits'), and the length in days if one is stated. Reply with JSON only: "
                '{"goal": int|null, "label": str|null, "length_days": int|null, "quote": "the sentence you used"}',
         messages=[{"role": "user", "content": text}])
     await ai_usage.record(resp, "setup_autopilot", ctx.id)
@@ -890,7 +890,7 @@ Flag only real problems a patient or the clinic would notice:
 - promises the clinic didn't make, or "give us a call" when they don't take calls
 - broken merge fields, placeholder text, wrong clinic/owner name, another clinic's details
 - SMS bodies with em dashes, curly quotes or emoji (they double the SMS cost)
-- the booking visit length/price/name not matching the offer (paid visits are called "New Patient Assessment")
+- the booking visit length/price/name not matching the offer (paid visits are called "New Patient Visit")
 - anything explaining HOW the service works (ads, AI, funnels) to patients
 
 Reply with JSON only:
@@ -948,7 +948,7 @@ Fix every finding you safely can, changing only what that finding is about. Hard
 - Messages are SMS: plain text, no em or en dashes, no curly quotes, no emoji. Keep every merge field ({first_name},
   {business}, {date}, {time}, {link}, ...) exactly as that message has it; add none, drop none. Same voice, same
   job, short.
-- Never state the visit length in patient-facing copy. Paid visits are called "New Patient Assessment".
+- Never state the visit length in patient-facing copy. Paid visits are called "New Patient Visit".
 - Never explain to patients how the service works (ads, AI, funnels).
 - Text agent context / rules: return the full new text only when it needs changing, keeping everything that isn't
   wrong. Otherwise null.

@@ -575,7 +575,7 @@ Here's the link: https://digigrowthllc.com
 
 Quick summary of what we do: we book new patient assessments straight onto independent \
 PT practices' schedules, and you pay per booking instead of a monthly retainer. We book \
-7-10 new patient assessments within your first 30 days, guaranteed.
+10-15 new patient visits within your first 30 days, guaranteed.
 
 Take a look and let me know if it's worth a closer look. Happy to jump on a call \
 if it makes sense.

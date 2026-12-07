@@ -87,10 +87,10 @@ AI_ADS_EXAMPLE = {
     "city": "Temecula", "areas": "Temecula & Murrieta",
     "doctor_short": "Dr. BettyLou", "doctor_spoken": "Dr. BettyLou",
     "doctor_line": "Dr. BettyLou DeYoung, DPT · one-on-one",
-    # Default (Dylan, 2026-12-03): no price, no "prepaid". Blueprints show an unpriced New Patient Assessment,
+    # Default (Dylan, 2026-12-03): no price, no "prepaid". Blueprints show an unpriced New Patient Visit,
     # since DigiGrowth picks each clinic's offer (paid or free). For a priced offer add "was"/"now"/"spoken_was"/
     # "spoken_now", e.g. "was": "$150", "now": "$49", "spoken_was": "a hundred fifty", "spoken_now": "forty-nine".
-    "offer": {"name": "New Patient Assessment", "spots": 10, "spoken_spots": "ten"},
+    "offer": {"name": "New Patient Visit", "spots": 10, "spoken_spots": "ten"},
     "rating": "5.0 on Google", "end_footer": "Temecula & Murrieta · no referral needed",
     "palette": {"card": [46, 28, 15], "accent": [198, 156, 85], "panel": [59, 36, 19], "warm": [240, 214, 168]},
     "reviews": {"thursday": {"quote": "...", "attr": "RICK · REAL GOOGLE REVIEW"},

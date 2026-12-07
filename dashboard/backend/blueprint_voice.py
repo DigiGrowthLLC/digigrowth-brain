@@ -88,7 +88,7 @@ def _llm_body(slug: str, business: str, context: str) -> dict:
 
     tools = [
         {"type": "end_call", "name": "end_call", "description": "Hang up only after the conversation is really over and you've said goodbye. Never during the opening."},
-        custom("check_availability", "Find open appointment times. Returns the earliest day's two options.",
+        custom("check_availability", "Find open visit times. Returns the earliest day's two options.",
                {"after_date": {"type": "string", "description": "YYYY-MM-DD to search from; omit for today"}},
                speak=True, msg="Say only 'One sec.' in a flat, casual tone."),
         custom("book_appointment", "Book the time the caller agreed to (one of the times you offered).",

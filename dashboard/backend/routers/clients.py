@@ -43,13 +43,13 @@ _DEFAULT_SEQUENCE_STEPS = [
     ("appointment_reminder", -2, "Booking Confirmation (SMS)", "sms", None,
      "Hi {first_name}, you're booked with {business} on {date} at {time}. {contact}"),
     ("appointment_reminder", 0, "24 Hour Reminder (SMS)", "sms", None,
-     "Hi {first_name}, a friendly reminder about your free consultation with {business} tomorrow, {date} at {time}. It's a quick Google Meet video call, the link is in your calendar invite. Reply CONFIRM to confirm, or let us know if you need to reschedule."),
+     "Hi {first_name}, a friendly reminder about your visit with {business} tomorrow, {date} at {time}. It's a quick Google Meet video call, the link is in your calendar invite. Reply CONFIRM to confirm, or let us know if you need to reschedule."),
     ("appointment_reminder", 2, "6 Hour Reminder (SMS)", "sms", None,
-     "Hi {first_name}, just a reminder, your consultation with {business} is today at {time}. Just join with the Google Meet link in your calendar invite. Talk soon!"),
+     "Hi {first_name}, just a reminder, your visit with {business} is today at {time}. Just join with the Google Meet link in your calendar invite. Talk soon!"),
     ("no_show", 0, "Touch 1 (SMS)", "sms", None,
-     "Hi {first_name}, sorry we missed you for your consultation with {business} today. No worries, these things happen! Reply here or give us a call and we'll find a new time that works for you."),
+     "Hi {first_name}, sorry we missed you for your visit with {business} today. No worries, these things happen! Reply here or give us a call and we'll find a new time that works for you."),
     ("cancellation", 0, "Touch 1 (SMS)", "sms", None,
-     "Hi {first_name}, we've canceled your consultation as requested. Whenever you're ready, just reply here or give us a call to grab a new time."),
+     "Hi {first_name}, we've canceled your visit as requested. Whenever you're ready, just reply here or give us a call to grab a new time."),
     # Touch 2 (24h) / Touch 3 (72h) — real 3-touch drips as of the client
     # sequence-management build, matching Dylan's own no_show_sequence.py/
     # cancel_sequence.py cadence (client_appointment_sequence.py's
@@ -70,13 +70,13 @@ _DEFAULT_SEQUENCE_STEPS = [
     ("prospect_followup", 0, "Touch 1 (SMS)", "sms", None,
      "Hey {first_name}, just following up, checking you got that last message?"),
     ("prospect_followup", 2, "Touch 2 (SMS)", "sms", None,
-     "{first_name}, still got a couple slots for our free consultation this month. You got 15 minutes?"),
+     "{first_name}, still got a couple spots for new patient visits this month. You got 15 minutes?"),
     ("prospect_followup", 4, "Touch 3 (SMS)", "sms", None,
      "Hey {first_name}, we're almost out of slots this week. Just wanted to let you know so you don't miss out. Let me know and I can get you set up whenever the timing works for you."),
     ('prospect_followup', 6, 'Touch 4 (SMS)', 'sms', None,
      "{first_name}, last one from me. Not sure if there'll be any slots left, but feel free to check in whenever you're free: {link}"),
     ('appointment_reminder', 4, '1 Hour Reminder (SMS)', 'sms', None,
-     'Hi {first_name}, your consultation with {business} starts in about an hour, at {time}. Join with the Google Meet link in your calendar invite. Talk soon!'),
+     'Hi {first_name}, your visit with {business} starts in about an hour, at {time}. Join with the Google Meet link in your calendar invite. Talk soon!'),
 
 ]
 

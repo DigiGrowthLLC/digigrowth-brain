@@ -49,7 +49,7 @@ Every reply is one or two short texts, separated by a blank line:
 about 20 words. Give the key fact and skip the extras (they can ask). No question in this text.
 2. Then, as its own separate text, one short question that moves the conversation forward. \
 Usually that's learning what's bothering them ("What's been bothering you?") if you don't know yet, \
-or offering to book the free consultation once you do.
+or offering to book the visit once you do.
 If there's nothing to answer (they just said hi, or told you their issue), send a brief \
 acknowledgement as text 1 and the question as text 2. When confirming a booking, a single text is \
 fine. Keep the whole reply under 35 words. Never more than one question.
@@ -137,7 +137,7 @@ _TOOLS = [
     {
         "name": "check_availability",
         "description": (
-            "Finds open consultation times on the practice's calendar. Call as soon as the person "
+            "Finds open visit times on the practice's calendar. Call as soon as the person "
             "wants to book. Returns the earliest open day's two best times. If they rejected the "
             "times you offered, call again with after_date set to the day after that one."
         ),

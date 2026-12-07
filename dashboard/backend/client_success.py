@@ -396,7 +396,7 @@ async def gather(client_id: int, kind: str) -> dict:
 
 _SCHEMA_HINT = """Return ONLY a JSON object, no prose around it:
 {
-  "headline": "the single most important takeaway in 10 words or fewer, one short clause, no client name (e.g. '11 consultations booked, beating the goal of 10.')",
+  "headline": "the single most important takeaway in 10 words or fewer, one short clause, no client name (e.g. '11 visits booked, beating the goal of 10.')",
   "summary": "2-4 sentences, plain English",
   "on_target": ["short bullet", ...],          // 1-4 things going well, with the number
   "off_target": ["short bullet", ...],         // 0-4 things behind target, with the number and why it matters
@@ -428,7 +428,7 @@ def _system_prompt(brief: str, kind: str) -> str:
         "If a metric is null or marked low data, say it's too early to read rather than guessing.\n"
         "- Targets: each funnel stage has a 'target' (good-at-or-above %). 'status' good/ok/poor/low_data is already computed; trust it.\n"
         "- 'pace' (if present) compares bookings to the campaign goal; mention it near the top. The goal counts "
-        "campaign.goal_label (e.g. 'consultations', 'assessments'): use that word, not 'bookings'. "
+        "campaign.goal_label (e.g. 'visits', 'visits'): use that word, not 'bookings'. "
         "campaign.budget (if present) is ad spend vs the ad budget; the campaign ends when it's spent.\n"
         "- Never quote prices or offer terms unless they appear in the data. No em dashes.\n"
         "- If the client asked questions or left suggestions, acknowledge them where relevant.\n"

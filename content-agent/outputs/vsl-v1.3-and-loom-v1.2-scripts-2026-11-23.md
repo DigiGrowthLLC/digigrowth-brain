@@ -11,6 +11,9 @@ what's live now.
 > service fee"; "prepaid" assessments → "new patient assessments" (patient offer is now chosen per
 > clinic). The recorded VSL on the Contact page and the Loom headcam clip still say the old words
 > until they're re-recorded from this script.
+>
+> **Updated 2026-12-07:** guarantee is now 10-15 new patient visits (10 floor, free work until hit);
+> "assessments" → "visits"; the VSL "what I run" paragraph now uses the Digital Makeover framing.
 
 ## VSL V.1.3 (website Contact page video)
 
@@ -20,9 +23,9 @@ Source: the live 1028-pt-pitch-v5 recording (VSL V.1.2). **Change: the pain sect
 ads that stopped working. Every sentence in the new section is a P1-P4 finding in prospects' own
 words.
 
-> If you own an independent physical therapy practice, I'll guarantee you 7-10 new patient
-> assessments on your calendar in the next 30 days, and I'll completely waive my service fee. Not
-> leads, not clicks. Booked assessments. In exchange for one thing: if it works, I get to use it as
+> If you own an independent physical therapy practice, I'll guarantee you 10-15 new patient
+> visits on your calendar in the next 30 days, and I'll completely waive my service fee. Not
+> leads, not clicks. Booked visits. In exchange for one thing: if it works, I get to use it as
 > a case study.
 >
 > Now I don't work with law firms, med spas, or healthcare in general, just independent
@@ -37,13 +40,19 @@ words.
 > months there are open slots on a Wednesday afternoon, and nothing changed on your end. That's not
 > on you. It just means you don't have the proper systems in place.**
 >
-> What I run is specifically built for PT practices. How you get found, how fast you follow up, how
-> a schedule gets built and stays that way. In 30 days, qualified interest starts coming in,
-> everyone gets followed up entirely on your behalf, and you end up with 7-10 new patient assessments
-> without having to lift a finger.
+> **[NEW 2026-12-07, replaces "What I run is specifically built for PT practices... without having to
+> lift a finger."]**
+> **So here's what I do about that. Every practice I take on gets a complete Digital Makeover.
+> Everything it takes to get found, followed up with, and booked, handled as one done-for-you
+> service, built specifically for PT practices. That's a marketing department's worth of work
+> without hiring one. No agency to manage, no staff to train, no five different tools to juggle,
+> and none of your hours spent on it. In 30 days, qualified interest starts coming in, every one of
+> them gets followed up with entirely on your behalf, and you end up with 10-15 new patient visits
+> on your calendar without having to lift a finger. And I put my money where my mouth is. If we
+> don't hit 10, we keep working for free until we do.**
 >
 > For the pilot, we completely waive our service fee. The only cost is the ad budget, paid straight
-> to Meta. If we don't hit it, we keep working, and you don't pay us a cent more until we do. Apply
+> to Meta, and the guarantee still stands. Apply
 > below for one of the pilot slots. It's a short screening call to check fit, not a sales pitch. Spots are
 > limited and won't stay open, so I encourage you to book in as soon as possible. Thank you for your
 > time. I look forward to speaking with you soon.
@@ -74,7 +83,7 @@ ending change is needed.
 > So bear with me, but for some context I work specifically with independent PT practices,
 > **[NEW, replaces "and we've been able to build a system leveraging AI that completely automates
 > booking in new patient assessments, without the owner having to invest any time themselves."]**
-> **and we've been able to build a system that books new patient assessments straight onto your
+> **and we've been able to build a system that books new patient visits straight onto your
 > calendar, without the owner having to put any time in themselves.**
 >
 > It's a really cool system that's completely done for you, filling your calendar with people
@@ -84,11 +93,11 @@ ending change is needed.
 > And to make it even better, we're actually taking on 3 practices this cycle where we completely
 > waive our service fee, in exchange for a testimonial once we hit results, to build up our case
 > studies before we raise our rates. And we're so confident in this process, even with our fee
-> waived we still offer our guarantee of 7-10 new patient assessments, or we keep working with the
+> waived we still offer our guarantee of 10-15 new patient visits, or we keep working with the
 > fee still waived until it's hit. So there's really no
 > version of this where you don't come out better than before.
 >
-> So if you're open to booking in new patient assessments, this is probably worth a quick look.
+> So if you're open to booking in new patient visits, this is probably worth a quick look.
 >
 > I put this together for you personally, so when you reply, you'll be talking to me directly. I've
 > got no doubt this is worth 20 minutes, so if you'd like me to send over some times, just shoot me a

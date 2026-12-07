@@ -1,6 +1,6 @@
 ---
 name: cold-email
-description: Create and iterate cold email outreach campaigns that book appointments — new campaigns, subject lines, touch-by-touch sequences, A/B variants, and data-driven rewrites of the live Email Handoff sequence — for DigiGrowth or client businesses, modeled on a proven 'On'/'Off' framework swipe file.
+description: Create and iterate cold email outreach campaigns that book visits — new campaigns, subject lines, touch-by-touch sequences, A/B variants, and data-driven rewrites of the live Email Handoff sequence — for DigiGrowth or client businesses, modeled on a proven 'On'/'Off' framework swipe file.
 ---
 
 # Cold Email Skill
@@ -27,7 +27,7 @@ Use this skill when Dylan asks to:
 - Diagnose why a campaign isn't getting opens/replies/bookings and fix the copy
 - Adapt a swipe-file email to a specific niche or offer
 
-For appointment *lifecycle* messaging (reminders, no-shows, cancellations), use
+For visit *lifecycle* messaging (reminders, no-shows, cancellations), use
 `outbound-sequences` instead — this skill is for getting the first "yes, let's talk."
 
 ## Ground truth: the live Email Handoff engine
@@ -67,11 +67,11 @@ The swipe file is someone else's agency's emails. Before any line goes out as Di
    or check `media-buying-agent/clients/<slug>/` and the offer files — first-name-only attribution
    per the media-buying convention). **If there's no real number yet, don't invent one** — use the
    current offer's honest framing instead (from `context/offer.md`: e.g. the 3-clinic pilot with
-   service fee completely waived for 30 days, or pay per booking with 7-10 new patient assessments in 30 days, 7 guaranteed; never "free", "prepaid" or a default $49) or a
+   service fee completely waived for 30 days, or pay per booking with 10-15 new patient visits in 30 days, 10 guaranteed; never "free", "prepaid" or a default $49) or a
    capability claim without a stat.
 2. **No false "I'm not automated" claims.** The Email Handoff sequence *is* automated, so lines like "this isn't an automated message", "I send these all personally", "not blasting you from software", and a fake "Sent from my iPhone" are untrue — and they backfire when a prospect sees Touch 2 arrive on schedule. Keep the *human* signal with true statements: "I'm a real person and I read every reply myself", "reply here and it comes straight to me", a specific observation about their business. (These lines are fine only for a genuinely one-to-one manual send.)
 3. **Conditional angles must be real.** Off 5.0 ("we have inquiries in your city with nowhere to send them") only if a live campaign actually is producing unrouted leads there. Off 6.0 ("my research team saw something concerning") only when it names a specific real finding.
-4. **Guarantee wording must match the actual offer.** "Pay on results" / "if we don't deliver, you don't pay" only if the offer being pitched really works that way — check `context/offer.md` (the current offer: no booking fees until 7 assessments are delivered); don't promise a guarantee DigiGrowth doesn't honor.
+4. **Guarantee wording must match the actual offer.** "Pay on results" / "if we don't deliver, you don't pay" only if the offer being pitched really works that way — check `context/offer.md` (the current offer: no booking fees until 7 visits are delivered); don't promise a guarantee DigiGrowth doesn't honor.
 
 ## Deliverability rules (new cold mailboxes)
 

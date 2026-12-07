@@ -300,10 +300,10 @@ async def summary(start: datetime | None = None, end: datetime | None = None) ->
         {"key": "opened", "question": "Opened their final report", **yes_no(lambda d: d["opened_report"])},
         {"key": "wants_next", "question": "Asked about a next campaign", **yes_no(lambda d: d["wants_next"])},
         {"key": "testimonial", "question": "Left a testimonial", **yes_no(lambda d: d["testimonial"])},
-        {"key": "outcomes", "question": "Their team marked appointment outcomes", **yes_no(lambda d: (d["outcomes_marked"] or 0) > 0)},
+        {"key": "outcomes", "question": "Their team marked visit outcomes", **yes_no(lambda d: (d["outcomes_marked"] or 0) > 0)},
     ]
     averages = [
-        {"key": "booked", "label": "Appointments booked", "stayed": avg(renewed, lambda d: d["signals"].get("booked")), "left": avg(churned, lambda d: d["signals"].get("booked"))},
+        {"key": "booked", "label": "Visits booked", "stayed": avg(renewed, lambda d: d["signals"].get("booked")), "left": avg(churned, lambda d: d["signals"].get("booked"))},
         {"key": "cpb", "label": "Cost per booking", "money": True, "stayed": avg(renewed, lambda d: d["signals"].get("cost_per_booking")), "left": avg(churned, lambda d: d["signals"].get("cost_per_booking"))},
         {"key": "show_rate", "label": "Show rate", "pct": True, "stayed": avg(renewed, lambda d: d["show_rate"]), "left": avg(churned, lambda d: d["show_rate"])},
         {"key": "patients", "label": "New patients", "stayed": avg(renewed, lambda d: d["patients"]), "left": avg(churned, lambda d: d["patients"])},

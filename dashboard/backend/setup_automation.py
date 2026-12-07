@@ -123,9 +123,9 @@ _ISSUE_QUESTION = {
 def _form_copy(practice: str, owner: str | None, ev: dict | None) -> tuple[dict, dict]:
     """Intro card + thank-you text for the house Instant Form, from the
     clinic's booking visit (name, price, regular price, monthly spots).
-    No visit length (assessment-naming rule)."""
+    No visit length (visit-naming rule)."""
     ev = ev or {}
-    name = (ev.get("name") or "New Patient Assessment").strip()
+    name = (ev.get("name") or "New Patient Visit").strip()
     price = int(ev.get("price_cents") or 0)
     dollars = lambda c: f"${c / 100:,.0f}"
     title = f"Your {dollars(price)} {name}" if price else f"Your {name}"

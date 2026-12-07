@@ -437,14 +437,14 @@ def main():
     if oc is not False:
         oc = oc or {}
         lead = oc.get("lead") or {}
-        trail = lead.get("trail") or ["Saw your ad", "Texted back in 40 sec", "Booked online", "Assessment confirmed"]
+        trail = lead.get("trail") or ["Saw your ad", "Texted back in 40 sec", "Booked online", "Visit confirmed"]
         fields = lead.get("fields") or [
             ["Showed up", "Yes"], ["Became a patient", "Yes"], ["Package", "6-visit plan"],
             ["Deal value", "$1,050"], ["Length of care", "6 weeks, plan ends Feb 12"], ["Good fit?", "Yes"]]
         trail_html = '<span class="oc-arr">&rarr;</span>'.join(f'<span class="oc-st">{esc(t)}</span>' for t in trail)
         fields_html = "".join(f'<div class="oc-f"><span>{esc(k)}</span><b class="{"yes" if v.lower().startswith("yes") else ""}">{esc(v)}</b></div>' for k, v in fields)
         card = (f'<div class="card oc-card reveal"><div class="oc-top"><div class="oc-av">{esc((lead.get("name") or "Jess R.")[0])}</div><div>'
-                f'<div class="oc-nm">{esc(lead.get("name") or "Jess R.")}</div><div class="oc-sub">{esc(lead.get("sub") or "New Patient Assessment, Thu 1:30 PM")}</div></div>'
+                f'<div class="oc-nm">{esc(lead.get("name") or "Jess R.")}</div><div class="oc-sub">{esc(lead.get("sub") or "New Patient Visit, Thu 1:30 PM")}</div></div>'
                 f'<span class="oc-src">{icon("megaphone")}{esc(lead.get("source") or "From your ads")}</span></div>'
                 f'<div class="oc-trail">{trail_html}</div><div class="oc-grid">{fields_html}</div>'
                 f'<div class="oc-foot">{icon("check")}{esc(oc.get("card_note") or "Your team fills this in from your portal in about 20 seconds per patient.")}</div></div>')
@@ -639,15 +639,15 @@ def main():
         "MATH_PKG": esc(inc.get("package_name") or "the program"), "MATH_JSON": math_json,
         "INCLUDED_PRICE_HTML": price_html,
         "SPEC_TARGET_K": "Target" if growth else "Package",
-        "SPEC_TARGET_V": "7-10 new patient assessments in 30 days" if growth else esc(inc.get("package_name") or "Foundations"),
+        "SPEC_TARGET_V": "10-15 new patient visits in 30 days" if growth else esc(inc.get("package_name") or "Foundations"),
         "SPEC_MODULES": ("Ads · Funnel · Agent" + (" · Voice" if voice_d else "") + " · Reactivation · Recovery"
                          + (" · Social" if social_d else "")) if growth else (
             ("Funnel · " if has_funnel else "") + "AI Agent · Reactivation · Recovery"),
         "SRC2_T1": "New Leads" if growth else "New",
         "SRC2_T2": "from Ads" if growth else "Inquiries",
         "SRC2_S": "ads → funnel" if growth else "web, Google, referrals",
-        "FLOW_BOOK_LBL": "books a consult" if growth else "books a visit",
-        "NODE_BOOKED": esc(d.get("booked_node") or ("Booked Consult" if growth else "Booked Visit")),
+        "FLOW_BOOK_LBL": "books a visit" if growth else "books a visit",
+        "NODE_BOOKED": esc(d.get("booked_node") or ("Booked Visit" if growth else "Booked Visit")),
         "INCLUDED_LABEL": esc(inc.get("label") or "What's included"),
         "INCLUDED_HEADLINE": rich(inc.get("headline")), "INCLUDED_INTRO": esc(inc.get("intro")),
         "INCLUDED_HTML": included_html,

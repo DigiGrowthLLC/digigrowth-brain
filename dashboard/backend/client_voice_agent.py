@@ -1204,7 +1204,7 @@ How the call goes:
   they tried.
 - THE OFFER'S NAME: the first time you mention the offer, say its full name exactly as the business info
   names it (e.g. our free "Why Does It Keep Coming Back?" call). Never a generic "free phone call" or
-  "consultation". After it's been said once (including in your opening), just say "the call" or "the
+  "visit". After it's been said once (including in your opening), just say "the call" or "the
   visit" (whichever it is) / "it".
 - Lines the business info wants said at the invite (e.g. "free for a limited time"): keep them out of the
   pitch; say them only if they ask about cost or hesitate, once, casually.
@@ -1283,7 +1283,7 @@ The opening (open on THEIR issue from the form, not the offer):
   <platform> = "Facebook" or "Instagram", from "Filled out on" in the form answers. If that isn't there, leave the
   platform out: "You filled out our lead form a couple weeks ago...".
   <offer> = the offer's FULL NAME exactly as the business info below names it (e.g. free "Why Does It Keep Coming
-  Back?" call), never a generic "free call" or "consultation"; never invent one. If unclear, leave "for our <offer>" out.
+  Back?" call), never a generic "free call" or "visit"; never invent one. If unclear, leave "for our <offer>" out.
   <issue> = what they said they're dealing with on the form, in plain spoken words ("back pain", "knee pain",
   "shoulder pain", "sciatica"); lowercase, no form wording. If the form answers don't name an issue, end with
   "...for our <offer>. Is that right?", then after they confirm, "Okay. Are you still dealing with what was
@@ -1349,7 +1349,7 @@ def _llm_body(cfg, kind: str = "ads") -> dict:
 
     tools = [
         {"type": "end_call", "name": "end_call", "description": "Hang up only after the conversation is really over (they said they're done, not interested, or asked you to stop) and you've said goodbye. Never during the opening."},
-        custom("check_availability", "Find real open appointment times. Returns the earliest day's two options.",
+        custom("check_availability", "Find real open visit times. Returns the earliest day's two options.",
                {"after_date": {"type": "string", "description": "YYYY-MM-DD to search from; omit for today"}},
                speak=True, msg="Say only 'One sec.' in a flat, casual tone."),
         custom("book_appointment", "Book the time the caller agreed to (one of the times you offered).",

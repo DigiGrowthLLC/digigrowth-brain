@@ -612,7 +612,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
     <div class="map-wrap">
       <div class="map card reveal">
         <div class="cap">Lead flow · live</div>
-        <svg viewBox="0 0 600 880" role="img" aria-label="Flow: database reactivation, new leads and missed calls all feed the AI appointment agent, which books consults that become new patients. Unbooked leads, no-shows and finished patients loop back into database reactivation.">
+        <svg viewBox="0 0 600 880" role="img" aria-label="Flow: database reactivation, new leads and missed calls all feed the AI visit agent, which books consults that become new patients. Unbooked leads, no-shows and finished patients loop back into database reactivation.">
           <defs>
             <linearGradient id="agentFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16306e"/><stop offset="1" stop-color="#1b1f5e"/></linearGradient>
             <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -644,7 +644,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
           <g class="node src"><rect x="20" y="20" width="180" height="112" rx="12"/><text class="t" x="110" y="64">Database</text><text class="t" x="110" y="88">Reactivation</text><text class="s" x="110" y="114">old leads + patients</text></g>
           <g class="node src"><rect x="210" y="20" width="180" height="112" rx="12"/><text class="t" x="300" y="64">{{SRC2_T1}}</text><text class="t" x="300" y="88">{{SRC2_T2}}</text><text class="s" x="300" y="114">{{SRC2_S}}</text></g>
           <g class="node src"><rect x="400" y="20" width="180" height="112" rx="12"/><text class="t" x="490" y="64">Missed</text><text class="t" x="490" y="88">Calls</text><text class="s" x="490" y="114">instant text-back</text></g>
-          <g class="node agent"><rect x="130" y="240" width="340" height="132" rx="14"/><text class="t" x="300" y="292" style="font-size:25px">AI Appointment Agent</text><text class="s" x="300" y="322">texts back in seconds, 24/7</text><text class="s" x="300" y="347">{{NODE_AGENT_CHANNELS}}</text></g>
+          <g class="node agent"><rect x="130" y="240" width="340" height="132" rx="14"/><text class="t" x="300" y="292" style="font-size:25px">AI Visit Agent</text><text class="s" x="300" y="322">texts back in seconds, 24/7</text><text class="s" x="300" y="347">{{NODE_AGENT_CHANNELS}}</text></g>
           <g class="node"><rect x="160" y="480" width="280" height="92" rx="12"/><text class="t" x="300" y="520">{{NODE_BOOKED}}</text><text class="s" x="300" y="548">reminders cut no-shows</text></g>
           <g class="node win"><rect x="160" y="680" width="280" height="92" rx="12"/><text class="t" x="300" y="720">New Patient</text><text class="s" x="300" y="748">at {{BUSINESS_SHORT}}</text></g>
 
@@ -706,7 +706,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
 <section id="agent" class="alt">
   <div class="wrap split rev">
     <div class="copy reveal">
-      <div class="idx"><span class="n">{{IDX_AGENT}}</span><span class="ln"></span>AI appointment agent</div>
+      <div class="idx"><span class="n">{{IDX_AGENT}}</span><span class="ln"></span>AI visit agent</div>
       <h3>{{AGENT_HEADLINE}}</h3>
       <p>{{AGENT_INTRO}}</p>
       {{KEYS_AGENT}}
@@ -815,13 +815,13 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
 <!--BLOCK:guarantee--><section id="guarantee">
   <div class="wrap">
     <div class="guar reveal">
-      <div class="seal" aria-hidden="true"><svg viewBox="0 0 160 160"><defs><path id="sealc" d="M80,80 m-64,0 a64,64 0 1,1 128,0 a64,64 0 1,1 -128,0"/></defs><circle cx="80" cy="80" r="76" fill="none" stroke="currentColor" stroke-opacity=".35"/><circle cx="80" cy="80" r="50" fill="none" stroke="currentColor" stroke-opacity=".35"/><text font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" letter-spacing="3.2" fill="currentColor"><textPath href="#sealc">GUARANTEED · NEW ASSESSMENTS · FIRST 30 DAYS · </textPath></text></svg><div class="mid"><div>7<small>MINIMUM</small></div></div></div>
+      <div class="seal" aria-hidden="true"><svg viewBox="0 0 160 160"><defs><path id="sealc" d="M80,80 m-64,0 a64,64 0 1,1 128,0 a64,64 0 1,1 -128,0"/></defs><circle cx="80" cy="80" r="76" fill="none" stroke="currentColor" stroke-opacity=".35"/><circle cx="80" cy="80" r="50" fill="none" stroke="currentColor" stroke-opacity=".35"/><text font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" letter-spacing="3.2" fill="currentColor"><textPath href="#sealc">GUARANTEED · NEW VISITS · FIRST 30 DAYS · </textPath></text></svg><div class="mid"><div>7<small>MINIMUM</small></div></div></div>
       <div class="idx"><span class="n">{{IDX_GUARANTEE}}</span><span class="ln"></span>The guarantee</div>
-      <h2><span class="grad">7-10 new patient assessments</span> within your first 30 days, guaranteed.</h2>
+      <h2><span class="grad">10-15 new patient visits</span> within your first 30 days, guaranteed.</h2>
       <p class="lead">{{CLOSE_INTRO}}</p>
       <div class="gnums">
         <div class="gnum"><b>24/7</b><h4>Live results</h4><p>Every lead, booking and show-up in your portal, as it happens.</p></div>
-        <div class="gnum"><b>7</b><h4>Guaranteed</h4><p>Fewer than 7? We keep running and you pay no booking fees until you have them.</p></div>
+        <div class="gnum"><b>10</b><h4>Guaranteed</h4><p>Fewer than 10? We keep working for free until you have them.</p></div>
         <div class="gnum"><b>$0</b><h4>Retainer</h4><p>Pay per booking only. No monthly retainer, ever.</p></div>
       </div></div>
     </div>

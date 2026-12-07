@@ -56,7 +56,7 @@ _CLIENT_1H_SUBJECT_DEFAULT = "Meeting link for our call in 1 hour"
 
 _RESCHEDULE_SMS_DEFAULT = "Hey {first_name}, heads up — your call with DigiGrowth has been rescheduled to {when}. See you then!"
 _RESCHEDULE_EMAIL_BODY_DEFAULT = _RESCHEDULE_SMS_DEFAULT
-_RESCHEDULE_SUBJECT_DEFAULT = "Your appointment has been rescheduled — DigiGrowth"
+_RESCHEDULE_SUBJECT_DEFAULT = "Your visit has been rescheduled — DigiGrowth"
 
 # Each of the 5 message instances gets its own sms/email_subject/email_body —
 # key prefix -> (sms default, email subject default, email body default).

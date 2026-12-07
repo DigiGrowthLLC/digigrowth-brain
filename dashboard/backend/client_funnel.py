@@ -415,7 +415,7 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
                         f"{a_all['upcoming']} upcoming" if a_all["upcoming"] else "",
                         f"{a_all['canceled']} canceled (not counted)" if a_all["canceled"] else "")},
         {"key": "showed", "label": "Showed up", "source": "outcomes", "value": a_all["shows"],
-         "rate": show_rate, "rate_basis": "of appointments with an outcome", "drop_off": a_all["no_shows"],
+         "rate": show_rate, "rate_basis": "of visits with an outcome", "drop_off": a_all["no_shows"],
          "status": _status(show_rate, "showed", decided_show, MIN_BASE_OUTCOME),
          "note": f"{a_all['awaiting_show']} past visit(s) still need show/no-show marked" if a_all["awaiting_show"] else None},
         {"key": "patient", "label": "Became a patient", "source": "outcomes", "value": a_all["closed"],

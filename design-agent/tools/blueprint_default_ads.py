@@ -13,10 +13,10 @@ practice.json (logo path relative to the json):
 {
   "logo": "logo.png",
   "palette": {"card": [8,30,52], "accent": [143,180,220], "panel": [14,52,92], "button_text": [8,32,53]},
-  "headline_static": {"eyebrow": "PRACTICE · CITY, ST", "headline": "...", "sub": "...", "button": "BOOK YOUR ASSESSMENT"},
-  "review_static": {"quote": "verbatim review", "attr": "FIRST · REAL PATIENT REVIEW", "button": "BOOK YOUR ASSESSMENT"},
+  "headline_static": {"eyebrow": "PRACTICE · CITY, ST", "headline": "...", "sub": "...", "button": "BOOK YOUR VISIT"},
+  "review_static": {"quote": "verbatim review", "attr": "FIRST · REAL PATIENT REVIEW", "button": "BOOK YOUR VISIT"},
   "ugc": {"line": "At <Practice>, ...", "quote": "verbatim review", "attr": "FIRST · REAL PATIENT REVIEW"},
-  "end_card": {"eyebrow": "...", "headline": "New Patient Assessment", "lines": ["...", "..."], "button": "BOOK NOW", "footnote": "address"}
+  "end_card": {"eyebrow": "...", "headline": "New Patient Visit", "lines": ["...", "..."], "button": "BOOK NOW", "footnote": "address"}
 }
 """
 import json
@@ -150,14 +150,14 @@ def main():
         (hs["eyebrow"], font("arialbd.ttf", 26), accent, 34, 22),
         (hs["headline"], font("arialbd.ttf", 50), (255, 255, 255), 58, 18),
         (hs["sub"], font("arial.ttf", 27), (226, 232, 240), 35, 30),
-    ], hs.get("button", "BOOK YOUR ASSESSMENT"), pal, out / "static_headline.jpg")
+    ], hs.get("button", "BOOK YOUR VISIT"), pal, out / "static_headline.jpg")
     print(out / "static_headline.jpg")
 
     rs = p["review_static"]
     panel(SRC / "review-static.jpg", [
         ("\u201c" + rs["quote"] + "\u201d", font("arial.ttf", 37), (255, 255, 255), 45, 20),
         (rs["attr"], font("arialbd.ttf", 25), accent, 32, 28),
-    ], rs.get("button", "BOOK YOUR ASSESSMENT"), pal, out / "static_review.jpg")
+    ], rs.get("button", "BOOK YOUR VISIT"), pal, out / "static_review.jpg")
     print(out / "static_review.jpg")
 
     ugc(p, base, out)

@@ -8,9 +8,9 @@
 - Offer (2026-10-06): pay per booking, no retainer. $100 per assessment booked ($1,500 setup) on the
   standard program; service fee completely waived for the first 30 days in the 3-clinic pilot (say "we completely waive our service fee", never "free", 2026-12-03). Full terms:
   `context/offer.md` at the repo root.
-- Core promise: new patient assessments booked straight into the practice's schedule, 7-10 in the
-  first 30 days, 7 guaranteed. Patient offer chosen per clinic ("a series of offers, based on what we
-  feel is best for your clinic"); never "prepaid"/"paid" assessments or a default $49 (2026-12-03)
+- Core promise: new patient visits booked straight into the practice's schedule, 10-15 in the
+  first 30 days, 10 guaranteed (we keep working for free until hit). Patient offer chosen per clinic ("a series of offers, based on what we
+  feel is best for your clinic"); never "prepaid"/"paid" assessments or consults (all are "visits" since 2026-12-07) or a default $49 (2026-12-03)
 - Dylan's personal brand: agency founder, documenting 0 → $10k MRR journey
 
 ## Copy Preferences

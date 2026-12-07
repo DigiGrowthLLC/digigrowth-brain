@@ -16,7 +16,7 @@ failure is recorded and the rest still run.
    call, offer, images and all) is reused as-is. Otherwise scrapes the
    practice's own site (design-agent's
    scrape_prospect_site.py: text, computed brand colors, logo, photos) and
-   has Claude write a single-page free-consultation (Google Meet) booking funnel in
+   has Claude write a single-page free-visit (Google Meet) booking funnel in
    their brand (no prices or other offers unless the client's onboarding
    answers name one),
    following design-agent's funnel-building references. Hosted on
@@ -32,7 +32,7 @@ failure is recorded and the rest still run.
    and switches the agent on.
 5. SMS automations: confirms the reminder / no-show / cancellation /
    follow-up copy seeded on client creation (routers/clients.py, already
-   written around the free consultation) is in place; it sends from the
+   written around the free visit) is in place; it sends from the
    client's own number with no further wiring.
 
 With a blueprint, the client's offer is whatever that funnel sells, so
@@ -370,7 +370,7 @@ _DEFAULT_SEQUENCE = [
     # sent on its own ("Got it, back pain is tough...") leaves the lead
     # nothing to answer and the thread dies there.
     "Once they share what's going on, in that same reply acknowledge it in a few casual words, then let "
-    "them know they qualify for a free consultation: a quick, low-pressure Google Meet video call to talk "
+    "them know they qualify for a free visit: a quick, low-pressure Google Meet video call to talk "
     "about what's going on and see if {business} is a good fit. Always include that description of the "
     "visit, never just its name. Say it in your own casual words (two short "
     "texts if it runs long) and end with ONE question asking if they'd like to get it scheduled. Never send "
@@ -379,7 +379,7 @@ _DEFAULT_SEQUENCE = [
     "exact situation (no unexplained jargon or acronyms), without over-explaining or sounding like a sales "
     "pitch, then ask again if they'd like to get scheduled.",
     "If they hesitate or raise a concern (cost, insurance, time, does this actually work), address it "
-    "briefly and point back to the free consultation as the easiest way to get a real answer.",
+    "briefly and point back to the free visit as the easiest way to get a real answer.",
     "Once they're ready, send the booking link so they can pick a time. When they confirm they booked, "
     "confirm it back in one message and set expectations for what happens next.",
 ]
@@ -394,7 +394,7 @@ _BASE_RULES = (
 )
 _DEFAULT_PRICE_RULE = (
     "5. Never quote prices or mention any discount or special. Steer pricing questions to the free "
-    "consultation, where the team goes over specifics."
+    "visit, where the team goes over specifics."
 )
 _DEFAULT_RULES = _BASE_RULES + _DEFAULT_PRICE_RULE
 
@@ -425,7 +425,7 @@ async def _step_response_ai(client_id: int, ctx: dict) -> tuple[str, str]:
         if book_url:
             context += (
                 f"\n\n## Booking link\nSend this when they're ready to book their "
-                f"{offer['offer_name'] if offer else 'free consultation'}: {book_url}"
+                f"{offer['offer_name'] if offer else 'free visit'}: {book_url}"
             )
         updates["response_ai_context"] = context
         done.append("context written" + (" from their blueprint and website" if source_text != site_text
@@ -495,7 +495,7 @@ def _tracking_snippet(website_id: int) -> str:
 
 _PAGE_SYSTEM = """You build single-page, conversion-optimized landing pages for independent physical \
 therapy practices, for their Meta ad traffic. The page is 100% the practice's own brand talking to its \
-own patients, driving one action: book a free consultation (a Google Meet video call). Follow the CRO rulebook and reuse the \
+own patients, driving one action: book a free visit (a Google Meet video call). Follow the CRO rulebook and reuse the \
 worked example's structure and CSS approach (token system, hero grid areas, review wall, trust bar, \
 floating sticky mobile CTA), re-deriving every color, font pairing, and word for this practice. Never \
 reuse the example's copy, testimonials, fonts, or colors.
@@ -505,11 +505,11 @@ Hard rules:
 credential, price, or urgency claim. Use real reviews only if they appear in the scraped text, quoted \
 verbatim with first name or initial only. If there are none, leave the proof section to what is real \
 (credentials, specialties, years, location) rather than fabricating.
-- The offer is a free consultation held as a Google Meet video call, so patients can do it from \
+- The offer is a free visit held as a Google Meet video call, so patients can do it from \
 home; say so on the page. Don't add any other offer, discount, special, intro price, or "limited \
 spots" framing unless the onboarding answers name it, and don't quote prices. Don't state the call's \
 length unless the material says. CTAs: \
-"Book your free consultation" or close variants.
+"Book your free visit" or close variants.
 - Every CTA link is exactly href="{{BOOK_URL}}". No other link destinations, no nav menu, no footer link list.
 - The {{LOGO}} image was auto-detected and can be wrong. Use it only if it clearly is this practice's own logo or wordmark; if it's a social media icon or anything else, set the practice name in type as the wordmark instead.
 - Images: use src="{{LOGO}}" for the logo and src="{{PHOTO_1}}" ... for the photos listed as \
@@ -630,7 +630,7 @@ async def _blueprint(contact_id: str | None) -> dict | None:
 _MERGE_FIELD = re.compile(r"\{[a-z_]+\}")
 
 _OFFER_COPY_SYSTEM = """You adapt a physical therapy practice's patient-facing texts to the offer \
-its Meta ads funnel sells. The copy below was written around a default offer (a free consultation held as a \
+its Meta ads funnel sells. The copy below was written around a default offer (a free visit held as a \
 Google Meet video call). The practice's real offer is in the material: its funnel page and the facts behind it. \
 Rewrite only what's about the offer: what it's called, what it is, whether it's in person or a video call, where \
 it happens, and its price if the material states one. Keep everything else (tone, length, structure, the job of \
@@ -642,17 +642,17 @@ cancellations) or claim.
 - Keep every merge field ({first_name}, {business}, {date}, {time}, {link}) exactly as written in each \
 message; add none and drop none.
 - No em dashes, en dashes, curly quotes or emoji anywhere. Keep each text short and plain.
-- Never state how long the visit is (no "30-minute" or "60 min"): it's "a $49 assessment", not "a 30-minute $49 assessment".
+- Never state how long the visit is (no "30-minute" or "60 min"): it's "a $49 visit", not "a 30-minute $49 visit".
 - Reminders for an in-person visit say where to come if the material gives the address, instead of a video link.
 - Price anchor + scarcity (a paid offer only, and only what the material states): if it gives the offer's \
 regular price and a monthly spot limit (e.g. "$49, normally $150, only 10 each month"), weave both naturally into \
-the prospect follow-up messages from the second one on (e.g. "our New Patient Assessment is normally $150, and right now \
+the prospect follow-up messages from the second one on (e.g. "our New Patient Visit is normally $150, and right now \
 it's $49. We only open 10 of those each month."), and let rule 5 allow stating both prices while forbidding any \
 other discount, deadline or spot count. Leave reminders, no-show and cancellation texts without them. Never invent \
 a countdown, a deadline or a "only 2 left" count.
 
 Return only a JSON object:
-{"offer_name": "<what patients book, as the funnel names it, e.g. \\"$49 New Patient Assessment\\">",
+{"offer_name": "<what patients book, as the funnel names it, e.g. \\"$49 New Patient Visit\\">",
  "sequence": ["<the 5 conversation stages for the text agent, rewritten>"],
  "price_rule": "5. <rule 5 for the text agent, rewritten for this offer>",
  "steps": [{"id": <id>, "body": "<message>"}]}"""
@@ -815,7 +815,7 @@ async def _step_landing_page(client_id: int, ctx: dict) -> tuple[str, str]:
 # ---------------------------------------------------------------- automations
 
 async def _step_automations(client_id: int, ctx: dict) -> tuple[str, str]:
-    """The seeded copy is already written around the free consultation, so
+    """The seeded copy is already written around the free visit, so
     without a blueprint there's nothing to rewrite: confirm it's there and
     tick the guide. With one, _offer_copy()'s rewrites for its offer go in."""
     offer = ctx.get("offer_copy")
@@ -836,7 +836,7 @@ async def _step_automations(client_id: int, ctx: dict) -> tuple[str, str]:
     await _check_guide_steps(client_id, "automations", [1, 2])
     what = (f"{len(offer['steps'])} of {count} messages rewritten for their {offer['offer_name']}; "
             f"reminder / no-show / cancellation / follow-up copy" if offer
-            else f"{count} free-consultation reminder / no-show / cancellation / follow-up messages")
+            else f"{count} free-visit reminder / no-show / cancellation / follow-up messages")
     return "done", (
         f"{what} in place on the Sequences tab. They send from the client's own number now." + _blueprint_note(ctx)
     )

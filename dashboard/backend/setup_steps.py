@@ -187,7 +187,7 @@ STEPS = [
             "next-campaign plan) is drafted. The campaign ends when the ad spend cap is reached (set it in the Ad spend "
             "cap step); a length is only needed for a client without a cap.",
      "fields": [{"key": "campaign_booking_goal", "label": "Bookings goal", "placeholder": "7"},
-                {"key": "campaign_goal_label", "label": "Goal counts", "placeholder": "assessments"},
+                {"key": "campaign_goal_label", "label": "Goal counts", "placeholder": "visits"},
                 {"key": "campaign_length_days", "label": "Length in days (blank = ends at ad budget)", "placeholder": ""}]},
     {"id": "organic", "services": ["social_media"], "phase": "ads", "package": "growth", "title": "Organic posts scheduled",
      "how": "The OS posts them itself since 2026-12-03 (organic_posts.py, through the API): build-campaign-plan "

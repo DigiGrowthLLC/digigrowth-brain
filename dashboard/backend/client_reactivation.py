@@ -461,7 +461,7 @@ async def _extract_offer(context: str) -> dict | None:
                 "From a physical therapy clinic's business info, name the ONE offer its ads currently promote to new "
                 "patients. Reply with JSON only: {\"name\": the offer's name as it would read after \"our\" in a "
                 "text, Title Case, 2-6 words, e.g. \"Free Back Pain Discovery Call\" or \"$49 New Patient "
-                "Assessment\"; \"detail\": what they get, 4-12 plain words starting lowercase, e.g. \"a free 20-minute "
+                "Visit\"; \"detail\": what they get, 4-12 plain words starting lowercase, e.g. \"a free 20-minute "
                 "call with a physical therapist\"}. Use only what the text says; if there's no clear offer, "
                 "{\"name\": \"\", \"detail\": \"\"}. Plain ASCII, no em dashes."
             ),
@@ -646,7 +646,7 @@ async def _restart_due_checkins(campaign: dict) -> None:
             elif r["dont_contact"]:
                 stop = ("stopped", "Tagged Don't contact / Unqualified")
             elif r["booked"]:
-                stop = ("booked", "Booked an appointment")
+                stop = ("booked", "Booked a visit")
             elif thread_status == "closed" and closed_kind != "doing_fine":
                 stop = ("stopped", "Said they're not interested")
             if stop:
@@ -720,7 +720,7 @@ async def _run_campaign(campaign: dict, now: datetime) -> None:
                 await _end(conn, e["id"], "opted_out", "Opted out of texts")
                 continue
             if e["booked"]:
-                await _end(conn, e["id"], "booked", "Booked an appointment")
+                await _end(conn, e["id"], "booked", "Booked a visit")
                 continue
             if e["replied"]:
                 await _end(conn, e["id"], "replied", "Replied; the AI agent has the conversation", playbook)

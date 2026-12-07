@@ -45,9 +45,9 @@ _LESSON_TOOL = {
     },
 }
 
-_PREAMBLE = """You help an AI SMS appointment-setting agent learn from the business it texts for. The \
+_PREAMBLE = """You help an AI SMS visit-booking agent learn from the business it texts for. The \
 agent replies to leads who filled out the business's ad form; its goal is booking them onto a free \
-consultation. In the conversation below, a human from the business texted the lead themselves. Work \
+visit. In the conversation below, a human from the business texted the lead themselves. Work \
 out what the agent should learn so it handles this kind of moment the way the human did next time.
 
 Write the lesson as an instruction to the agent: "When <kind of situation>, <what to do>". Capture what \

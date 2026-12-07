@@ -107,7 +107,7 @@ async def ghl_booking_webhook(client_id: int, request: Request, key: str = ""):
     m = re.search(r"/widget/booking/([\w-]+)", booking_url or "")
     calendar_id = cal.get("id") or cal.get("calendarId") or body.get("calendarId")
     if m and calendar_id and calendar_id != m.group(1):
-        return {"ok": True, "skipped": "not the client's consult calendar"}
+        return {"ok": True, "skipped": "not the client's visit calendar"}
 
     if status in ("cancelled", "canceled", "invalid"):
         if existing and existing["status"] == "scheduled":

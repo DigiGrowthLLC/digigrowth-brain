@@ -580,14 +580,14 @@ const OFFER_PRESETS = [
     name: "Free 30-Minute Video Consultation", duration_min: 30, location_type: "google_meet", location_text: "",
     price_cents: 0, anchor_price_cents: null, spots_per_month: null, buffer_after_min: 0,
     description: "A video call with a physical therapist to talk through what's going on and whether we can help." } },
-  { key: "assess49", label: "$49 Assessment", fields: {
-    name: "$49 New Patient Assessment", duration_min: 30, location_type: "in_person",
+  { key: "assess49", label: "$49 Visit", fields: {
+    name: "$49 New Patient Visit", duration_min: 30, location_type: "in_person",
     price_cents: 4900, anchor_price_cents: 15000, spots_per_month: 10, buffer_after_min: 15,
-    description: "A full one-on-one assessment with a physical therapist. Leave knowing what's going on and the plan to fix it." } },
+    description: "A full one-on-one visit with a physical therapist. Leave knowing what's going on and the plan to fix it." } },
 ];
 
 const EMPTY_EVENT = {
-  name: "New Patient Assessment", description: "", duration_min: 30, location_type: "in_person", location_text: "",
+  name: "New Patient Visit", description: "", duration_min: 30, location_type: "in_person", location_text: "",
   price_cents: 0, anchor_price_cents: null, spots_per_month: null, ask_question: "What brings you in?",
   buffer_before_min: 0, buffer_after_min: 15, min_notice_hours: 12, max_days_ahead: 14, daily_cap: null,
   slot_interval_min: 30, active: true, sort_order: 0,
@@ -609,7 +609,7 @@ function EventTypesSection({ data, clientId, run, reload, busy }) {
   };
   return (
     <Section title="Appointment types" right={!editing && <button className="btn btn-secondary" onClick={() => setEditing({ ...EMPTY_EVENT, id: null })}>+ New</button>}>
-      {data.event_types.length === 0 && !editing && <div style={note}>None yet. Add the visit patients book (e.g. New Patient Assessment).</div>}
+      {data.event_types.length === 0 && !editing && <div style={note}>None yet. Add the visit patients book (e.g. New Patient Visit).</div>}
       {data.event_types.map((ev) => (
         <div key={ev.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: "1px solid rgba(58,123,213,0.08)", opacity: ev.active ? 1 : 0.5 }}>
           <div style={{ flex: 1 }}>

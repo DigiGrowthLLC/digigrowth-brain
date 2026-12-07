@@ -140,7 +140,7 @@ async def booking_overview():
         if not r["hour_blocks"]:
             missing.append("hours")
         if not r["event_types"]:
-            missing.append("appointment type")
+            missing.append("visit type")
         if r["paid_types"] and not r["stripe_charges_enabled"]:
             missing.append("Stripe")
         d["missing"] = missing
@@ -329,7 +329,7 @@ async def save_booking_settings(client_id: int, payload: dict):
             if not await conn.fetchval(
                 "SELECT 1 FROM booking_event_types WHERE client_id = $1 AND active", client_id,
             ):
-                raise HTTPException(400, "Add an appointment type before turning booking on.")
+                raise HTTPException(400, "Add a visit type before turning booking on.")
             if not await conn.fetchval("SELECT 1 FROM booking_hours WHERE client_id = $1", client_id):
                 raise HTTPException(400, "Set the clinic's hours before turning booking on.")
         if updates:
@@ -371,7 +371,7 @@ def _clean_event(payload: dict, partial: bool) -> dict:
     if out.get("duration_min") == 0 or out.get("slot_interval_min") == 0:
         raise HTTPException(400, "Length and slot spacing must be more than 0 minutes")
     if out.get("price_cents") and out["price_cents"] < 100:
-        raise HTTPException(400, "A paid appointment must cost at least $1")
+        raise HTTPException(400, "A paid visit must cost at least $1")
     if "location_type" in payload:
         if payload["location_type"] not in _LOCATION_TYPES:
             raise HTTPException(400, "location_type must be in_person, google_meet or phone")
@@ -381,9 +381,9 @@ def _clean_event(payload: dict, partial: bool) -> dict:
     if "slug" in payload:
         out["slug"] = _slugify(payload["slug"])
     if not partial and not out.get("name"):
-        raise HTTPException(400, "Give the appointment type a name")
+        raise HTTPException(400, "Give the visit type a name")
     if "name" in out and not out["name"]:
-        raise HTTPException(400, "Give the appointment type a name")
+        raise HTTPException(400, "Give the visit type a name")
     return out
 
 
@@ -403,7 +403,7 @@ async def create_event_type(client_id: int, payload: dict):
             )
         except Exception as e:
             if "unique" in str(e).lower():
-                raise HTTPException(400, "An appointment type with that link name already exists")
+                raise HTTPException(400, "A visit type with that link name already exists")
             raise
     return _jsonable(dict(row))
 
@@ -421,7 +421,7 @@ async def update_event_type(client_id: int, event_id: int, payload: dict):
             event_id, client_id, *data.values(),
         )
     if not row:
-        raise HTTPException(404, "appointment type not found")
+        raise HTTPException(404, "visit type not found")
     return _jsonable(dict(row))
 
 
@@ -904,7 +904,7 @@ async def manage_cancel(token: str, payload: dict | None = None):
     if not ctx:
         raise HTTPException(404, "Booking not found")
     if ctx["booking"]["start_at"] <= datetime.now(timezone.utc):
-        raise HTTPException(409, "This appointment has already started.")
+        raise HTTPException(409, "This visit has already started.")
     try:
         await be.cancel_booking(ctx["booking"]["id"], by_patient=True, reason=(payload or {}).get("reason"))
     except be.BookingError as e:

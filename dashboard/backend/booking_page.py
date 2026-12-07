@@ -436,7 +436,7 @@ async function manageMode() {
     if (info.status === "confirmed") {
       const fresh = qs.get("new") || qs.get("paid");
       if (fresh && window.fbq && !window.__dgScheduled) { window.__dgScheduled = 1; fbq("track", "Schedule"); }
-      main.innerHTML = `${progress(3)}<div class="ok"><div class="tick">✓</div><h2 style="font-size:22px">${fresh ? "You're booked!" : "Your appointment"}</h2>
+      main.innerHTML = `${progress(3)}<div class="ok"><div class="tick">✓</div><h2 style="font-size:22px">${fresh ? "You're booked!" : "Your visit"}</h2>
         <p style="margin:0 0 4px"><b>${esc(when)}</b></p><p class="muted" style="margin:0">${esc(ev.name)} · ${ev.duration_min} min</p></div>
         ${info.meet_link ? `<a class="cta" href="${esc(info.meet_link)}" target="_blank" rel="noopener">Join video call</a>` : ""}
         ${info.map_url ? `<a class="cta ghost" href="${esc(info.map_url)}" target="_blank" rel="noopener">Directions to ${esc(info.clinic)}</a>` : ""}
@@ -445,7 +445,7 @@ async function manageMode() {
         ${fresh ? `<p class="muted" style="text-align:center;margin-top:10px">We just texted you a confirmation. You'll get reminders before your visit.</p>` : ""}
         ${info.can_change ? `<div class="row" style="margin-top:6px"><button class="cta ghost" id="rs">Reschedule</button><button class="cta danger" id="cx">Cancel</button></div><div id="area"></div>` : ""}`;
     } else if (info.status === "cancelled") {
-      main.innerHTML = `<div class="ok"><h2>This appointment was cancelled</h2><p class="muted">${esc(info.cancel_reason || "")}</p>
+      main.innerHTML = `<div class="ok"><h2>This visit was cancelled</h2><p class="muted">${esc(info.cancel_reason || "")}</p>
         ${info.refunded ? `<p class="muted">Your payment has been refunded. It can take 5 to 10 days to show on your statement.</p>` : ""}</div>`;
     } else if (info.status === "pending_payment") {
       main.innerHTML = `<div class="ok"><h2>Still confirming your payment</h2><p class="muted">This can take a minute. Refresh this page shortly. You'll also get a text once it's confirmed.</p></div>`;

@@ -231,7 +231,7 @@ export default function ClientSuccessAgent({ clientId }) {
           </div>
           <div>
             <div style={{ fontSize: 12.5, color: T.textMute, marginBottom: 4 }}>Goal counts</div>
-            <input defaultValue={sum.goal_label && sum.goal_label !== "bookings" ? sum.goal_label : ""} placeholder="assessments" style={{ ...inputStyle, width: 150 }}
+            <input defaultValue={sum.goal_label && sum.goal_label !== "bookings" ? sum.goal_label : ""} placeholder="visits" style={{ ...inputStyle, width: 150 }}
               onBlur={(e) => patchClient({ campaign_goal_label: e.target.value })} aria-label="What the goal counts" />
           </div>
           {sum.budget ? (
