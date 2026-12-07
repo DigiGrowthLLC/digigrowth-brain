@@ -1776,16 +1776,10 @@ async def _create_schema(pool: asyncpg.Pool):
         # portal rows' text in step. Titles stay: they key the services map below.
         for _title, _desc in (
             ("Give Meta Ads Manager Access",
-             "Share your Facebook Page, Instagram account and ad account (plus your Pixel, if you have one) with "
-             "DigiGrowth as a partner, with Full control: in your Meta business settings, Users → Partners → Add → "
-             "\"Give a partner access to your assets\", Business ID 695946576605909. About 5 minutes, and we set up "
-             "the pixel, lead form, ads and DM replies ourselves. Please don't invite us as a person: our setup only "
-             "sees assets shared with our business. The guide shows every click."),
+             "Share your Facebook Page, Instagram and ad account with DigiGrowth so we can run your ads. "
+             "About 5 minutes."),
             ("Give Us Access to Your Domain Settings",
-             "Put your landing page on go.<your domain> and your booking page on book.<your domain>: add two CNAME "
-             "records (go and book, both pointing to cname.vercel-dns.com) where your domain's DNS is managed, or "
-             "invite us there and we'll add them. New records only, so your website and email stay untouched. The "
-             "guide shows how to find the right platform and exactly where to click."),
+             "Connect your domain so your landing and booking pages show on your own web address. About 5 minutes."),
         ):
             await conn.execute(
                 "UPDATE onboarding_action_items SET description = $2 WHERE title = $1 AND description IS DISTINCT FROM $2",
