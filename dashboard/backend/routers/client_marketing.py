@@ -80,7 +80,11 @@ async def get_marketing_config(client_id: int):
         client = await conn.fetchrow("SELECT id FROM clients WHERE id = $1", client_id)
         if not client:
             raise HTTPException(404, "Client not found")
-        return await _get_or_create_config(conn, client_id)
+        cfg = await _get_or_create_config(conn, client_id)
+        import funnel_urls  # display only: Open funnel shows the client's own domain once live
+        cfg["landing_page_url"] = funnel_urls.on_own_domain(
+            cfg.get("landing_page_url"), await funnel_urls.own_funnel_domain(conn, client_id))
+        return cfg
 
 
 @router.put("/clients/{client_id}/marketing-config")
