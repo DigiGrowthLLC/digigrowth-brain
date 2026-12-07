@@ -32,6 +32,7 @@ Detailed notes on each OS system: behavior, decisions (with dates), tables, gotc
 
 ## Portal lead import: one-step review (Dylan, 2026-12-06)
 Portal Leads > Import CSV: pick list type + file, then a review table where every row has Stage, Condition and Last visit. Bulk bar applies stage/condition to ticked rows (or all). One Import button. `POST /{token}/leads/import` accepts per-row `stage` (+ `until` for active), `condition`, `source_detail`; stage is set via `care_stage.set_stage` (manual), condition becomes a tag (so it filters for marketing) and feeds `source_detail` for the AI agents. List-type defaults: past patients = inactive, old inquiries = lead, other = automatic.
+Re-engage switch (2026-12-06): `clients.reengage_after_care` (default true), toggled at the top of the import screen via `GET/PUT /portal-api/{token}/reengage-setting`. Off = `client_reactivation._excluded_sql` skips anyone with a care-end answer/date (patients who went through the care flow); imported past-patient lists still get check-ins. Setup steps "Import Your Old Leads" and "Instagram & Facebook Connections" (merged old IG-link + AI-messages steps; old one is `active=false`) live in `onboarding_action_items` with Claude Artifact guides as `link_url`; artifacts must be shared publicly by Dylan.
 
 ## Care stage (Dylan, 2026-12-05)
 

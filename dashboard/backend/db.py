@@ -2884,6 +2884,9 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE clients ADD COLUMN IF NOT EXISTS intake_completed_at TIMESTAMPTZ;
             ALTER TABLE clients ADD COLUMN IF NOT EXISTS intake_required BOOLEAN NOT NULL DEFAULT false;
             ALTER TABLE clients ALTER COLUMN intake_required SET DEFAULT true;
+            -- Portal Leads > Import: "re-engage patients after their care ends" (60 days
+            -- after care ends we text a check-in). Clinics can switch it off.
+            ALTER TABLE clients ADD COLUMN IF NOT EXISTS reengage_after_care BOOLEAN NOT NULL DEFAULT true;
         """)
         # Which services each portal Setup Step / Launch Progress item belongs
         # to (NULL = every client). Seeded by title only on the deploy that

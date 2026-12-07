@@ -149,7 +149,7 @@ STEPS = [
      "action": "agents"},
     {"id": "social", "services": ["dm_agent"], "phase": "connect", "package": "growth", "title": "DM agent on (Facebook + Instagram)",
      "how": "Needs the Meta access step (Page + Instagram assigned to the system user) and the client's portal steps "
-            "\"Link Your Instagram to Your Facebook Page\" + \"Let Our AI Answer Your Messages\" (Instagram → "
+            "\"Instagram & Facebook Connections\" (link Instagram to the Page + Let our AI answer messages: Instagram → "
             "Connected tools → Allow access to messages). Then: 1) Business Suite → Inbox → Automations, on the "
             "client's Page: turn off Instant reply, Away message and any FAQ / keyword replies for Facebook AND "
             "Instagram, so Meta and our agent don't both answer. 2) Agents → Social Media Conversation Agent → CONNECT "
@@ -162,7 +162,7 @@ STEPS = [
      "action": "agents"},
     {"id": "organic_access", "services": ["social_media"], "phase": "connect", "package": "growth",
      "title": "You can post to their Page + Instagram",
-     "how": "Needs the Meta access step and the client's portal step \"Link Your Instagram to Your Facebook Page\". "
+     "how": "Needs the Meta access step and the client's portal step \"Instagram & Facebook Connections\". "
             "DigiGrowth Business Settings → People → you → Assign assets: the client's Page (Content, Messages, "
             "Insights) and Instagram account (Content, Insights). Then business.facebook.com → switch to the client's "
             "Page (top-left) → Planner → Create post: both the Facebook and Instagram boxes must be tickable. If "

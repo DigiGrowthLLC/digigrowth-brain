@@ -3148,6 +3148,19 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
   const [newTagName, setNewTagName] = useState("");
   const [importListType, setImportListType] = useState("import"); // contacts.lead_source for the whole file
   const [importErr, setImportErr] = useState("");
+  const [reengage, setReengage] = useState(null); // null = loading; clinic-wide "re-engage after care ends" switch
+  useEffect(() => {
+    fetch(`/portal-api/${token}/reengage-setting`).then((r) => (r.ok ? r.json() : null)).then((d) => d && setReengage(d.enabled)).catch(() => {});
+    // eslint-disable-next-line
+  }, [token]);
+  const toggleReengage = async () => {
+    const next = !reengage;
+    setReengage(next);
+    const r = await fetch(`/portal-api/${token}/reengage-setting`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: next }),
+    });
+    if (!r.ok) setReengage(!next);
+  };
   const [reviewSel, setReviewSel] = useState(() => new Set()); // parsed-row ids ticked in the review step
   const [bulkStageVal, setBulkStageVal] = useState("");
   const [bulkUntil, setBulkUntil] = useState("");
@@ -3460,9 +3473,20 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
               <div style={{ fontSize: 14, fontWeight: 600, color: "#f0f4ff" }}>Import your past patients and old leads</div>
               <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "#8aaad0", lineHeight: 1.8 }}>
                 <li>Export your list from your EMR, spreadsheet or phone as a <strong>.csv</strong> file. A <strong>name</strong> and a <strong>phone</strong> are required for each person. Email, condition and last visit are picked up if they are there.</li>
-                <li>Pick the kind of list below and choose the file.</li>
+                <li>Pick the kind of list below and choose the file. The more you tell us about each person (their condition and history with your practice), the better we can tailor our marketing to them.</li>
                 <li>Next you will see every person in a table. Set their <strong>stage</strong> (lead, active, inactive...) and <strong>condition</strong> for the whole list or a selection in one click, then import.</li>
               </ol>
+              <div className="glass-card-sm" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 14px" }}>
+                <button onClick={toggleReengage} disabled={reengage === null} aria-pressed={!!reengage} title="Re-engage patients after their care ends"
+                  style={{ flexShrink: 0, width: 38, height: 22, borderRadius: 999, border: "none", cursor: "pointer", position: "relative", marginTop: 1,
+                    background: reengage ? "#14c882" : "rgba(138,156,192,0.35)" }}>
+                  <span style={{ position: "absolute", top: 2, left: reengage ? 18 : 2, width: 18, height: 18, borderRadius: "50%", background: "#fff", transition: "left .15s" }} />
+                </button>
+                <div style={{ fontSize: 12, color: "#8aaad0", lineHeight: 1.6 }}>
+                  <strong style={{ color: "#f0f4ff" }}>Re-engage patients after their care ends: {reengage === null ? "…" : reengage ? "On" : "Off"}</strong><br />
+                  When a current patient finishes care with you, we wait 60 days and then send a friendly check-in. Turn this off and anyone who has finished care with you is never texted by us again.
+                </div>
+              </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 <span style={{ fontSize: 12, color: "#8aaad0" }}>What kind of list is this?</span>
                 <select className="dg-input" value={importListType} onChange={(e) => changeListType(e.target.value)} style={{ fontSize: 11, padding: "6px 10px", width: 240 }}>

@@ -1873,6 +1873,25 @@ async def portal_create_lead(token: str, body: dict):
     return dict(row)
 
 
+@router.get("/{token}/reengage-setting")
+async def portal_get_reengage(token: str):
+    """Whether we re-engage patients 60 days after their care ends (default on)."""
+    client = await get_client_from_token(token)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        on = await conn.fetchval("SELECT reengage_after_care FROM clients WHERE id = $1", client["id"])
+    return {"enabled": on is not False}
+
+
+@router.put("/{token}/reengage-setting")
+async def portal_set_reengage(token: str, body: dict):
+    client = await get_client_from_token(token)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        await conn.execute("UPDATE clients SET reengage_after_care = $2 WHERE id = $1", client["id"], bool(body.get("enabled")))
+    return {"enabled": bool(body.get("enabled"))}
+
+
 IMPORT_LEAD_SOURCES = {"past_patient", "old_inquiry", "import"}
 IMPORT_STAGES = {"lead", "active", "inactive"}
 
