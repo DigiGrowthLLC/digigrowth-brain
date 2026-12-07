@@ -3,6 +3,8 @@ at the clinic?". The AI can't decide that: it files a request here, tells the
 patient it's checking, and the client answers in their portal.
   approve -> the requested slot is booked with no online payment (confirmation
              text goes out as usual; the booking is flagged pay_in_person)
+  manual  -> the clinic texts the patient themselves; the AI stays paused on the
+             thread (no automatic message goes out).
   decline -> the patient is texted the fixed "needs to be prepaid" message asking
              if they still want the link; the AI picks the thread back up.
 """
@@ -169,3 +171,19 @@ async def decline(client_id: int, req_id: int) -> dict:
     text = decline_message(r["name"])
     await be._text_patient(client_id, r["phone"], text, "ai_reply")
     return {"ok": True}
+
+
+async def manual(client_id: int, req_id: int) -> dict:
+    """The clinic will answer the patient themselves: close the request, keep the
+    AI paused on the thread, send nothing automatically."""
+    import booking_engine as be
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        r = await _claim(conn, client_id, req_id, "manual")
+        if not r:
+            raise be.BookingError("This request was already answered.")
+        await conn.execute(
+            "UPDATE client_lead_conversations SET status = 'escalated', escalation_reason = $3, escalated_at = now() "
+            "WHERE client_id = $1 AND phone = $2",
+            client_id, r["phone"], "Pay in person: the clinic is replying themselves (AI paused)")
+    return {"ok": True, "phone": r["phone"], "name": r["name"]}

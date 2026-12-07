@@ -4836,6 +4836,7 @@ function PayInPersonBanner({ token }) {
   const [reqs, setReqs] = useState([]);
   const [busy, setBusy] = useState(null);
   const [err, setErr] = useState("");
+  const [note, setNote] = useState("");
   const load = () => fetch(`/portal-api/${token}/pay-in-person`)
     .then((r) => (r.ok ? r.json() : [])).then(setReqs).catch(() => {});
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [token]);
@@ -4843,11 +4844,13 @@ function PayInPersonBanner({ token }) {
     setBusy(id); setErr("");
     const r = await fetch(`/portal-api/${token}/pay-in-person/${id}/${action}`, { method: "POST" });
     if (!r.ok) { const d = await r.json().catch(() => ({})); setErr(d.detail || "Something went wrong."); }
+    else if (action === "manual") { const d = await r.json().catch(() => ({})); setNote(`Got it, the AI is paused. Text ${d.name || "them"} yourself at ${d.phone}.`); }
     setBusy(null); load();
   };
-  if (!reqs.length) return null;
+  if (!reqs.length && !note) return null;
   return (
     <div style={{ marginBottom: 18, display: "grid", gap: 10 }}>
+      {note && <div style={{ padding: "12px 16px", borderRadius: 12, background: "rgba(80,200,120,0.1)", border: "1px solid rgba(80,200,120,0.4)", color: "#d0e8ff", fontSize: 14 }}>{note}</div>}
       {reqs.map((q) => (
         <div key={q.id} style={{ padding: "14px 18px", borderRadius: 14, border: "1px solid rgba(240,160,40,0.45)",
                                  background: "rgba(240,160,40,0.08)", color: "#d0e8ff", fontSize: 14 }}>
@@ -4863,6 +4866,7 @@ function PayInPersonBanner({ token }) {
           <div style={{ display: "flex", gap: 8 }}>
             <button className="btn" disabled={busy === q.id} onClick={() => answer(q.id, "approve")}>Approve: book, pay at clinic</button>
             <button className="btn btn-secondary" disabled={busy === q.id} onClick={() => answer(q.id, "decline")}>Decline: send this text</button>
+            <button className="btn btn-secondary" disabled={busy === q.id} onClick={() => answer(q.id, "manual")}>Text them myself</button>
           </div>
         </div>
       ))}

@@ -1641,12 +1641,14 @@ async def portal_pay_in_person_answer(token: str, req_id: int, action: str):
     gets the pay link. See pay_in_person.py."""
     import booking_engine
     import pay_in_person
-    if action not in ("approve", "decline"):
+    if action not in ("approve", "decline", "manual"):
         raise HTTPException(status_code=404, detail="Unknown action")
     client = await get_client_from_token(token)
     try:
         if action == "approve":
             return await pay_in_person.approve(client["id"], req_id)
+        if action == "manual":
+            return await pay_in_person.manual(client["id"], req_id)
         return await pay_in_person.decline(client["id"], req_id)
     except booking_engine.BookingError as e:
         raise HTTPException(status_code=409, detail=str(e))
