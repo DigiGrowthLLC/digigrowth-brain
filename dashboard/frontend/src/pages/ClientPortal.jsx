@@ -3513,7 +3513,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
           {!parsed && !importResult && (
             <>
               <div style={{ fontSize: 14, fontWeight: 600, color: "#f0f4ff" }}>Import your past patients and old leads</div>
-              <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "#8aaad0", lineHeight: 1.8 }}>
+              <ol style={{ margin: 0, paddingLeft: 22, fontSize: 12.5, color: "#8aaad0", lineHeight: 1.8, listStyle: "decimal outside" }}>
                 <li>Export your list from your EMR, spreadsheet or phone as a <strong>.csv</strong> file. A <strong>name</strong> and a <strong>phone</strong> are required for each person. Everything else in your file (condition, last visit, how long, insurance, notes...) is picked up automatically and saved to each person.</li>
                 <li>Pick the kind of list below and choose the file. The more you tell us about each person (their condition and history with your practice), the better we can tailor our marketing to them.</li>
                 <li>Next you will see every person in a table. Set their <strong>stage</strong> (lead, active, inactive...) and <strong>condition</strong> for the whole list or a selection in one click, then import.</li>
