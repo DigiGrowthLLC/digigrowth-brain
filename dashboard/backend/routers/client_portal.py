@@ -335,9 +335,12 @@ async def portal_websites(token: str):
         rows = await conn.fetch(
             "SELECT * FROM client_websites WHERE client_id = $1 ORDER BY sort_order, id", client["id"]
         )
+        import funnel_urls
+        own = await funnel_urls.own_funnel_domain(conn, client["id"])
         out = []
         for r in rows:
             d = dict(r)
+            d["url"] = funnel_urls.on_own_domain(d.get("url"), own)
             stats = await conn.fetchrow(
                 """
                 SELECT

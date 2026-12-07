@@ -140,6 +140,8 @@ async def reconcile_config(conn) -> int:
     )
     for r in rows:
         funnel = (r["landing_page_url"] or r["website_url"] or "").strip()
+        import funnel_urls
+        funnel = funnel_urls.on_own_domain(funnel, await funnel_urls.own_funnel_domain(conn, r["id"])) or ""
         if funnel:
             written += await offer(conn, r["id"], "funnel_resource", funnel, PRIORITY_CONFIG, "landing page")
         act = re.sub(r"\D", "", r["meta_ad_account_id"] or "")
