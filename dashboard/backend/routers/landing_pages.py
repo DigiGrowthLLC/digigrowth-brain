@@ -22,6 +22,7 @@ domain + CNAME — that's DNS/Railway-level routing, not app-level, so this
 module doesn't need to know or care which domain a request arrived on.
 """
 import html
+import re
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Request
@@ -296,6 +297,10 @@ async def landing_page(slug: str, request: Request):
     )
 
     page_html = row["html"]
+    # Book buttons stay on whatever host served the page (a client's go.<domain>
+    # via the Vercel proxy). Pages built before 2026-12-06 baked in an absolute
+    # Railway/pages host, which sent patients off the client's own domain.
+    page_html = re.sub(r'https?://[A-Za-z0-9.-]+(/lp/[A-Za-z0-9_-]+/book)', r'\1', page_html)
     # Inject OG tags right after <head> and the tracking snippet right before
     # </body> — the generator (design-agent) is expected to hand back a full
     # document with both those anchors present.

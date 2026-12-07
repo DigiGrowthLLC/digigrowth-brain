@@ -753,7 +753,7 @@ def _adapt_blueprint_funnel(doc: str, book_url: str, business: str) -> str:
 
 
 async def _step_landing_page(client_id: int, ctx: dict) -> tuple[str, str]:
-    pages_base = (os.environ.get("LANDING_PAGES_URL") or _DASHBOARD_URL).rstrip("/")
+    pages_base = (os.environ.get("LANDING_PAGES_URL") or "https://pages.digigrowthllc.com").rstrip("/")
     pool = await get_pool()
     async with pool.acquire() as conn:
         slug = await conn.fetchval("SELECT slug FROM landing_pages WHERE client_id = $1 ORDER BY created_at LIMIT 1", client_id)
@@ -769,13 +769,16 @@ async def _step_landing_page(client_id: int, ctx: dict) -> tuple[str, str]:
     page_url = f"{pages_base}/lp/{slug}"
     ctx["book_url"] = f"{page_url}/book"
 
+    # Buttons inside the page use a relative link so they stay on whichever host
+    # serves it (the client's go.<domain>); ctx["book_url"] stays absolute for texts.
+    rel_book = f"/lp/{slug}/book"
     if blueprint:
-        html = _adapt_blueprint_funnel(blueprint, ctx["book_url"], ctx["business"])
+        html = _adapt_blueprint_funnel(blueprint, rel_book, ctx["business"])
         built = "Reused the funnel from their Patient Acquisition Blueprint, live"
     else:
         html = await _generate_page_html(ctx)
         site = ctx["site"]
-        html = html.replace("{{BOOK_URL}}", ctx["book_url"])
+        html = html.replace("{{BOOK_URL}}", rel_book)
         if site.get("logo"):
             html = html.replace("{{LOGO}}", site["logo"])
         for i, uri in enumerate(site.get("photos") or [], start=1):
