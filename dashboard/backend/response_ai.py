@@ -2047,20 +2047,26 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                 contact = await _get_or_create_contact(conn, client_id, from_phone)
                 import client_reactivation
                 owner = (await client_reactivation.sender_names(conn, client_id))["owner"]
+                origin = await _lead_origin(conn, client_id, from_phone, contact) if contact else None
             res = await pay_in_person.create_request(
                 client_id, from_phone, (contact or {}).get("owner") or (tool_input.get("lead_name") or None),
                 tool_input.get("date") or "", tool_input.get("time") or "", tool_input.get("message"))
         except booking_engine.BookingError as e:
             return (f"Couldn't file it: {e} Don't promise anything. Call check_availability and offer open "
                     "times, or escalate_to_human if they keep asking.")
-        who = f"Say you'll check with {owner}" if owner else "Say you'll check with the clinic"
+        # Dylan 2026-12-06: exact hold wording. Past patients / the clinic's own list
+        # already know the owner; ad leads get "our owner, <owner>".
+        who_ = owner or "the clinic"
+        # Ad leads don't know the owner, so introduce them as the owner.
+        who_ = who_ if is_gentle(origin) else (f"our owner, {owner}" if owner else "the clinic")
+        who = f"Send exactly: \"One second, I'll check with {who_} and get right back to you.\""
         owner_note = (
             "If you are texting AS the owner (OWNER VOICE), say \"let me check and I will text you right "
             "back\" and do not name the owner. "
         ) if owner else ""
         return (
             f"Request sent to the clinic for {tool_input.get('date')} {tool_input.get('time')} ({res['tz']}). "
-            f"Write ONE short text: {who} and text them right back. {owner_note}"
+            f"Write ONE short text. {who} {owner_note}"
             "Don't say they're booked and don't promise it's okay to pay in person. You won't reply again until "
             "the clinic answers; they text the lead themselves."
         )

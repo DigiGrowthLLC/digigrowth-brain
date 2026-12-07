@@ -3,8 +3,8 @@ at the clinic?". The AI can't decide that: it files a request here, tells the
 patient it's checking, and the client answers in their portal.
   approve -> the requested slot is booked with no online payment (confirmation
              text goes out as usual; the booking is flagged pay_in_person)
-  decline -> the patient is texted the normal pay link for that slot and the AI
-             picks the thread back up.
+  decline -> the patient is texted the fixed "needs to be prepaid" message asking
+             if they still want the link; the AI picks the thread back up.
 """
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -154,14 +154,10 @@ async def decline(client_id: int, req_id: int) -> dict:
         await _hand_back(conn, client_id, r["phone"], "ai_active")
     local = r["start_at"].astimezone(ZoneInfo(tz_name))
     first = (r["name"] or "").split()[0] if r["name"] else "there"
-    try:
-        res = await booking_conversion.ai_book(client_id, r["phone"], r["name"], local.strftime("%Y-%m-%d"),
-                                               local.strftime("%H:%M"))
-        text = (f"Hi {first}, the clinic needs the visit paid online to hold your spot for {_when(local)}. "
-                f"Here's the link, it only takes a minute: {res['link']}") if res.get("link") else None
-    except be.BookingError:
-        text = (f"Hi {first}, the clinic needs the visit paid online to hold your spot. "
-                "Want me to find you another time?")
-    if text:
-        await be._text_patient(client_id, r["phone"], text, "ai_reply")
+    # Dylan 2026-12-06: exact wording; the link goes out when they say yes (AI picks the thread back up).
+    greet = f"Thanks for waiting, {first}." if r["name"] else "Thanks for waiting."
+    text = (f"{greet} Unfortunately, to book this appointment it does need to be prepaid. This is a "
+            "limited-time offer and spots are few, so we have to make sure everyone shows up on time and "
+            "that it's fair to everybody else. Still want me to send over the link so you can grab your spot?")
+    await be._text_patient(client_id, r["phone"], text, "ai_reply")
     return {"ok": True}
