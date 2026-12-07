@@ -312,7 +312,7 @@ async def _system_prompt(conn, client_id: int, thread: dict, clinic_phone: str |
     origin = {"lead_source": f"{'ig' if thread['platform'] == 'instagram' else 'fb'}_dm"}
     booking = None
     if thread.get("phone"):
-        booking = await response_ai._upcoming_booking(conn, thread["phone"], None)
+        booking = await response_ai._upcoming_booking(conn, thread["phone"], None, client_id)
     tz_name = await clinic_timezone(conn, client_id, thread.get("phone") or clinic_phone)
     prompt = response_ai._build_system_prompt(
         row["name"], row["response_ai_context"] or "", sequence or [], None, row["response_ai_rules"] or "",

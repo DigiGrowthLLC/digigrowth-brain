@@ -1052,7 +1052,7 @@ async def handle_inbound_sms(client_id: int, from_phone: str, body: str) -> None
 
             if not cap_hit:
                 messages = await _load_recent_messages(conn, client_id, from_phone)
-                booking = await _upcoming_booking(conn, from_phone, (contact or {}).get("email"))
+                booking = await _upcoming_booking(conn, from_phone, (contact or {}).get("email"), client_id)
                 lessons = await _active_lessons(conn, client_id)
                 origin = await _lead_origin(conn, client_id, from_phone, contact) if contact else None
         if cap_hit:
@@ -1147,7 +1147,7 @@ _PROACTIVE_PREAMBLE_ADDITION = (
 META_LEAD_BOOKING_GRACE_SECONDS = 60
 
 
-async def _upcoming_booking(conn, phone: str, email: str | None):
+async def _upcoming_booking(conn, phone: str, email: str | None, client_id: int | None = None):
     """The lead's next scheduled appointment, or None. A booking made through
     Calendly lands as an appointment_reminders row (routers/calendly_webhooks.py),
     linked to the same contact by phone, email, or name — so match the
@@ -1159,12 +1159,13 @@ async def _upcoming_booking(conn, phone: str, email: str | None):
         SELECT a.id, a.appointment_at, a.prospect_timezone, a.calendly_event_uri
         FROM appointment_reminders a LEFT JOIN contacts c ON c.id = a.contact_id
         WHERE a.status = 'scheduled' AND a.appointment_at > now()
+          AND ($3::int IS NULL OR c.client_id = $3)
           AND (right(regexp_replace(coalesce(c.phone, ''), '\D', '', 'g'), 10) = $1
                OR right(regexp_replace(coalesce(a.prospect_phone, ''), '\D', '', 'g'), 10) = $1
                OR ($2::text IS NOT NULL AND lower(a.prospect_email) = lower($2)))
         ORDER BY a.appointment_at LIMIT 1
         """,
-        digits, email,
+        digits, email, client_id,
     )
 
 
@@ -1298,7 +1299,7 @@ async def _send_initial_message(
     try:
         pool = await get_pool()
         async with pool.acquire() as conn:
-            if await _upcoming_booking(conn, phone, lead_email):
+            if await _upcoming_booking(conn, phone, lead_email, client_id):
                 print(f"[response_ai] meta lead {phone} (client={client_id}) already booked — skipping opener")
                 return "skipped_booked"
         if await lead_flags.is_unqualified(client_id, phone=phone, email=lead_email):
@@ -1779,7 +1780,7 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
             # prompted. A real move goes through reschedule=true, which
             # cancels the old slot once the new one is confirmed.
             async with pool.acquire() as conn:
-                existing = await _upcoming_booking(conn, from_phone, (contact or {}).get("email"))
+                existing = await _upcoming_booking(conn, from_phone, (contact or {}).get("email"), client_id)
             if existing and not tool_input.get("reschedule"):
                 return (
                     f"Not booked: they ALREADY have an appointment on {_format_booking(existing, tz_name)}. "
@@ -1787,7 +1788,7 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                     "clearly want to move it, call propose_appointment again with reschedule=true."
                 )
 
-            async def _release_old(cal_row) -> None:
+            async def _release_old(cal_row, keep_row: bool = False) -> None:
                 """Cancels the appointment being moved, on its calendar and
                 here (silently: staff-initiated, no recovery drip)."""
                 if not existing:
@@ -1800,6 +1801,8 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                         await calendly_integration.cancel_event(cal_row["calendly_api_token"], uri)
                 except Exception as e:
                     print(f"[response_ai] couldn't cancel the old calendar slot {uri} for client={client_id}: {e}", flush=True)
+                if keep_row:
+                    return  # the appointment itself was just moved in place
                 try:
                     await cancel_appointment(existing["id"], notify=False)
                 except HTTPException:
@@ -1854,8 +1857,16 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                     res = await booking_conversion.ai_book(
                         client_id, from_phone, name, tool_input.get("date") or "", tool_input.get("time") or "",
                         reschedule=bool(existing and tool_input.get("reschedule")),
+                        appointment_id=existing["id"] if existing else None,
                     )
                 except booking_engine.BookingError as e:
+                    if str(e) == booking_conversion.NO_MOVABLE_BOOKING:
+                        return (
+                            "Not moved: this appointment can't be changed automatically. Don't say it's moved and "
+                            "don't send any payment link. Tell them in one short line that the team will confirm "
+                            "the new time with them, then call escalate_to_human with reason 'Wants to move their "
+                            f"appointment to {tool_input.get('date')} {tool_input.get('time')}'."
+                        )
                     if str(e) == "NEED_NAME":
                         return (
                             "Not booked yet — the calendar needs the lead's name, which isn't on file. Ask them "
@@ -1867,7 +1878,9 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                         "they're booked. Call check_availability again and offer the next open times."
                     )
                 if res.get("moved"):
-                    # Same booking, new time (already paid): nothing to release.
+                    # Same booking, new time (already paid). Its external calendar
+                    # event, if it also has one, is released; the row stays.
+                    await _release_old(cal_row, keep_row=True)
                     await _mark_booked()
                     return (
                         f"Moved to {tool_input.get('date')} {tool_input.get('time')} ({res['tz']}), free of "
@@ -1982,8 +1995,15 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                 except Exception as e:
                     print(f"[response_ai] is_paid check failed for client={client_id}: {e}", flush=True)
                     paid = False
-                if existing and tool_input.get("reschedule"):
-                    paid = False
+                if paid and existing and tool_input.get("reschedule"):
+                    # The API would create an unpaid invitee and the paid
+                    # original would then be cancelled: a person moves it.
+                    return (
+                        "Not moved: this appointment can't be changed automatically. Don't say it's moved and "
+                        "don't send any payment link. Tell them in one short line that the team will confirm "
+                        "the new time with them, then call escalate_to_human with reason 'Wants to move their "
+                        f"appointment to {tool_input.get('date')} {tool_input.get('time')}'."
+                    )
                 if paid:
                     try:
                         link = await calendly_integration.find_slot_scheduling_url(

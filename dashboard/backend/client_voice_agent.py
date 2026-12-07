@@ -529,7 +529,7 @@ async def _stop_reason(conn, row) -> str | None:
     d10 = _digits10(phone)
     seq_start = await conn.fetchval("SELECT created_at FROM client_voice_calls WHERE id = $1", row["seq_id"]) or row["created_at"]
 
-    if await response_ai._upcoming_booking(conn, phone, row["lead_email"]):
+    if await response_ai._upcoming_booking(conn, phone, row["lead_email"], client_id):
         return "booked"
     if await conn.fetchval(
         # $2 must be cast: with a bare "$2 - interval" Postgres types $2 as an
@@ -832,7 +832,7 @@ async def retell_event(event: str, call: dict) -> None:
             import response_ai
             if row["not_interested"]:
                 outcome = "not_interested"
-            elif await response_ai._upcoming_booking(conn, row["phone"], row["lead_email"]):
+            elif await response_ai._upcoming_booking(conn, row["phone"], row["lead_email"], row["client_id"]):
                 outcome = "booked"
         if call.get("disconnection_reason") == "user_requested_dnc" and row["source"] != "test":
             await _tag_dnc(conn, row["client_id"], row["phone"])
