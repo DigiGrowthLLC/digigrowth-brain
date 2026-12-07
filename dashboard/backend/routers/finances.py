@@ -559,6 +559,29 @@ async def by_client(month: str | None = None):
     return {"month": start.strftime("%Y-%m"), "label": start.strftime("%B %Y"), "clients": rows}
 
 
+@router.get("/finances/auto/claude-usage")
+async def claude_usage(month: str | None = None):
+    """Claude API cost recorded per client + feature (client_ai_usage). Read-only.
+    Calls with no client (cold outreach, Blueprints, EA) are not recorded here."""
+    try:
+        start = date.fromisoformat(f"{month}-01") if month else datetime.now(finance_auto.ET).date().replace(day=1)
+    except ValueError:
+        raise HTTPException(400, "month must be YYYY-MM")
+    start, end = finance_auto._month_bounds(start)
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """SELECT c.name AS client, u.feature, u.model, COUNT(*) AS calls,
+                      SUM(u.input_tokens) AS input_tokens, SUM(u.output_tokens) AS output_tokens,
+                      SUM(u.cost_usd) AS cost
+               FROM client_ai_usage u JOIN clients c ON c.id = u.client_id
+               WHERE u.created_at >= $1 AND u.created_at < $2
+               GROUP BY c.name, u.feature, u.model ORDER BY cost DESC""",
+            start, end)
+    items = [{**dict(r), "cost": round(float(r["cost"]), 4)} for r in rows]
+    return {"month": start.strftime("%Y-%m"), "total": round(sum(i["cost"] for i in items), 4), "rows": items}
+
+
 @router.post("/finances/auto/clients/{client_id}/ads-on-card")
 async def set_ads_on_card(client_id: int, body: dict):
     pool = await get_pool()
