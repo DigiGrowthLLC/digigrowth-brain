@@ -4,8 +4,8 @@
     "contacted": 9,
     "replied": 7,
     "reply_rate": 77.8,
-    "dm_reached": 22,
-    "dm_reached_rate": 244.4,
+    "dm_reached": 23,
+    "dm_reached_rate": 255.6,
     "primed": 10,
     "primed_rate": 111.1,
     "engaged": 6,
@@ -18,22 +18,22 @@
     "not_interested_rate": 22.2
   },
   "period_30d": {
-    "total_outreach": 349,
-    "contacted": 374,
-    "replied": 127,
-    "reply_rate": 34.0,
-    "dm_reached": 134,
-    "dm_reached_rate": 35.8,
-    "primed": 47,
-    "primed_rate": 12.6,
-    "engaged": 27,
-    "engaged_rate": 7.2,
-    "interested": 22,
-    "interested_rate": 5.9,
-    "booked": 4,
+    "total_outreach": 241,
+    "contacted": 265,
+    "replied": 105,
+    "reply_rate": 39.6,
+    "dm_reached": 122,
+    "dm_reached_rate": 46.0,
+    "primed": 44,
+    "primed_rate": 16.6,
+    "engaged": 26,
+    "engaged_rate": 9.8,
+    "interested": 21,
+    "interested_rate": 7.9,
+    "booked": 3,
     "abr": 1.1,
-    "not_interested": 31,
-    "not_interested_rate": 8.3
+    "not_interested": 29,
+    "not_interested_rate": 10.9
   },
   "all_time": {
     "total_outreach": 3821,
@@ -53,5 +53,5 @@
     "not_interested": 347,
     "not_interested_rate": 9.1
   },
-  "exported_at": "2026-12-06"
+  "exported_at": "2026-12-07"
 }
