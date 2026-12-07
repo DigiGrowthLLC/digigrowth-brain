@@ -4857,7 +4857,7 @@ function PayInPersonBanner({ token }) {
             Approve to book them for that time and collect at the visit, or decline and we text them automatically.
           </div>
           <div style={{ marginBottom: 10, padding: "10px 12px", borderRadius: 10, background: "rgba(255,255,255,0.05)", fontSize: 13, lineHeight: 1.5 }}>
-            <div style={{ opacity: 0.7, marginBottom: 4 }}>If you decline, this text goes to them (don't send your own):</div>
+            <div style={{ opacity: 0.7, marginBottom: 4 }}>If you decline, this text goes to them:</div>
             {q.decline_text}
           </div>
           <div style={{ display: "flex", gap: 8 }}>
