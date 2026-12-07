@@ -44,6 +44,16 @@ async def create_request(client_id: int, phone: str, name: str | None, date_str:
     return {"id": row["id"], "tz": tz_name}
 
 
+def decline_message(name: str | None) -> str:
+    """The exact text a patient gets when the clinic declines (Dylan, 2026-12-06).
+    Shown to the client before they tap Decline so they don't text it themselves."""
+    first = (name or "").strip().split()[0] if (name or "").strip() else ""
+    greet = f"Thanks for waiting, {first}." if first else "Thanks for waiting."
+    return (f"{greet} Unfortunately, to book this appointment it does need to be prepaid. This is a "
+            "limited-time offer and spots are few, so we have to make sure everyone shows up on time and "
+            "that it's fair to everybody else. Still want me to send over the link so you can grab your spot?")
+
+
 def _when(local: datetime) -> str:
     return f"{local:%A, %B} {local.day} at {local:%I:%M %p}".replace(" 0", " ").replace("at 0", "at")
 
@@ -75,7 +85,8 @@ async def _notify_client(client_id: int, req_id: int, name: str | None, phone: s
         await client_sms.send_client_sms(
             client_id, forward,
             f"{who} asked if they can pay in person for {_when(local)}. Approve or decline in your portal: {link} "
-            "If you approve, they're booked for that time and pay at the clinic.",
+            "If you approve, they're booked for that time and pay at the clinic. "
+            "If you decline, we text them automatically (you'll see the message in your portal), so please don't message them yourself.",
             stage="escalation_alert")
     except Exception as e:
         print(f"[pay_in_person] alert failed for client={client_id}: {e}", flush=True)
@@ -90,7 +101,8 @@ async def pending(client_id: int) -> list[dict]:
         import booking_engine as be
         s = await conn.fetchrow("SELECT * FROM booking_settings WHERE client_id = $1", client_id)
         tz = ZoneInfo(await be.client_timezone(conn, client_id, dict(s))) if s else ZoneInfo("UTC")
-    return [{**dict(r), "when": _when(r["start_at"].astimezone(tz))} for r in rows]
+    return [{**dict(r), "when": _when(r["start_at"].astimezone(tz)), "decline_text": decline_message(r["name"])}
+            for r in rows]
 
 
 async def _claim(conn, client_id: int, req_id: int, status: str):
@@ -153,11 +165,7 @@ async def decline(client_id: int, req_id: int) -> dict:
         tz_name = await be.client_timezone(conn, client_id, dict(s))
         await _hand_back(conn, client_id, r["phone"], "ai_active")
     local = r["start_at"].astimezone(ZoneInfo(tz_name))
-    first = (r["name"] or "").split()[0] if r["name"] else "there"
-    # Dylan 2026-12-06: exact wording; the link goes out when they say yes (AI picks the thread back up).
-    greet = f"Thanks for waiting, {first}." if r["name"] else "Thanks for waiting."
-    text = (f"{greet} Unfortunately, to book this appointment it does need to be prepaid. This is a "
-            "limited-time offer and spots are few, so we have to make sure everyone shows up on time and "
-            "that it's fair to everybody else. Still want me to send over the link so you can grab your spot?")
+    # The link goes out when they say yes (AI picks the thread back up).
+    text = decline_message(r["name"])
     await be._text_patient(client_id, r["phone"], text, "ai_reply")
     return {"ok": True}

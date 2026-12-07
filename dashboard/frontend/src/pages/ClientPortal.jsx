@@ -4854,11 +4854,15 @@ function PayInPersonBanner({ token }) {
           <div style={{ fontWeight: 700, marginBottom: 4 }}>Pay-in-person request</div>
           <div style={{ marginBottom: 10, lineHeight: 1.5 }}>
             <b>{q.name || q.phone}</b> asked if they can pay at the clinic for <b>{q.when}</b>.
-            Approve to book them for that time and collect at the visit, or decline to send them the pay link.
+            Approve to book them for that time and collect at the visit, or decline and we text them automatically.
+          </div>
+          <div style={{ marginBottom: 10, padding: "10px 12px", borderRadius: 10, background: "rgba(255,255,255,0.05)", fontSize: 13, lineHeight: 1.5 }}>
+            <div style={{ opacity: 0.7, marginBottom: 4 }}>If you decline, this text goes to them (don't send your own):</div>
+            {q.decline_text}
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="btn" disabled={busy === q.id} onClick={() => answer(q.id, "approve")}>Approve: book, pay at clinic</button>
-            <button className="btn btn-secondary" disabled={busy === q.id} onClick={() => answer(q.id, "decline")}>Decline: send pay link</button>
+            <button className="btn btn-secondary" disabled={busy === q.id} onClick={() => answer(q.id, "decline")}>Decline: send this text</button>
           </div>
         </div>
       ))}
