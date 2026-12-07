@@ -225,8 +225,9 @@ def _excluded_sql(playbook: str, per_enrollment: bool = False) -> str:
         stage_block += " OR (c.care_end_answer = 'ended' AND c.care_end_date > current_date - 60)"
     # The clinic switched off "re-engage patients after their care ends": anyone who
     # went through the care flow (care-end answer or date) is never texted again.
-    stage_block += (" OR ((c.care_end_answer IS NOT NULL OR c.care_end_date IS NOT NULL) AND EXISTS "
-                    "(SELECT 1 FROM clients rcl WHERE rcl.id = c.client_id AND NOT rcl.reengage_after_care))")
+    if playbook != "last_call":
+        stage_block += (" OR ((c.care_end_answer IS NOT NULL OR c.care_end_date IS NOT NULL) AND EXISTS "
+                        "(SELECT 1 FROM clients rcl WHERE rcl.id = c.client_id AND NOT rcl.reengage_after_care))")
     return rf"""(
     {lead_flags.UNQUALIFIED_SQL}
     {stage_block}

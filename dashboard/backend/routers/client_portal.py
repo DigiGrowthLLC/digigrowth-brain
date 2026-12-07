@@ -1886,10 +1886,13 @@ async def portal_get_reengage(token: str):
 @router.put("/{token}/reengage-setting")
 async def portal_set_reengage(token: str, body: dict):
     client = await get_client_from_token(token)
+    enabled = body.get("enabled")
+    if not isinstance(enabled, bool):
+        raise HTTPException(status_code=400, detail="enabled must be true or false")
     pool = await get_pool()
     async with pool.acquire() as conn:
-        await conn.execute("UPDATE clients SET reengage_after_care = $2 WHERE id = $1", client["id"], bool(body.get("enabled")))
-    return {"enabled": bool(body.get("enabled"))}
+        await conn.execute("UPDATE clients SET reengage_after_care = $2 WHERE id = $1", client["id"], enabled)
+    return {"enabled": enabled}
 
 
 IMPORT_LEAD_SOURCES = {"past_patient", "old_inquiry", "import"}

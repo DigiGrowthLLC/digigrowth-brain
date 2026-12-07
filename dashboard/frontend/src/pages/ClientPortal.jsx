@@ -3155,11 +3155,13 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
   }, [token]);
   const toggleReengage = async () => {
     const next = !reengage;
-    setReengage(next);
-    const r = await fetch(`/portal-api/${token}/reengage-setting`, {
-      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: next }),
-    });
-    if (!r.ok) setReengage(!next);
+    setReengage(null); // locked while saving
+    try {
+      const r = await fetch(`/portal-api/${token}/reengage-setting`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: next }),
+      });
+      setReengage(r.ok ? next : !next);
+    } catch { setReengage(!next); }
   };
   const [reviewSel, setReviewSel] = useState(() => new Set()); // parsed-row ids ticked in the review step
   const [bulkStageVal, setBulkStageVal] = useState("");
@@ -3484,7 +3486,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
                 </button>
                 <div style={{ fontSize: 12, color: "#8aaad0", lineHeight: 1.6 }}>
                   <strong style={{ color: "#f0f4ff" }}>Re-engage patients after their care ends: {reengage === null ? "…" : reengage ? "On" : "Off"}</strong><br />
-                  When a current patient finishes care with you, we wait 60 days and then send a friendly check-in. Turn this off and anyone who has finished care with you is never texted by us again.
+                  When a current patient finishes care with you, we wait 60 days and then send a friendly check-in. Turn this off and patients who finish care with you will not get our check-in texts.
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -3551,7 +3553,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
                             <input type="checkbox" checked={reviewSel.has(r._id)} onChange={() => setReviewSel((p) => { const n = new Set(p); n.has(r._id) ? n.delete(r._id) : n.add(r._id); return n; })} />
                           </td>
                           <td style={{ padding: "6px 10px" }}>
-                            <input className="dg-input" value={r.owner ?? r.business ?? ""} onChange={(e) => patchRows(new Set([r._id]), { owner: e.target.value })} placeholder="Name required"
+                            <input className="dg-input" value={r.owner || r.business || ""} onChange={(e) => patchRows(new Set([r._id]), { owner: e.target.value })} placeholder="Name required"
                               style={{ ...ctl, padding: "3px 6px", fontSize: 11, width: 150, borderColor: (r.owner || r.business) ? undefined : "#e05555" }} />
                           </td>
                           <td style={{ padding: "6px 10px", fontSize: 12, color: "#8a9cc0", whiteSpace: "nowrap" }}>{r.phone}</td>
