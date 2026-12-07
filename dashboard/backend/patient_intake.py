@@ -44,6 +44,7 @@ FIELDS = [
     ("age", "Age"),
     ("insurance", "Insurance / payment"),
     ("availability", "Best times for them"),
+    ("last_visit", "Last visit to the clinic"),
     ("other", "Other notes"),
 ]
 FIELD_KEYS = [k for k, _ in FIELDS]

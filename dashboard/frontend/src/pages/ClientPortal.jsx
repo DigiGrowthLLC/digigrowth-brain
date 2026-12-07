@@ -3013,7 +3013,7 @@ function LeadDrawer({ token, lead, allTags, calendlyUrl, onClose, onUpdated, onD
             )}
             {askUntil && <CareUntilModal onConfirm={(d) => setStage("active", d)} onCancel={() => setAskUntil(false)} />}
             <div style={{ fontSize: 10, color: "#5a7aa0", marginTop: 6 }}>
-              Booked and active patients never get marketing texts. Inactive patients only get the occasional check-in.
+              Booked and active patients never get marketing texts. Inactive patients get a friendly check-in, and your offers if they qualify.
             </div>
           </div>
 
@@ -3395,6 +3395,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
       body: JSON.stringify({
         contacts: parsed.map(({ _id, _edited, last_visit, ...row }) => ({
           ...row,
+          intake: { ...row.intake, ...(last_visit ? { last_visit } : {}) },
           source_detail: [row.condition, last_visit && `last visit ${last_visit}`].filter(Boolean).join(", "),
         })),
         tags: importTags,
