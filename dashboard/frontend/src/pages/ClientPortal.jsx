@@ -3328,6 +3328,8 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
 
   const doImport = async () => {
     if (!parsed?.length) return;
+    const noName = parsed.filter((r) => !(r.owner || r.business || "").trim()).length;
+    if (noName) { setImportErr(`${noName} ${noName > 1 ? "people need" : "person needs"} a name. Fill in the red boxes.`); return; }
     const missing = parsed.filter((r) => r.stage === "active" && !r.until).length;
     if (missing) { setImportErr(`${missing} active patient${missing > 1 ? "s need" : " needs"} an "in care until" date.`); return; }
     setImportErr("");
@@ -3457,7 +3459,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
             <>
               <div style={{ fontSize: 14, fontWeight: 600, color: "#f0f4ff" }}>Import your past patients and old leads</div>
               <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: "#8aaad0", lineHeight: 1.8 }}>
-                <li>Export your list from your EMR, spreadsheet or phone as a <strong>.csv</strong> file. Only a <strong>phone</strong> column is required. Name, email, condition and last visit are picked up if they are there.</li>
+                <li>Export your list from your EMR, spreadsheet or phone as a <strong>.csv</strong> file. A <strong>name</strong> and a <strong>phone</strong> are required for each person. Email, condition and last visit are picked up if they are there.</li>
                 <li>Pick the kind of list below and choose the file.</li>
                 <li>Next you will see every person in a table. Set their <strong>stage</strong> (lead, active, inactive...) and <strong>condition</strong> for the whole list or a selection in one click, then import.</li>
               </ol>
@@ -3513,7 +3515,7 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
                         <th style={{ width: 32, padding: "8px 0 8px 12px" }}>
                           <input type="checkbox" checked={allTicked} onChange={() => setReviewSel(allTicked ? new Set() : new Set(parsed.map((r) => r._id)))} title="Select all" />
                         </th>
-                        {["Name", "Phone", "Stage", "Condition", "Last visit"].map((h) => (
+                        {["Name *", "Phone", "Email", "Stage", "Condition", "Last visit"].map((h) => (
                           <th key={h} style={{ textAlign: "left", padding: "8px 10px", fontSize: 11, color: "#8aaad0", fontWeight: 600 }}>{h}</th>
                         ))}
                       </tr>
@@ -3524,8 +3526,14 @@ function LeadsTab({ token, onMessage, calendlyUrl }) {
                           <td style={{ width: 32, padding: "6px 0 6px 12px" }}>
                             <input type="checkbox" checked={reviewSel.has(r._id)} onChange={() => setReviewSel((p) => { const n = new Set(p); n.has(r._id) ? n.delete(r._id) : n.add(r._id); return n; })} />
                           </td>
-                          <td style={{ padding: "6px 10px", fontSize: 12, color: "#f0f4ff" }}>{r.owner || r.business || "—"}</td>
+                          <td style={{ padding: "6px 10px" }}>
+                            <input className="dg-input" value={r.owner ?? r.business ?? ""} onChange={(e) => patchRows(new Set([r._id]), { owner: e.target.value })} placeholder="Name required"
+                              style={{ ...ctl, padding: "3px 6px", fontSize: 11, width: 150, borderColor: (r.owner || r.business) ? undefined : "#e05555" }} />
+                          </td>
                           <td style={{ padding: "6px 10px", fontSize: 12, color: "#8a9cc0", whiteSpace: "nowrap" }}>{r.phone}</td>
+                          <td style={{ padding: "6px 10px" }}>
+                            <input className="dg-input" value={r.email || ""} onChange={(e) => patchRows(new Set([r._id]), { email: e.target.value })} placeholder="—" style={{ ...ctl, padding: "3px 6px", fontSize: 11, width: 170 }} />
+                          </td>
                           <td style={{ padding: "6px 10px", whiteSpace: "nowrap" }}>
                             <select className="dg-input" value={r.stage} onChange={(e) => patchRows(new Set([r._id]), { stage: e.target.value, until: "" })} style={{ ...ctl, padding: "3px 6px", fontSize: 11, width: 130 }}>
                               <option value="">Automatic</option>

@@ -1911,8 +1911,8 @@ async def portal_import_leads(token: str, body: dict):
     async with pool.acquire() as conn:
         for c in rows:
             phone = (c.get("phone") or "").strip()
-            if not phone:
-                skipped += 1
+            if not phone or not ((c.get("owner") or c.get("business") or "").strip()):
+                skipped += 1  # name and phone are both required
                 continue
             # Per-row details from the review step: the stage the clinic says
             # this person is in, and their condition (also stamped as a tag so
