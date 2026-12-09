@@ -71,9 +71,10 @@ def build_user_data(*, name: str | None, phone: str | None, email: str | None, m
 
 
 async def send_event(*, client_id: int, event_name: str, event_id: str, user_data: dict,
-                     value: float | None = None, event_time: int | None = None) -> str:
-    """Returns sent | skipped | error. event_id also dedups (same id is never re-sent)."""
-    m = mode()
+                     value: float | None = None, event_time: int | None = None, force_test: bool = False) -> str:
+    """Returns sent | skipped | error. event_id also dedups (same id is never re-sent).
+    force_test=True always uses test mode (the admin test button never goes live)."""
+    m = "test" if force_test else mode()
     pool = await get_pool()
     pixel_id = None
     status, detail = "skipped", ""
