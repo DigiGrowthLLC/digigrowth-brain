@@ -142,7 +142,10 @@ STEPS = [
      "action": "lead_form", "legacy": [("response_ai", 11)]},
     {"id": "pixel", "services": ["paid_ads"], "phase": "connect", "package": "growth", "title": "Meta Pixel on the funnel",
      "how": "Create or open the client's pixel in Events Manager and save its ID. The funnel and booking pages load "
-            "it automatically (PageView, plus Schedule when a booking completes). Check it fires with Pixel Helper.",
+            "it automatically (PageView, plus Schedule when a booking completes). Check it fires with Pixel Helper. "
+            "Also confirm the ID is the dataset on THIS client's ad account (Events Manager > Datasets) and that its "
+            "Diagnostics has no health-data restriction warning. Server-side Conversions API events send automatically "
+            "to this pixel; if it is health-restricted, add the client id to META_CAPI_DISABLED_CLIENTS in Railway.",
      "link": "https://business.facebook.com/events_manager2/list/pixel/", "linkLabel": "Events Manager",
      "fields": [{"key": "meta_pixel_id", "label": "Pixel ID", "placeholder": "1234567890123456"}]},
     {"id": "voice", "services": ["ai_voice"], "phase": "connect", "package": "growth", "title": "Voice agent on",

@@ -337,6 +337,17 @@ worked:
    - Audience broad within the client's hard limits (geo, and any age/gender rules in their
      `client-context.md`), set as hard limits, not Advantage+ suggestions.
    - Note the format explicitly in the plan rather than assuming the reader knows why.
+   - **Measurement + optimization stages (Dylan, 2026-12-09), the default for every client.** Every
+     campaign starts at **Stage 1: optimize for Lead (Instant Form)**; the server-side Conversions API
+     (`meta_capi.py`) feeds booked/paid events from day one, so history builds for later. Never start a
+     new client on optimize-for-booking: a new pixel has no booking history and Instant Form bookings
+     are slow and rare. **Stage 2** (qualified-lead / "conversion leads" optimization) and **Stage 3**
+     (optimize for the `Schedule` event, about 50 per week per ad set) are Approve/Edit/Redo steps, only
+     after the volume exists. Judge ads by **cost per booking** (`GET /api/clients/{id}/ads-by-booking`
+     joined with Meta spend), not cost per lead, once leads carry an `ad_id`.
+   - **When 1-2 ads take 65%+ of spend and the hog converts worse than another ad** (seen on Boulder
+     and Pinnacle, 2026-12-09), raise it with Dylan as a restructure option: one ad set per creative
+     concept (2-3 ads each, ad-set budgets) instead of the one-ad-set default. Don't switch on your own.
 7. Ad concepts — **exactly 10, and every one a genuinely different concept or a very different
    variation**: a different avatar, angle/reason to buy, format (UGC selfie, talking-head, POV text,
    static quote card, etc.), actor, or hook + script. A new headline or thumbnail on the same ad does
