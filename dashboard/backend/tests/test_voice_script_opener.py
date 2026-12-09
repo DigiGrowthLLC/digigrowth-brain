@@ -19,6 +19,12 @@ def test_opener_does_not_name_offer_or_price():
     assert "form for <offer>" not in s
 
 
+def test_opener_line_is_verbatim():
+    s = _opener_section()
+    assert "WORD FOR WORD" in s and "keep
+  \"I'm reaching out because\"" in s.replace("","")
+
+
 def test_confused_and_wrong_person_rules_present():
     s = _opener_section()
     assert "ask who's calling" in s
