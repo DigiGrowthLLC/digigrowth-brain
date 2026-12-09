@@ -1,0 +1,5 @@
+# c12-over-40-with-proof (Pinnacle Physical Therapy, batch 2, approved 2026-12-09)
+Video 20.7s (9:16 + 4:5): c4's TPI footage in 4 text beats with a real review card added before the offer (c4 had no proof; 6% click-to-lead). Music bed, no speech. CTA: Get offer. Facebook-only placement.
+Beats: Over 40 and still playing all 18? / Dr. Brian Murphy is a TPI-certified golf physical therapist / He looks at how your hips, upper back and shoulders actually turn / Because when your hips can't turn, your back does the turning for them. Proof: Barry, golfer. End card: Pain-Free Golf Visit $150 $49, only 10 spots this month, GET OFFER.
+Primary text: Over 40 and still playing all 18? / Some golfers do it with a stiff back and a bottle of Advil. Others find out what's actually limiting the turn. / "Dr. Murphy saw me and evaluated my entire movements of the body, not just my back." Barry, golfer / $49 Pain-Free Golf Visit. A full evaluation is normally $150. Only 10 a month. / Shared with permission. Results vary.
+Headlines: Still Playing All 18? · Not Just My Back · $49 Pain-Free Golf Visit

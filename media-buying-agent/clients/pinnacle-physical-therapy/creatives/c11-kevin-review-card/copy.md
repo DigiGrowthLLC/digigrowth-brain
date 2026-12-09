@@ -1,0 +1,5 @@
+# c11-kevin-review-card (Pinnacle Physical Therapy, batch 2, approved 2026-12-09)
+Static 1080x1350, c5's winning layout (real golfer quote + offer strip) with a second real golfer. Hypothesis: proof before the click (c5: best CPL, 23% click-to-lead). CTA button: Get offer. Facebook-only placement (c4 got 0 leads from Instagram).
+On-image: "I really found out that my shoulder was limiting me more than I thought." Kevin, golfer, Pinnacle patient · Dr. Brian Murphy, DPT · 4.9 on Google · Pain-Free Golf Visit $150 $49 · Only 10 spots this month · GET OFFER
+Primary text: "I really found out that my shoulder was limiting me more than I thought." Kevin, golfer / That's what a movement screen is for. If your back, shoulder or hip is cutting your rounds short, the sore spot isn't always the whole story. Dr. Brian Murphy looks at all of it, one on one. / The Pain-Free Golf Visit is a history, a movement screen and a straight answer on whether PT can help. / $49. A full evaluation is normally $150. Only 10 a month. / Shared with permission. Results vary.
+Headlines: Kevin's Shoulder Was Limiting Him · $49 Pain-Free Golf Visit · Only 10 Visits a Month
