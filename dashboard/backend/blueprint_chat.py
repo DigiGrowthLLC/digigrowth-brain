@@ -24,6 +24,7 @@ differences:
 """
 import asyncio
 import os
+import re
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
@@ -257,7 +258,64 @@ def _tz(tz_name: str | None) -> ZoneInfo:
         return ZoneInfo("America/Chicago")
 
 
-def _fake_slots(tz: ZoneInfo, after_date: str) -> str:
+# A practice's real hours ride in its chat_context as one marker line the skill writes from the scrape:
+#   [[hours: America/Los_Angeles | Mon Wed Fri 07:30-17:30 | Sat 10:00-12:00]]
+# The demo then offers only open days/times, in the clinic's timezone. No marker = the generic weekday pairs.
+_HOURS_RE = re.compile(r"\[\[hours:([^\]]*)\]\]")
+_DAYNUM = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
+
+
+def parse_hours(context: str):
+    """(tz name, {weekday: (open_min, close_min)}) from the marker, or None."""
+    m = _HOURS_RE.search(context or "")
+    if not m:
+        return None
+    try:
+        parts = [p.strip() for p in m.group(1).split("|")]
+        ZoneInfo(parts[0])
+        sched = {}
+        for part in parts[1:]:
+            toks = part.split()
+            a, b = toks[-1].split("-")
+            mins = lambda t: int(t.split(":")[0]) * 60 + int(t.split(":")[1])
+            for d in toks[:-1]:
+                sched[_DAYNUM[d.lower()[:3]]] = (mins(a), mins(b))
+        return (parts[0], sched) if sched else None
+    except Exception:
+        return None
+
+
+def _clock(mins: int) -> str:
+    h, m = divmod(mins, 60)
+    return f"{(h % 12) or 12}:{m:02d} {'AM' if h < 12 else 'PM'}"
+
+
+def _hours_slots(tz: ZoneInfo, after_date: str, sched: dict) -> str:
+    start = datetime.now(tz).date()
+    if after_date:
+        try:
+            start = max(start, datetime.strptime(after_date, "%Y-%m-%d").date() - timedelta(days=1))
+        except ValueError:
+            pass
+    day = start + timedelta(days=1)
+    for _ in range(14):
+        if day.weekday() in sched:
+            break
+        day += timedelta(days=1)
+    o, c = sched.get(day.weekday(), (540, 1020))
+    grid = list(range(o, c - 59, 30))  # last start leaves an hour before close
+    if len(grid) < 4:
+        a, b = grid[0], grid[-1]
+    else:
+        mid = len(grid) // 2
+        a, b = grid[(day.toordinal() * 3) % mid], grid[mid + (day.toordinal() * 5) % (len(grid) - mid)]
+    times = f"{_clock(a)} and {_clock(b)}" if a != b else _clock(a)
+    return f"Open on {day.strftime('%A, %B')} {day.day} ({day.isoformat()}): {times}."
+
+
+def _fake_slots(tz: ZoneInfo, after_date: str, sched: dict | None = None) -> str:
+    if sched:
+        return _hours_slots(tz, after_date, sched)
     # Next weekday after after_date (or after today), one morning and one
     # late-afternoon slot: the same "earliest and latest of the day" shape
     # response_ai.py offers from a real calendar.
@@ -291,11 +349,12 @@ def _when(date_s: str, time_s: str = "") -> str:
     return out
 
 
-def _run_tool(name: str, tool_input: dict, tz: ZoneInfo, scenario: str) -> tuple[str, dict | None]:
+def _run_tool(name: str, tool_input: dict, tz: ZoneInfo, scenario: str,
+              sched: dict | None = None) -> tuple[str, dict | None]:
     """(tool result for the model, event for the page or None). All simulated."""
     g = lambda k: (tool_input.get(k) or "").strip()
     if name == "check_availability":
-        return _fake_slots(tz, g("after_date")), None
+        return _fake_slots(tz, g("after_date"), sched), None
     if name == "propose_appointment":
         # Ad and reactivation leads are on file; a missed call left only the number.
         needed = () if scenario in _ON_FILE else ("name",) if scenario == "missed_call" else ("name", "phone")
@@ -363,6 +422,9 @@ async def reply(business: str, context: str, tz_name: str | None, history: list[
     api_client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     model = os.environ.get("BLUEPRINT_CHAT_MODEL", "claude-opus-5-5")
     scenario = scenario if scenario in _SCENARIOS else "website"
+    hours = parse_hours(context)
+    if hours:  # the clinic's real hours and timezone, not the visitor's
+        tz_name = hours[0]
     system_prompt = build_system_prompt(business, context, tz_name, scenario, opener)
     tz = _tz(tz_name)
     messages = list(history)
@@ -402,7 +464,7 @@ async def reply(business: str, context: str, tz_name: str | None, history: list[
             return text or "Sorry, could you say that another way?", events
         results = []
         for t in tool_uses:
-            out, event = _run_tool(t.name, t.input, tz, scenario)
+            out, event = _run_tool(t.name, t.input, tz, scenario, hours[1] if hours else None)
             if event:
                 events.append(event)
             results.append({"type": "tool_result", "tool_use_id": t.id, "content": out})
