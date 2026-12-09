@@ -22,7 +22,7 @@ def test_opener_does_not_name_offer_or_price():
 def test_opener_line_is_verbatim():
     s = " ".join(_opener_section().split())
     assert "WORD FOR WORD" in s
-    assert "Hey, it's {{agent_name}} over at {{clinic_name}}. I'm reaching out because you put your info in on a <platform> ad about <issue>. Is that right?" in s
+    assert "Hey, it's {{agent_name}} over at {{clinic_name}}, I'm reaching out because you put your info in on a <platform> ad about <issue>, is that right?" in s
 
 
 def test_confused_and_wrong_person_rules_present():
@@ -48,4 +48,4 @@ def test_goodbye_ends_the_call_without_a_second_reply():
 
 def test_whos_this_answer_uses_the_same_line():
     s = " ".join(_opener_section().split())
-    assert "It's {{agent_name}} over at {{clinic_name}}. I'm reaching out because you put your info in on a <platform> ad about <issue>. Is that right?" in s
+    assert "It's {{agent_name}} over at {{clinic_name}}, I'm reaching out because you put your info in on a <platform> ad about <issue>, is that right?" in s
