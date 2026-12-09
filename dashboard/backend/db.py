@@ -2537,6 +2537,14 @@ async def _create_schema(pool: asyncpg.Pool):
             CREATE INDEX IF NOT EXISTS idx_send_info_loom_queue_email_queued
                 ON send_info_loom_queue(completed_at) WHERE email_status = 'queued';
         """)
+        # 2026-12-09: weekly + final reports text the link in addition to the email.
+        if await conn.fetchval(
+            "INSERT INTO dialer_settings (key, value, updated_at) VALUES ('csm_send_sms_on_2026_12_09', 'done', now()) "
+            "ON CONFLICT (key) DO NOTHING RETURNING key"
+        ):
+            await conn.execute(
+                "INSERT INTO dialer_settings (key, value, updated_at) VALUES ('csm_send_sms', 'on', now()) "
+                "ON CONFLICT (key) DO UPDATE SET value = 'on', updated_at = now()")
         if await conn.fetchval(
             "INSERT INTO dialer_settings (key, value, updated_at) VALUES ('send_info_email_sent_backfill', 'done', now()) "
             "ON CONFLICT (key) DO NOTHING RETURNING key"

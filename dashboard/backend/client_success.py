@@ -25,9 +25,9 @@ what isn't, what we'll improve) comes from Claude via the API, given only
 the real numbers; if that call fails the report still goes out with a
 plain rule-based write-up.
 
-Delivery: email by default (plain text with the link). SMS is a separate
-switch and OFF by default: Dylan's rule is to text clients only when it's
-necessary. Every report is also listed in the client's portal.
+Delivery: email plus a text with the link (SMS switch ON since 2026-12-09,
+Dylan's call: weekly and final reports always text too). Every report is also
+listed in the client's portal.
 
 Client questions/suggestions (client_report_feedback) land on Dylan's
 To-Do list. His answers can be emailed back from the OS and are shown at
@@ -57,7 +57,7 @@ ET = ZoneInfo("America/New_York")
 TEMPLATE_DEFAULTS = {
     "csm_enabled": "on",
     "csm_send_email": "on",
-    "csm_send_sms": "off",
+    "csm_send_sms": "on",
     "csm_weekly_email_subject": "{clinic}: your week {week} campaign report",
     "csm_weekly_email_body": (
         "Hi {first_name},\n\n"
