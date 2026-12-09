@@ -20,9 +20,9 @@ def test_opener_does_not_name_offer_or_price():
 
 
 def test_opener_line_is_verbatim():
-    s = _opener_section()
-    assert "WORD FOR WORD" in s and "keep
-  \"I'm reaching out because\"" in s.replace("","")
+    s = " ".join(_opener_section().split())
+    assert "WORD FOR WORD" in s
+    assert "Hey, it's {{agent_name}} over at {{clinic_name}}. I'm reaching out because you put your info in on a <platform> ad about <issue>. Is that right?" in s
 
 
 def test_confused_and_wrong_person_rules_present():
