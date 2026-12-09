@@ -788,6 +788,8 @@ async def public_reserve(key: str, request: Request, payload: dict):
             payload.get("utm_source"), payload.get("utm_content"), page_base, payload.get("session"),
             sms_consent=payload.get("sms_consent") is True,
             excluded=await tracking_exclusion.is_excluded(request),
+            signals={"fbc": (payload.get("fbc") or "")[:200] or None, "fbp": (payload.get("fbp") or "")[:200] or None,
+                     "client_ip": tracking_exclusion.client_ip(request), "client_ua": (request.headers.get("user-agent") or "")[:400] or None},
         )
     except be.BookingError as e:
         raise HTTPException(409, str(e))

@@ -2715,6 +2715,11 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE bookings ADD COLUMN IF NOT EXISTS sms_consent BOOLEAN;
             -- Booked from an excluded IP (Dylan testing): kept out of funnel analytics.
             ALTER TABLE bookings ADD COLUMN IF NOT EXISTS excluded BOOLEAN NOT NULL DEFAULT false;
+            -- Meta match signals captured on the booking page (Conversions API event match quality).
+            ALTER TABLE bookings ADD COLUMN IF NOT EXISTS fbc TEXT;
+            ALTER TABLE bookings ADD COLUMN IF NOT EXISTS fbp TEXT;
+            ALTER TABLE bookings ADD COLUMN IF NOT EXISTS client_ip TEXT;
+            ALTER TABLE bookings ADD COLUMN IF NOT EXISTS client_ua TEXT;
             ALTER TABLE bookings ADD COLUMN IF NOT EXISTS pay_in_person BOOLEAN NOT NULL DEFAULT false;
             -- Card hold (2026-11-25): a paid visit 6 days out or less is only
             -- authorized at booking and captured at the 24h cancel cutoff, so a

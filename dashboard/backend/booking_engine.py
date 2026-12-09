@@ -581,7 +581,8 @@ async def _assert_slot_open(client_id: int, ev: dict, start: datetime, exclude_b
 async def reserve(client_id: int, event_type_id: int, start_iso: str, name: str, phone: str, email: str | None,
                   answer: str | None, utm_source: str | None, utm_content: str | None,
                   return_base: str, session_id: str | None = None, sms_consent: bool = False,
-                  excluded: bool = False, agent: bool = False, pay_in_person: bool = False) -> dict:
+                  excluded: bool = False, agent: bool = False, pay_in_person: bool = False,
+                  signals: dict | None = None) -> dict:
     # Name + mobile only (Dylan, 2026-11-06): texts are how patients are
     # reached; email is optional (Stripe collects one for paid receipts).
     name, phone, email = (name or "").strip(), (phone or "").strip(), (email or "").strip() or None
@@ -635,6 +636,10 @@ async def reserve(client_id: int, event_type_id: int, start_iso: str, name: str,
                 sms_consent, excluded, pay_in_person,
             )
     booking = dict(booking)
+    if signals and any(signals.values()):  # Meta match signals for the Conversions API (meta_capi.py)
+        async with pool.acquire() as conn:
+            await conn.execute("UPDATE bookings SET fbc = $2, fbp = $3, client_ip = $4, client_ua = $5 WHERE id = $1",
+                               booking["id"], signals.get("fbc"), signals.get("fbp"), signals.get("client_ip"), signals.get("client_ua"))
     import booking_conversion
     await booking_conversion.link_partial(client_id, session_id, phone, booking["id"])
     if not excluded:  # Dylan's own test bookings stay out of funnel analytics

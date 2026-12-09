@@ -142,6 +142,9 @@ async def send_for_booking(booking_id: int, force_test: bool = False, suffix: st
             lead_id = await conn.fetchval(
                 "SELECT meta_lead_id FROM contacts WHERE client_id = $1 AND phone = $2", b["client_id"], b["phone"])
         ud = build_user_data(name=b["name"], phone=b["phone"], email=b["email"], meta_lead_id=lead_id)
+        for key, col in (("fbc", "fbc"), ("fbp", "fbp"), ("client_ip_address", "client_ip"), ("client_user_agent", "client_ua")):
+            if b.get(col):  # not hashed: Meta wants these raw
+                ud[key] = b[col]
         ts = int(b["created_at"].timestamp())
         out = [await send_event(client_id=b["client_id"], event_name="Schedule", event_id=f"booking-{booking_id}-schedule{suffix}",
                                 user_data=ud, event_time=ts, force_test=force_test)]

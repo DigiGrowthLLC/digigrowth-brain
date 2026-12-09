@@ -180,6 +180,8 @@ async function api(path, opts) {
   return body;
 }
 const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body) });
+const ck = n => (document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")) || [])[1] || null;
+const FB = { fbc: ck("_fbc") || (qs.get("fbclid") ? "fb.1." + Date.now() + "." + qs.get("fbclid") : null), fbp: ck("_fbp") };
 const track = (step, ev) => { if (MODE === "book") post("event", { session: SESSION, step, event_type_id: ev && ev.id, ...UTM }).catch(() => {}); };
 
 const ICON = {
@@ -407,7 +409,7 @@ async function bookMode() {
       if (digits(phone).length < 10) { $("#err").textContent = "Please enter a 10-digit mobile number."; return; }
       btn.disabled = true; btn.textContent = "One moment...";
       try {
-        const r = await post("reserve", { event_type_id: ev.id, start: state.slot, name, phone, sms_consent: $("#c").checked, answer: $("#q") ? $("#q").value : null, session: SESSION, ...UTM });
+        const r = await post("reserve", { event_type_id: ev.id, start: state.slot, name, phone, sms_consent: $("#c").checked, answer: $("#q") ? $("#q").value : null, session: SESSION, ...UTM, ...FB });
         if (r.checkout_url) { location.href = r.checkout_url; return; }
         location.href = r.manage_url + "?new=1";
       } catch (e) {
