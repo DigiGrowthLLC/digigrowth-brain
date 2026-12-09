@@ -1449,6 +1449,14 @@ account-farming tactics (farm profiles, proxies, foreign business managers).
 
 ---
 
+## Research: ad set structure on a small lead-gen budget (2026-12-09)
+
+Quick web scan (practitioner blogs and video summaries; no Meta documentation, no controlled tests, and none tested a $30/day local account). Most sources say to **consolidate**: Jon Loomer starts with one campaign and one ad set and says fewer active ad sets give more meaningful results; a post-Andromeda practitioner summary says "don't split ad sets by format" (15-20 ads per ad set in that case); small-budget guides say a split budget keeps every ad set in learning. The "about 50 conversions per ad set per week" figure is secondhand. A lead ad set is often put at $50-150/day to leave Learning Limited, above our $25-30/day clients. A minority recommends a separate ad set per creative round with a 7-day budget. Typical ad counts: 3-6 concepts per ad set; Loomer saw no clear benefit at 25-50 ads.
+
+**What we took:** keep 1 campaign / 1 ad set, about 6-8 active distinct ads, rotate losers out every 2 weeks, split only at about $75-100/day. This supersedes the "group ads into ad sets by format, trios" tactic from the 2026-09-22 $30/day source for our clients: our own Boulder data showed a long video (C8) and a static (C9) both getting spend, so no format starvation, and one ad set concentrates the thin signal. Applied in `build-campaign-plan` step 6.
+
+---
+
 ## Working Checklist (apply to every generated ad)
 
 - [ ] No visit length anywhere: copy, headlines, on-image text, end cards, practitioner cards, spoken

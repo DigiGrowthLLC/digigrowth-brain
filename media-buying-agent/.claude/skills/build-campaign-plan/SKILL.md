@@ -327,12 +327,22 @@ worked:
    stretch on the stated budget.
 6. Campaign settings table (objective, budget, ad set, audience, geo, placements, ad count). **House
    format (Dylan, 2026-10-06), the default for every client:**
-   - **1 campaign, 1 ad set, 10 ads.** Budget on the campaign or ad set (same thing with one ad
-     set), **minimum $25/day**. Meta's delivery decides which of the 10 get spend; don't split into
-     per-format or per-audience ad sets.
+   - **1 campaign, 1 ad set, about 6-8 active ads (launch with up to 10, then let the ad check trim).**
+     Budget on the campaign or ad set (same thing with one ad set), **minimum $25/day**. Meta's
+     delivery decides which ads get spend; don't split into per-concept, per-format or per-audience
+     ad sets. **Why (Dylan + research, 2026-12-09):** Meta wants about 50 conversions per ad set per
+     week to stabilize, which is about $750/week ($107/day) at a $15 CPL. A $30/day client makes about
+     8-13 leads a week, so even one ad set is under it, and every extra ad set makes it worse. Sources
+     are practitioner blogs, not controlled tests (see `ad-creative-principles.md`, 2026-12-09).
+   - **Rotation, not new ad sets.** Every 2 weeks the daily ad check (`ad_kill_check.py`) cuts clear
+     losers and 2-3 new concepts go into the same ad set beside the winners. Never edit or pause a
+     profitable ad. New batches are added to the live ad set, not a new "test" ad set.
+   - **Only split ad sets at about $75-100/day or more**, and then as proven winners vs. new tests,
+     not by concept. Raising budget is the real lever for faster reads; at a fixed budget, run fewer
+     ads so each gets more of the same money.
    - **Heavily video:** at least 7 of the 10 ads are video (AI UGC via `generate-ad`'s "AI UGC Video
      Ads" loop, or edited client footage); statics fill the rest. This deliberately overrides the
-     older "segment statics and video into separate ad sets" and "ad set trio" guidance in
+     older "segment statics and video into separate ad sets" and "ad set trio" guidance (the $30/day source) in
      `ad-creative-principles.md`: with statics kept to a small minority, the risk of cheap-CPM images
      starving the videos is small, and one ad set concentrates learning instead of splitting it.
    - Audience broad within the client's hard limits (geo, and any age/gender rules in their
