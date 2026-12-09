@@ -98,3 +98,8 @@ def test_ceiling_spares_an_ad_slightly_over_target():
     c = {"cpl": 15.0}
     assert k.judge(ad(spend=119, impressions=2600, link_clicks=40, leads=7), c)["verdict"] == "watch"
     assert k.judge(ad(spend=119, impressions=2600, link_clicks=40, leads=3), c)["verdict"] == "kill"
+
+
+def test_booking_target_is_the_guarantee_breakeven():
+    for cid, cfg in k.CLIENTS.items():
+        assert k.cpb_target(cfg) == 90.0, cid

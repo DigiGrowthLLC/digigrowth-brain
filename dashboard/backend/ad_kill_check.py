@@ -29,10 +29,11 @@ STOP_DATE = date(2027, 1, 8)
 def _today() -> date:
     return datetime.now(ZoneInfo("America/New_York")).date()
 
-# client_id -> targets. Booking target defaults to 3x the lead target (about 1 in 3 leads books).
+# client_id -> targets. cpb = break-even cost per booked visit for the guarantee: $900/month / 10 visits = $90
+# (Dylan, 2026-12-09). Lead target stays $15 until the real lead-to-booking rate is known.
 CLIENTS = {
-    6: {"name": "Boulder Body Solutions", "cpl": 15.0},
-    5: {"name": "Pinnacle Physical Therapy", "cpl": 15.0},
+    6: {"name": "Boulder Body Solutions", "cpl": 15.0, "cpb": 90.0},
+    5: {"name": "Pinnacle Physical Therapy", "cpl": 15.0, "cpb": 90.0},
 }
 
 MIN_DAYS_LIVE = 5

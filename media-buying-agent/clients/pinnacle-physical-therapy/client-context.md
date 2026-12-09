@@ -15,7 +15,7 @@ Client id 5 in the dashboard. Dr. Brian Murphy, DPT, OCS, ATC, TPI Level 2 (+ St
 
 ## Targets (Dylan, 2026-12-09; read by the daily ad check)
 
-- **Target cost per lead: $15.** Booking target defaults to 3x ($45 per booked visit). The daily ad check (`dashboard/backend/ad_kill_check.py`) uses these to flag ads to pause. Change the number in `CLIENTS` there when it changes here.
+- **Target cost per lead: $15.** **Target cost per booked visit: $90** ($900/month ÷ the 10-visit guarantee). Reset the CPL target from the real lead-to-booking rate after about 2 weeks. The daily ad check (`dashboard/backend/ad_kill_check.py`) uses these to flag ads to pause. Change the number in `CLIENTS` there when it changes here.
 
 ## Offer (approved by Dylan 2026-11-05, campaign G5)
 - Golf ads call it the **"$49 Pain-Free Golf Visit"**: the same $49 Discovery Visit and Calendly link, framed for golfers. Not back-only (Dylan): it covers whatever pain or stiffness is limiting their game (back, shoulder, hip, knee, elbow).
