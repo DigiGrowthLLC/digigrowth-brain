@@ -1,0 +1,28 @@
+{"reports": [
+  {
+    "domain": "digigrowthllc.com",
+    "reporter": "Postmark",
+    "period_start": "2026-11-29",
+    "period_end": "2026-12-06",
+    "total_messages": 359,
+    "dmarc_pass": 359,
+    "dmarc_fail": 0,
+    "spf_pass": null,
+    "dkim_pass": 359,
+    "sources": [
+      {"source": "google.com (209.85.220.41)", "count": 150, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "google.com (47 more IPs)", "count": 58, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "google.com (209.85.210.176)", "count": 3, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "google.com (2607:f8b0:4864:20::1029)", "count": 3, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "google.com (2607:f8b0:4864:20::102c)", "count": 3, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "google.com (209.85.214.169)", "count": 2, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "outlook.com (40 more IPs)", "count": 88, "spf": "fail", "dkim": "pass", "dmarc": "pass"},
+      {"source": "outlook.com (2a01:111:f403:c10c::1)", "count": 13, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "outlook.com (2a01:111:f403:c10d::1)", "count": 11, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "mailspamprotection.com (185.56.87.43, likely forwarded)", "count": 1, "spf": "fail", "dkim": "pass", "dmarc": "pass"}
+    ],
+    "notes": "Same weekly digest as the 12/08 handoff. 100% SPF or DKIM aligned; outlook.com group of 40 IPs at 98.8% SPF aligned (about 1 message DKIM-only); 1 forwarded message via mailspamprotection.com passed on DKIM only.",
+    "email_subject": "DMARC weekly digest for digigrowthllc.com",
+    "received_at": "2026-12-07T14:17:40Z"
+  }
+]}

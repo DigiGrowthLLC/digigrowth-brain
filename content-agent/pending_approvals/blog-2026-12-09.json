@@ -1,0 +1,52 @@
+{
+  "title": "Your Website Gets Visitors. Here's Why They Don't Book, and What Fixes It",
+  "summary": "Why website visitors fill out a form and never become clients, and how an automatic follow-up sequence that answers in minutes turns those form fills into booked consultations.",
+  "payload": {
+    "post": {
+      "slug": "turn-website-visitors-into-booked-consultations-ai",
+      "title": "Your Website Gets Visitors. Here's Why They Don't Book, and What Fixes It",
+      "metaDescription": "Most website inquiries go cold before anyone replies. Here's the follow-up sequence that answers in minutes and turns form fills into booked consultations.",
+      "date": "2026-12-09",
+      "thumbnailIcon": "funnel",
+      "intro": [
+        "It's 8:40 on a Tuesday night. Someone who has been putting off dealing with a nagging problem finally searches for help, lands on your website, reads your services page twice, and fills out your contact form. Name, phone, a short note: \"Wondering if you can help with this. What's your availability?\" Then they close the tab and go back to their evening.",
+        "You see the notification the next morning between appointments. You mean to call back at lunch. Lunch gets eaten by a client who ran long. By the time you dial, it's 3 PM the next day. Voicemail. You leave a message. They never call back, and you assume they weren't serious.",
+        "They were serious. They were serious at 8:40 PM on Tuesday. What changed is that by Wednesday afternoon, they had also filled out two other forms, and one of those businesses answered first. The fix isn't more traffic or a prettier website. It's making sure the moment someone raises their hand, something answers."
+      ],
+      "sections": [
+        {
+          "heading": "The gap between the form and the first reply",
+          "paragraphs": [
+            "A form submission is the warmest a website visitor will ever be. They've done the research, picked you as a candidate, and given you their phone number. Every hour after that, the urgency that made them reach out fades, and their attention moves to whoever responds.",
+            "This isn't a guess. When Harvard Business Review audited how 2,241 U.S. companies handled web inquiries, the companies that responded within 30 days took an average of 42 hours to do it, and 23% never responded at all. The same research found that firms who tried to reach a lead within an hour of the inquiry were about seven times more likely to have a meaningful conversation with them than firms that waited even one hour longer.",
+            "If you run the business yourself, 42 hours isn't laziness. It's what happens when the person who answers the form is the same person who does the work. You can't step out of a client session to return a call. That's exactly the gap an automated sequence is built to close."
+          ]
+        },
+        {
+          "heading": "What the sequence actually does",
+          "paragraphs": [
+            "Think of it as a front desk that never leaves. The moment the form comes in, a text goes out to the person who filled it out. Not a generic \"we received your submission\" auto-reply, but a short, personal message that references what they asked about and gives them one easy next step, usually a link to pick a time on your calendar or a simple question about what they need.",
+            "If they reply, AI carries the conversation the way your best front-desk person would: answers common questions about what you do and how it works, asks a qualifying question or two, and offers available times. If they book, the appointment lands on your calendar with their details attached. You show up to a consultation, not a game of phone tag.",
+            "If they don't reply, the sequence follows up over the next several days with a few spaced-out messages. Most people who go quiet aren't saying no. They got busy, the same way you did. A well-timed second or third message catches them at a better moment."
+          ]
+        },
+        {
+          "heading": "What changes for you specifically",
+          "paragraphs": [
+            "The biggest change is that your response time stops depending on your schedule. Whether a form comes in at 8:40 PM, during a client session, or on a Sunday, the person gets a reply in minutes. You stop losing people in the window between when they reach out and when you're free to call.",
+            "The second change is what your mornings look like. Instead of a list of unanswered inquiries and voicemails to return, you open your calendar and see who booked overnight, along with a short summary of what each person needs. The follow-up work you kept meaning to get to is already done.",
+            "The third change is that you find out what your website is actually worth. A lot of owners conclude their website \"doesn't generate leads\" when the real problem is that the leads it generates go cold before anyone answers. Once every inquiry gets a fast, consistent response, you can see how many visitors were ready to book all along."
+          ]
+        },
+        {
+          "heading": "Setting it up without making it feel robotic",
+          "paragraphs": [
+            "The sequence only works if it sounds like your business. A few rules keep it human. Write the first message the way you'd text a new client yourself, short and specific to what they asked. Give one clear next step per message instead of a menu of options. Make it easy to reach a real person, so anyone who wants to talk to you directly can.",
+            "Keep the follow-ups light and spaced out. Three or four messages over a week reads as attentive. Ten messages in three days reads as a sales machine. And once someone books or says they're not interested, the sequence stops.",
+            "If you're wondering how this fits alongside the tools you already use, or what it looks like for a business like yours, [our FAQ covers the most common questions](/faq). The short version is that your website keeps doing its job, and the sequence makes sure nobody who raises their hand gets left waiting."
+          ]
+        }
+      ]
+    }
+  }
+}

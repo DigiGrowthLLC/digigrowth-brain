@@ -128,3 +128,9 @@ available — ranking/traffic notes. See `context/seo-keywords.md` for pillar de
   web search (BrightLocal Local Consumer Review Survey: 97% read reviews for local businesses) —
   2026-12-02 — pending approval (draft pushed to `content-agent/pending_approvals/blog-2026-12-02.json`
   on `main`)
+- "Your Website Gets Visitors. Here's Why They Don't Book, and What Fixes It" (slug:
+  turn-website-visitors-into-booked-consultations-ai) — pillar: Lead Follow-Up & Automation — topic:
+  rotation #15 (AI sequence that turns website visitors into booked consultations), research cache
+  stale (dated 2026-10-16), own web search (HBR 2011 audit of 2,241 firms: 42-hour average response,
+  23% never responded, ~7x more likely to qualify within an hour) — 2026-12-09 — pending approval
+  (draft pushed to `content-agent/pending_approvals/blog-2026-12-09.json` on `main`)
