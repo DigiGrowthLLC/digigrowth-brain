@@ -48,7 +48,7 @@ cards = []
 for a in ADS:
     d = C / a["slug"]
     texts, heads = parse(d / "copy.md")
-    assert len(texts) == 3 and len(heads) == 5, a["slug"]
+    assert texts and heads, a["slug"]
     if a.get("static"):
         png = d / f"{a['slug']}.png"
         run(["ffmpeg", "-v", "error", "-y", "-i", str(png), "-q:v", "3", str(MED / f"{a['k']}.jpg")])
@@ -65,7 +65,7 @@ for a in ADS:
                  f'controls playsinline preload="none"></video><div class="sizes" role="group" aria-label="Video size">'
                  f'<button class="on" data-size="9x16">Reels 9:16</button><button data-size="4x5">Feed 4:5</button></div></div>')
         tag = f"{a['stage']} · {round(dur(d / (a['slug'] + '-9x16.mp4')))}s"
-    tabs = "".join(f'<button role="tab" class="{"on" if i == 0 else ""}" data-i="{i}">Version {i + 1}</button>' for i in range(3))
+    tabs = "".join(f'<button role="tab" class="{"on" if i == 0 else ""}" data-i="{i}">Version {i + 1}</button>' for i in range(len(texts)))
     panes = "".join(f'<div class="pane" data-i="{i}" {"" if i == 0 else "hidden"}><p class="model">{e(s)}</p><pre class="text">{e(b)}</pre></div>'
                     for i, (s, b) in enumerate(texts))
     li = lambda xs: "".join(f"<li>{e(x)}</li>" for x in xs)
@@ -76,9 +76,9 @@ for a in ADS:
     <h3 class="ad-title">{e(a["title"])}</h3>
     <p class="who"><b>Who it's for:</b> {e(a["who"])}</p>
     <div class="two"><div><h4>Why it works</h4><ul>{li(a["why"])}</ul></div><div><h4>What we did with your content</h4><ul>{li(a["changed"])}</ul></div></div>
-    <h4>Ad text (Meta rotates all three)</h4>
+    <h4>Ad text{" (Meta rotates all " + str(len(texts)) + ")" if len(texts) > 1 else ""}</h4>
     <div class="tabs" role="tablist">{tabs}</div>{panes}
-    <details><summary>Headlines (5)</summary><ul class="heads">{li(heads)}</ul></details>
+    <details><summary>Headlines ({len(heads)})</summary><ul class="heads">{li(heads)}</ul></details>
   </div>
 </article>''')
 
