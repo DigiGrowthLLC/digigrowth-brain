@@ -45,3 +45,8 @@ Booking truth: all 3 Pinnacle bookings are Database Reactivation; 0 of 10 Meta l
 | Lo-fi 23s video, "over 40 play 18" hook, no proof before the click | c4 | 6% click to lead; ~$26 CPL on Facebook only; $39 on Instagram got 0 leads | lost as built |
 | Instagram placement | c4 | $39 spend, 0 leads | lost, consider Facebook only |
 | Form lets in non-golf-pain leads ("Hips" with a broken femur) | form | 1 of 10 clearly not the target patient | fix the qualifying question |
+
+## Meta data restrictions + Conversions API (2026-12-09)
+- Events Manager flags `go.pinnacledpt.com` (pixel 539009009959223) as "Health & wellness provider/condition" (diagnostic `tiered_enforcement_full_blocking_web_actions`). Starting about 2026-12-31, standard events from that site may be blocked and the source is in a core setup; EU visitor data may be restricted. A "Request review" button exists (Diagnostics > Review solution > Review). Not requested: a PT clinic's health categorization is probably accurate, and it is a client-account action for Dylan to decide.
+- Lead-form ads are the safer path while this stands; website-conversion ads (optimizing on funnel events) are the exposed ones. Re-check delivery once the restriction starts.
+- Server-side Conversions API (`meta_capi.py`) is DISABLED for Pinnacle (`META_CAPI_DISABLED_CLIENTS=5` in Railway) so no hashed patient contact data goes to a health-restricted pixel. Boulder (client 6) stays live. Re-enable by removing 5 from that variable once the restriction question is settled.
