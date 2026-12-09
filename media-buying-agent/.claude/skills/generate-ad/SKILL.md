@@ -436,6 +436,26 @@ new concepts that beat the winner, not micro variations that burn its profit unt
 
 ---
 
+## Lessons from "Everything I Learned Running Meta Ads in 2026" (2026-12-09)
+
+Full notes in `context/ad-creative-principles.md`. What it changes when generating:
+
+- **Thinking beats volume.** Don't pad a batch. Each concept names the research quote, proven ad and
+  hypothesis it rests on. If you can't say why it should win, it's filler.
+- **AI creative is table stakes.** The edge is real research, the client's real offer, real review
+  proof and in-house footage. When a format is saturating in the Ad Library, move on.
+- **Variations of a winner must be big swings** (new angle, speaker, format, structure). Tiny hook or
+  thumbnail tweaks are clustered by Andromeda and rarely beat the original.
+- **Never edit or turn off a profitable ad.** New concepts go beside it.
+- **Don't call anything from day 1 or 2.** Pity traffic inflates early results. Wait 3+ days, and use
+  the stricter spend thresholds before killing.
+- **Their data beats swipes.** Once a client has results, build from their "## Winning variables"
+  before competitor swipes. Don't keep forcing a swiped format that had a fair test and failed.
+- **A winner that plateaus has a cap.** Besides new creative, flag to Dylan that the offer, funnel or
+  booking page, and follow-up speed also raise that cap (after fatigue is ruled out).
+
+---
+
 ## Visit length: never in an ad
 
 Before any ad goes to Dylan, scan its primary text, headlines, on-image text, end card, practitioner

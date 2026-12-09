@@ -1359,6 +1359,96 @@ mentorship pitch.
 - **Varying the actor's age, gender and ethnicity** is a legitimate variable to test in the AI UGC
   pillar (it also reaches different avatars, per the AdsMastery section).
 
+## Source: "Everything I Learned Running Meta Ads in 2026 (in 21 minutes)" — Mark (Brand Builders Academy) (2026-12-09)
+
+Same DTC mentor as the 2026-11-17 winning-ad source. Ten lessons from one brand (11,000+ creatives and
+250+ funnels tested in 2026). Transcript: `content-agent/outputs/transcript-YTDown.com_YouTube_Media_xXEjRe1F9Ak_...-2026-12-09.txt`.
+His numbers come from e-com accounts spending ~$1,000/day per funnel test, so only the **principles**
+carry. Our clients run ~$25/day. Skipped: the skill giveaway, the mentorship pitch, the Facebook
+account-farming tactics (farm profiles, proxies, foreign business managers).
+
+1. **Creative volume is not a moat.** No linear link between ads in the account and results, even with
+   diverse concepts (true under Andromeda 1.0 and 2.0). He scales to $1M-5M/month on ~30 net-new
+   *concepts* a week. What separates accounts is the **thinking behind the concepts**: students with
+   good ideation win 25-40% of concept tests with a fraction of the volume. He has *dialed down*
+   volume and put **more spend and more creatives behind each concept** (more shots on goal in the
+   ad set, e.g. 8-10 instead of 3, until the concept is thoroughly tested). Only works with good
+   concept thinking; with weak ideas, ripping proven ads is the better fallback.
+   - **For us:** never pad the 10 for volume's sake (refines the creative-hit-rate rule). Every concept
+     needs a reason it should win (deep-research quote + proven ad + hypothesis). Track our own concept
+     hit rate per client in `client-context.md`.
+2. **AI creative is a prerequisite, not a moat.** Models get cheaper and better, so everyone has them
+   and the edge is competed away. Format lifespans shrank from months to **a few weeks** once a format
+   spreads (native statics are the example). Late to a format = a thin window to profit from it.
+   - **For us:** AI UGC / AI statics are table stakes, so the edge is research quality, real offer,
+     real client proof and in-house footage (the founder-story pillar). Watch the Ad Library for new
+     formats entering PT and test them early; retire a format the moment it saturates.
+3. **Day-one performance is misleading ("pity traffic").** A new ad or funnel gets a good first day
+   from Meta (it is a business, it wants your money), then often falls off a cliff. Holds at $50/day
+   and $1,000/day alike. Wait **at least 3 days** before calling anything a winner, and zoom out. New
+   launches on an account with many past customers also catch warm, bottom-funnel buyers who convert
+   on anything, which inflates results.
+   - **For us:** a hot day 1 on a new batch is not a verdict, and neither is a bad one. The stricter
+     existing thresholds (7+ days, 1-3x target CPL spend) still govern kills. Never scale or
+     celebrate a batch off day 1-2. Tell the client the same in reports.
+4. **Swipes are rarely the top ad.** In his account a swipe has never been the #1 spender, usually B-tier.
+   Ads are **buying data**, and too many variables (market, product, funnel, creative) don't transfer
+   between businesses. Be ruthless about trusting your own data, extract the *why* from your own
+   winners and use it as the next hypothesis. Forcing something that "works for everyone else" loses
+   money.
+   - **For us:** proven competitor ads (`research-competitors`) are how a client with no data
+     *starts*; once their account has results, their own winning variables outrank swipes (extends
+     the 2026-11-17 rule). Don't keep forcing a swiped format that has had a fair spend and not
+     delivered.
+5. **After a winner, stop micro variations.** Tiny hook or scroll-stopper tweaks get clustered by
+   Andromeda into the same group, get no spend, and rarely beat the original. Variations still work
+   if **the degree of change is bigger** (new angle, speaker, format, structure). Bigger swings,
+   fewer tiny tests. Corroborates the ratio flip and quantum leaps.
+6. **Funnel volume is not a moat either.** Early 2026 he tested up to 8 funnels a day; one winning
+   creative on 10 funnels gave ~8 winners. Now spam-testing funnels with short cheap tests stopped
+   beating the control. What works better: **spend $3-5k per funnel test** (long enough for Meta to
+   find the avatar's pockets) and **inject more creatives into the funnel test** rather than judging
+   it in a day or two. Funnel tests often sell to a different avatar, which needs data to learn.
+   - **For us:** a client's funnel/booking page is judged over a real window with the whole ad set
+     pointed at it, not after a day. Change the page only when the creative is ruled out (existing
+     rule). Never swap landing pages mid-test.
+7. **Media buying is not dead.** It can swing ROAS ~20-30% day to day, take a 2x account to ~2.2-2.6x,
+   and extend a winner's life (cost caps, scaling method). It can't turn a loser into a winner, only
+   correct mistakes and extend winners. Keep testing media-buying strategies like creatives. (Tactics
+   not covered in the video.) For us this is `build-campaign-plan` settings (budget changes, caps) and
+   stays a gated manual step.
+8. **Winners die when they hit a cap, and you can raise the cap.** Each creative holds a spend level
+   before it drops below KPI (tier list). Ways to move a creative up a tier: (a) media-buying
+   changes, (b) a **new funnel** (his example: a PDP ad that stalled at $100k unlocked far more spend
+   through a quiz or advertorial), (c) **new unit economics or offer** (a better offer lets you afford
+   a higher cap), (d) higher funnel conversion rate = lower cost per result.
+   - **For us:** when a client's ad plateaus, the levers besides new creative are the **offer**
+     (`build-offer`), the **funnel or booking page**, and the speed and quality of lead follow-up
+     (AI setter), which together set what a booked consult is worth. Do these before concluding
+     the market is tapped out, and after ruling out creative fatigue.
+9. **Don't touch what's working.** If an ad, ad set or campaign is profitable, leave it alone: no edits
+   to copy, budget jumps, or "optimizations". Add new concepts *beside* it. (Matches the Golden Rule.)
+10. **Meta doesn't play by the rules, so have backups.** 2026 was brutal for restrictions (ad accounts,
+    business managers, pages, pixels, profiles). He saw agency ad-account providers get BMs
+    restricted. Diversify: more than one ad account, page, business manager, pixel, plus backup
+    funnels, domains and payment processors. Backups should be live (low spend), not set up after the
+    ban.
+    - **For us:** each client's assets live in their own Business Portfolio. Add to the plan's
+      blockers/risks: a restricted account or rejected ad stops the lead flow, so confirm a backup
+      path (second ad account or page access on their portfolio, pixel and CAPI data on the site and
+      in our OS, ad assets and plan saved in `clients/<slug>/`). Don't relaunch a banned account's
+      ads under a new identity to dodge a restriction. That's a policy violation, so surface it to
+      Dylan.
+
+### What this changes in the skills
+
+- `generate-ad`: concept thinking over count, format lifespan, day-1 caution, bigger-swing variations,
+  don't touch winners.
+- `build-campaign-plan`: more spend per concept (not more ads), 3-day minimum before any read,
+  cap-raising levers, backup/restriction risk in blockers.
+
+---
+
 ## Working Checklist (apply to every generated ad)
 
 - [ ] No visit length anywhere: copy, headlines, on-image text, end cards, practitioner cards, spoken
@@ -1431,3 +1521,8 @@ mentorship pitch.
       on its confirmed winners instead of starting from scratch?
 - [ ] After a winner: is the next batch built by extracting and stacking its winning variables
       into new concepts, not micro variations (new hook, new thumbnail) of the same ad?
+- [ ] Does every concept have a stated reason it should win (research quote + proven ad + hypothesis),
+      not just a place in the count of 10? (Volume is not a moat, 2026-12-09)
+- [ ] Is a variation of a winner a *big* change (angle, speaker, format, structure), not a tiny hook or
+      thumbnail tweak that Andromeda would cluster with the original?
+- [ ] Are we leaving profitable ads untouched and adding new concepts beside them?

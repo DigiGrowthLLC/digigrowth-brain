@@ -314,6 +314,10 @@ worked:
    Conversions API, no Meta Business Portfolio set up, geo unknown) — see the "Meta Ads Beginner
    Fundamentals" source in `ad-creative-principles.md` for why each of these has to be confirmed
    before the first ad, not fixed after spend has already started.
+   Also list **account-restriction risk** (Meta restricted many ad accounts, business managers, pages
+   and pixels in 2026): confirm the client owns their Business Portfolio with admin access for Dylan,
+   a second admin on file, pixel + CAPI data also kept in our OS, and ad assets/plan saved in
+   `clients/<slug>/`. A restricted account is a lead-flow outage, so say what the fallback is.
 5. Budget-reality math: check the requested budget/timeframe against the house format's **$25/day
    minimum** (see 6). If the client's budget can't sustain $25/day for the whole timeframe, say so
    explicitly and give the trade-off (run $25/day and finish early, or extend the timeframe) rather
@@ -366,6 +370,13 @@ worked:
    2-3 ads, the next batch adds new *formats*, not variants. Kill rule: judge the ad set by cost per
    booked consult. Don't kill an ad only because its own cost per lead is worse while it's getting
    spend. Do kill policy problems, and ads with zero results past the minimum-spend threshold. The
+   read window: **no read, win or loss, before 3 days** (day-1 "pity traffic" is misleading), and
+   judge the ad set over 7+ days. Spend goes **deeper per concept, not wider**: when a concept needs
+   more testing, add creatives to it, don't launch more concepts. **Plateau levers** when a winner hits
+   its cap, after fatigue is ruled out: a better offer (`build-offer`), a better funnel/booking page
+   (run as its own gated test, never mid-test), faster follow-up. Never touch a profitable ad; add new
+   concepts beside it. Judge new concepts by the client's own **concept hit rate** (log it in
+   `client-context.md`); the aim is better concept thinking, not more ads. The
    scaling path: when the first avatar plateaus, open the next `deep-research` segment
    (personification), not more variants. For video, read **hook rate** (3-second views ÷
    impressions) and **hold rate** (ThruPlays or average watch time) together. Low hook rate = fix
