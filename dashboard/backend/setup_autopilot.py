@@ -427,6 +427,21 @@ async def h_calendar(ctx: Ctx, ap: dict, conn):
         _note(ap, "calendar", f"Bookings go into \"{cal['name']}\" ({cal['id']}). Check it's the calendar they book "
                               "new patients on.")
         ctx.bs["calendar_id"] = cal["id"]
+        # A clinic with a real schedule always has busy time in two weeks. None usually means their
+        # scheduling software (PT Everywhere etc.) lives on a separate calendar that isn't shared (Pinnacle, 2026-12).
+        try:
+            import booking_engine
+            now = datetime.now(timezone.utc)
+            busy = await asyncio.to_thread(booking_engine._gcal_busy, [cal["id"]], now, now + timedelta(days=14))
+            if not busy:
+                _note(ap, "calendar",
+                      "No busy time on this calendar in the next 14 days. Ask which scheduling software they use: if it "
+                      "syncs to Google it probably has its own calendar under \"Other calendars\" that also needs "
+                      "sharing with dylanrg@digigrowthllc.com (view access is fine; its support can share it if the "
+                      "option is greyed out). Then tick it under \"Also block times that are busy on…\" in Booking Links.",
+                      level="judgment")
+        except Exception as e:
+            _log(ap, "calendar", f"Couldn't run the busy-time check: {e}")
     paid = await conn.fetchval(
         "SELECT 1 FROM booking_event_types WHERE client_id = $1 AND active AND price_cents > 0 LIMIT 1", ctx.id)
     if paid and not ctx.bs.get("stripe_charges_enabled"):

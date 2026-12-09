@@ -75,7 +75,11 @@ STEPS = [
      "action": "meta_sync"},
     {"id": "calendar", "long_lead": "Waits on the client (calendar share, Stripe verification)", "services": BOOKING, "phase": "handover", "package": "all", "title": "Calendar shared (+ Stripe if the visit is paid)",
      "how": "Client shares the Google Calendar they book patients on with dylanrg@digigrowthllc.com, \"Make changes "
-            "to events\" (their portal walks them through it). Paid visit: they click \"Connect Stripe to Get Paid\" "
+            "to events\" (their portal walks them through it). Ask which scheduling software they use (PT Everywhere, "
+            "WebPT, etc.): if it syncs to Google, it often makes its OWN calendar under \"Other calendars\" that is NOT "
+            "part of their main one, so that one must be shared too (view access is enough; if the share option is "
+            "greyed out, the software owns it and their support can share it; Pinnacle hit this 2026-12). Check the share worked: the autopilot warns when "
+            "no busy time shows in the next 14 days. Paid visit: they click \"Connect Stripe to Get Paid\" "
             "in their portal. GoHighLevel/Calendly clients: see the Booking step instead.",
      "action": "booking"},
     {"id": "dns", "long_lead": "Waits on DNS access + propagation", "services": ["funnel"], "phase": "handover", "package": "all", "title": "Funnel on their own domain",
@@ -413,7 +417,9 @@ def client_ask(name: str, shown: set[str], done: set[str], has_legal: bool = Fal
                      "\"Allow access to messages\", so our AI can answer your DMs.")
     if "calendar" not in done:
         items.append("Google Calendar: share the calendar you book patients on with dylanrg@digigrowthllc.com, "
-                     "permission \"Make changes to events\" (your portal walks you through it). If the visit is "
+                     "permission \"Make changes to events\" (your portal walks you through it). If your scheduling "
+                     "software (PT Everywhere, WebPT, etc.) syncs to Google, it may keep its own calendar under "
+                     "\"Other calendars\": share that one too, view access is fine. If the visit is "
                      "paid, also click \"Connect Stripe to Get Paid\" in your portal.")
     if "dns" not in done or "booking_domain" not in done:
         items.append("Website domain: access to wherever your domain's DNS is managed (or we'll send you the "

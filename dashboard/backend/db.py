@@ -1738,6 +1738,16 @@ async def _create_schema(pool: asyncpg.Pool):
             "Share the Google Calendar you book patients on with "
             "dylanrg@digigrowthllc.com and set it to \"Make changes to events\". "
             "We build your booking link on our end, so new patients only book "
+            "into times you're free and land right on your calendar. If your "
+            "scheduling software (PT Everywhere, WebPT, etc.) syncs to Google, it "
+            "may keep its own calendar under \"Other calendars\" on the left: share "
+            "that one too (view access is fine). Takes about "
+            "2 minutes; full steps are in the guide below."
+        )
+        _gcal_share_description_2026_11 = (
+            "Share the Google Calendar you book patients on with "
+            "dylanrg@digigrowthllc.com and set it to \"Make changes to events\". "
+            "We build your booking link on our end, so new patients only book "
             "into times you're free and land right on your calendar. Takes about "
             "2 minutes; full steps are in the guide below."
         )
@@ -1752,6 +1762,13 @@ async def _create_schema(pool: asyncpg.Pool):
             await conn.execute(
                 "DELETE FROM client_action_item_completions WHERE action_item_id = $1", _calendly_admin_row,
             )
+        # 2026-12-09: scheduling software (PT Everywhere etc.) keeps its own calendar under
+        # "Other calendars"; sharing the main one misses it. Exact old text only, so it runs once
+        # and never clobbers an edit.
+        await conn.execute(
+            "UPDATE onboarding_action_items SET description = $3 WHERE title = $1 AND description = $2",
+            _gcal_share_title, _gcal_share_description_2026_11, _gcal_share_description,
+        )
         # 2026-11-06: clinics with a paid visit connect their own Stripe from
         # the portal (routers/client_portal.py's /stripe/connect makes a fresh
         # onboarding link per click). The item hides itself for free-visit

@@ -455,6 +455,7 @@ function CalendarSection({ data, google, save, busy }) {
           <div style={{ ...note, marginBottom: 10 }}>
             Clinics share their Google Calendar with <b style={{ color: "#d0e8ff" }}>{google.account}</b> ("Make changes to events").
             Once shared, it shows up below. If it doesn't, accept the share email in that inbox, then reload.
+            If they use scheduling software (PT Everywhere, WebPT…) it may keep its own calendar under "Other calendars": have them share that one too, then tick it under "Also block times that are busy on…".
           </div>
           <div style={row}>
             <Field name="Book appointments into">
