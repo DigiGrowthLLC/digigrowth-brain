@@ -35,7 +35,7 @@ Read this before writing a client ad funnel instead — a different rulebook for
 
 Skills live in `.claude/skills/`. Load the relevant skill for the task:
 - `landing-page-lead-magnet` — scrape a named prospect's website, generate a personalized landing-page mockup + funnel section, show it for approval, then publish and send the link.
-- `patient-acquisition-blueprint` — build a prospect's full-system blueprint page (ads, funnel preview, live AI agent chat, engine flow diagram) from `references/blueprint-template.html` via `tools/build_blueprint.py`, publish it to `/lp/<slug>` for live testing.
+- `patient-acquisition-blueprint` — (read its "2026-12-09 DEFAULTS" first: journey walkthrough, one assistant name "Maddie", Demo Offer with $XX placeholders, real-hours demos, real outcome card) build a prospect's full-system blueprint page (ads, funnel preview, live AI agent chat, engine flow diagram) from `references/blueprint-template.html` via `tools/build_blueprint.py`, publish it to `/lp/<slug>` for live testing.
 - `funnel-building` — scrape an existing client's own website, build a single-page CRO-optimized ad funnel for their Meta ads, show it for approval, then walk through deploying it on Vercel and connecting the client's own domain.
 
 ## Secrets

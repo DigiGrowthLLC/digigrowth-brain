@@ -87,10 +87,10 @@ AI_ADS_EXAMPLE = {
     "city": "Temecula", "areas": "Temecula & Murrieta",
     "doctor_short": "Dr. BettyLou", "doctor_spoken": "Dr. BettyLou",
     "doctor_line": "Dr. BettyLou DeYoung, DPT · one-on-one",
-    # Default (Dylan, 2026-12-03): no price, no "prepaid". Blueprints show an unpriced New Patient Visit,
-    # since DigiGrowth picks each clinic's offer (paid or free). For a priced offer add "was"/"now"/"spoken_was"/
-    # "spoken_now", e.g. "was": "$150", "now": "$49", "spoken_was": "a hundred fifty", "spoken_now": "forty-nine".
-    "offer": {"name": "New Patient Visit", "spots": 10, "spoken_spots": "ten"},
+    # Default (Dylan, 2026-12-09): the offer isn't decided yet, so blueprints demo a "Demo Offer" with PLACEHOLDER
+    # prices on the end card + static ("$XXX" struck, "$XX") while the spoken takes stay unpriced ("placeholder": true).
+    # For a real priced offer drop "placeholder" and add "spoken_was"/"spoken_now"; for no price at all drop was/now.
+    "offer": {"name": "Demo Offer", "spots": 10, "spoken_spots": "ten", "was": "$XXX", "now": "$XX", "placeholder": True},
     "rating": "5.0 on Google", "end_footer": "Temecula & Murrieta · no referral needed",
     "palette": {"card": [46, 28, 15], "accent": [198, 156, 85], "panel": [59, 36, 19], "warm": [240, 214, 168]},
     "reviews": {"thursday": {"quote": "...", "attr": "RICK · REAL GOOGLE REVIEW"},
@@ -174,7 +174,10 @@ class Builder:
 
     def rating(self):
         """The verified Google rating line. "rating": "" in ai_ads means the practice has none yet: no stars anywhere."""
-        return self.c["rating"] if "rating" in self.c else "5.0 on Google"
+        r = self.c.get("rating")
+        if "rating" in self.c and r is None:
+            print("  warning: ai_ads.rating is null; using the default \"5.0 on Google\". Use \"\" to turn the stars off.", flush=True)
+        return "5.0 on Google" if r is None else r
 
     def white_logo(self):
         out = self.work / "logo_white.png"
@@ -299,7 +302,8 @@ class Builder:
         ec = self.work / f"{name}-end.png"
         ov.offer_end_card(Image.open(frame), W, H, o["name"], o.get("was") or "", o.get("now") or "", self.rating(),
                           self.c["doctor_line"], f"ONLY {o['spots']} SPOTS THIS MONTH", "BOOK NOW",
-                          self.c.get("end_footer") or self.c["areas"], logo=self.white_logo(), scarce_color=self.WARM).save(ec)
+                          self.c.get("end_footer") or self.c["areas"], logo=self.white_logo(), scarce_color=self.WARM,
+                          logo_size=(360, 200)).save(ec)
         endv = self.work / f"{name}-end.mp4"
         self.still(ec, END_S, endv)
         d = dur_of(body)

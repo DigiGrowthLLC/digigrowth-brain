@@ -255,7 +255,7 @@ def _star(d, cx, cy, r, fill):
 
 
 def offer_end_card(bg, W, H, name, was, now, rating, proof_line, scarcity, button="BOOK NOW",
-                   footnote="", logo=None, scarce_color=(120, 214, 232)):
+                   footnote="", logo=None, scarce_color=(120, 214, 232), logo_size=(280, 160)):
     """Clean offer end card (Dylan 2026-11-06: social proof up front, less going on).
 
     Stack: logo, offer name, struck `was` + big `now`, social proof (5 stars + `rating`, e.g. "4.9 on Google",
@@ -273,7 +273,7 @@ def offer_end_card(bg, W, H, name, was, now, rating, proof_line, scarcity, butto
     items = []
     if logo:
         lg = Image.open(logo).convert("RGBA")
-        lg.thumbnail((int(360 * s), int(200 * s)))
+        lg.thumbnail((int(logo_size[0] * s), int(logo_size[1] * s)))
         items.append((lg.height + int(44 * s), lambda y: base.alpha_composite(lg, (int(W / 2 - lg.width / 2), int(y)))))
     # no price row (the unpriced default): give the offer name room above the proof panel
     items.append((int(84 * s) + (0 if now else int(44 * s)), lambda y: d.text((W / 2, y), name, font=f_name, fill=WHITE, anchor="ma")))

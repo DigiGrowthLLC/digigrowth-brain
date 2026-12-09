@@ -186,11 +186,15 @@ async def create_web_call(slug: str, requested: dict) -> dict:
     first = _clean(dv.get("lead_first_name"), 30) or "Jordan"
     issue = ISSUES.get(str(dv.get("issue") or ""), "lower back pain")
     tz_name = str(dv.get("timezone") or "")
+    marker = await _hours_marker(slug)
+    hours = blueprint_chat.parse_hours(marker)
+    if hours:  # "today" in the clinic's timezone, the same one check_availability uses
+        tz_name = hours[0]
     tz = blueprint_chat._tz(tz_name)
     now = datetime.now(tz)
     body = {
         "agent_id": agent_id,
-        "metadata": {"blueprint": slug, "tz": tz.key, "hours": await _hours_marker(slug)},
+        "metadata": {"blueprint": slug, "tz": tz.key, "hours": marker},
         "retell_llm_dynamic_variables": {
             "agent_name": va.agent_name(_DEMO_CFG),
             "clinic_name": business,

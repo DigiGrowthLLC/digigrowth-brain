@@ -106,6 +106,36 @@ CALC_HTML = """    <div class="stats">{stats}</div>
 """
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / "references" / "blueprint-template.html"
+DEFAULT_ASSETS = pathlib.Path(__file__).resolve().parent.parent / "references" / "default-assets"
+
+
+def default_scenarios(d: dict) -> list:
+    """The live-chat tabs every growth blueprint gets (Dylan 2026-12-09): the ad lead and the past patient, both texted by
+    the assistant ("Maddie, an assistant of <owner>") like the real agent: a 30 s wait after the lead form / campaign,
+    then ~15 s per reply. The opener's {name} is filled from the first name typed in the demo."""
+    ai = d.get("ai_ads") or {}
+    asst = d.get("assistant_name") or "Maddie"
+    owner = (ai.get("doctor_short") or "the team").replace("Dr. ", "")
+    biz = d.get("business_short") or d["business"]
+    offer = (ai.get("offer") or {}).get("name") or "Demo Offer"
+    who = f"it's {asst}, an assistant of {owner} at {biz}"
+    return [
+        {"key": "meta_lead", "label": "Meta ad lead", "icon": "megaphone", "status": f"{owner}'s assistant · SMS",
+         "agent_name": asst, "delay_sec": 30, "reply_delay_sec": 15, "lead_name": "Jordan",
+         "trigger_label": "Lead form on the ad", "trigger_btn": "Submit lead form", "trigger_event": "{name} submitted the ad lead form",
+         "trigger_help": "Real timing: it texts 30 seconds after the form, then about 15 seconds per reply. Use your own first name to test it.",
+         "note": "A new lead fills out the ad's form. The agent texts first, by name.",
+         "opener": f"Hi {{name}}, {who}. Thanks for grabbing a {offer} spot! What's been bothering you?",
+         "chips": ["lower back. did PT last year and it came right back", "do you take insurance?", "can you text me wednesday, slammed at work"]},
+        {"key": "reactivation", "label": "Past patient", "icon": "database", "status": f"{owner}'s assistant · SMS",
+         "agent_name": asst, "delay_sec": 30, "reply_delay_sec": 15, "lead_name": "Chris",
+         "trigger_label": "Reactivation campaign", "trigger_btn": "Send check-in", "trigger_event": "Check-in campaign sent to {name}, a past patient",
+         "trigger_help": "Past patients get a check-in every 90 days. Use your own first name to test it.",
+         "note": f"A past patient's check-in text goes out from {owner}'s assistant.",
+         "opener": f"Hey {{name}}, {who}. Just reaching out, how have you been feeling?",
+         "chips": ["honestly its been creeping back since I started lifting again", "I moved out of the area actually", "not interested, please stop texting"]}]
+
+
 DG_WORDMARK = pathlib.Path(__file__).resolve().parents[2] / "dashboard" / "frontend" / "src" / "assets" / "logo-wordmark.png"
 GSM7_BAD = re.compile(r"[–—‘’“”…]|[\U0001F000-\U0001FFFF]")
 
@@ -313,7 +343,15 @@ def main():
                            f'{esc(react.get("sms2_when"))}</div>{sms_bubbles(react["sms2"], "reactivation SMS 2")}</div>')
 
     # Optional sections (growth package): voice agent, social media, client results.
-    voice_d, social_d, results_d = d.get("voice"), d.get("social"), d.get("results")
+    voice_d, social_d = d.get("voice"), d.get("social")
+    # Client results (Dylan 2026-12-09): by default the two sample portal dashboards (references/default-assets);
+    # "results": false hides the section, an own "results" block replaces them.
+    results_d = d.get("results") if "results" in d else (
+        {"headline": "See every booking and result in *one dashboard*",
+         "intro": "Example client portal dashboards (sample numbers): bookings, spend and results at a glance.",
+         "items": [{"client": "Client portal dashboard", "period": "", "image": str(DEFAULT_ASSETS / f"sample-dashboard-{i}.jpg")} for i in (1, 2)]}
+        if growth else None)
+    results_d = results_d or None
     voice_steps = "".join(
         f'<div class="vs{" hand" if st.get("sms") else ""}"><div class="dot2">{i + 1}</div><div><div class="t">{esc(st.get("t"))}</div>'
         f'<h4>{esc(st["title"])}</h4><p>{esc(st["text"])}</p></div></div>'
@@ -359,7 +397,9 @@ def main():
 
     # Live chat scenarios (optional): agent.scenarios = [{key, label, icon, status, note, opener, chips}].
     # Keys must be ones blueprint_chat._SCENARIOS knows (website, meta_lead, reactivation, missed_call).
-    scen = (d.get("agent") or {}).get("scenarios") or []
+    scen = (d.get("agent") or {}).get("scenarios")
+    if scen is None:
+        scen = default_scenarios(d) if growth else []
     for s in scen:
         if s.get("key") not in ("website", "meta_lead", "reactivation", "missed_call"):
             warnings.append(f'agent scenario key {s.get("key")!r} is unknown to blueprint_chat.py (falls back to website)')
@@ -398,14 +438,22 @@ def main():
         sender = rv.get("sender") or (d.get("ai_ads") or {}).get("doctor_short", "").replace("Dr. ", "") or short
         city = (d.get("ai_ads") or {}).get("city") or "town"
         link = rv.get("link") or "g.page/r/your-review-link"
+        # Default review ask (Dylan 2026-12-09): a thank-you from the assistant, never "congrats on finishing your plan"
+        # (the goal is to keep them coming in). assistant_name "" / false = the owner texts in first person.
+        asst = d.get("assistant_name", "Maddie")
+        if asst:
+            first = f"Hi Rachel, it's {asst}, an assistant of {sender} at {short}. We really appreciate you being in service with us! If {sender} has helped you out, do you mind taking 30 seconds to leave a quick Google review? {link}"
+            thanks = f"Thank you Rachel, that means a lot to {sender}!"
+        else:
+            first = f"Hi Rachel, it's {sender} from {short}. We really appreciate you being in service with us! If we've helped you out, do you mind taking 30 seconds to leave us a quick Google review? {link}"
+            thanks = "Thank you Rachel, that means a lot!"
         msgs = rv.get("messages") or [
-            {"from": "practice", "text": f"Hi Rachel, it's {sender} from {short}. Congrats on finishing your plan! If we helped, "
-                                         f"would you leave us a quick Google review? It takes 30 seconds and helps people in {city} find us: {link}"},
+            {"from": "practice", "text": first},
             {"from": "lead", "text": "Of course! Just left one"},
-            {"from": "practice", "text": "Thank you Rachel, that means a lot!"}]
+            {"from": "practice", "text": thanks}]
         steps = rv.get("steps") or [
-            {"icon": "usercheck", "title": "Your team marks the visit", "text": "Showed, became a patient, which package and when their plan ends. A few taps in your portal."},
-            {"icon": "send", "title": "The ask goes out on the last visit", "text": "The day their plan wraps up, a text from you with your Google review link."},
+            {"icon": "usercheck", "title": "Your team marks the visit", "text": "Showed, became a patient, which package. A few taps in your portal."},
+            {"icon": "send", "title": "A friendly ask goes out", "text": "A thank-you text from your number with your Google review link."},
             {"icon": "clock", "title": "One reminder, then it stops", "text": "No review after 3 days? One friendly nudge. Never more than that."}]
         bens = rv.get("benefits") or [
             {"icon": "star", "title": "More 5-star reviews", "text": "Asked at the moment they're happiest, not months later when they've moved on."},
@@ -423,8 +471,8 @@ def main():
                         f'<h3>{esc(rv.get("headline") or "Plus a Google review campaign that runs itself")}</h3>'
                         f'<p>{esc(rv.get("intro") or "Every patient who finishes their plan gets asked for a review, right when they are happiest.")}</p></div></div>'
                         f'<div class="rv-grid"><div class="card rv-flow reveal"><ol>{steps_html}</ol>{now}</div>'
-                        f'<div class="rc card reveal"><div class="lab"><span class="ib amb">{icon("star")}</span>{esc(rv.get("label") or "Plan finished")}</div>'
-                        f'<div class="trig"><span class="k">TRIGGER</span>{esc(rv.get("when") or "The day their plan ends, from your number")}</div>{"".join(bubbles)}</div></div>'
+                        f'<div class="rc card reveal"><div class="lab"><span class="ib amb">{icon("star")}</span>{esc(rv.get("label") or "Review request")}</div>'
+                        f'<div class="trig"><span class="k">TRIGGER</span>{esc(rv.get("when") or "After a visit, from your number")}</div>{"".join(bubbles)}</div></div>'
                         '<div class="rv-bens">' + "".join(
                             f'<div class="bk-b reveal"><span class="ib amb">{pick_icon(b.get("icon"), "check")}</span><div><h4>{esc(b["title"])}</h4><p>{esc(b["text"])}</p></div></div>'
                             for b in bens) + '</div>')
@@ -448,9 +496,12 @@ def main():
                 f'<span class="oc-src">{icon("megaphone")}{esc(lead.get("source") or "From your ads")}</span></div>'
                 f'<div class="oc-trail">{trail_html}</div><div class="oc-grid">{fields_html}</div>'
                 f'<div class="oc-foot">{icon("check")}{esc(oc.get("card_note") or "Your team fills this in from your portal in about 20 seconds per patient.")}</div></div>')
-        if oc.get("screenshot"):  # a real screenshot of the portal's outcome card replaces the mock (Dylan 2026-12-01)
+        # The real portal outcome card (references/default-assets/outcome_card.png, rendered from PatientOutcomeCard.jsx)
+        # is the default (Dylan 2026-12-09: "the actual disposition screen"); "screenshot": false brings the mock back.
+        shot_rel = oc.get("screenshot", str(DEFAULT_ASSETS / "outcome_card.png"))
+        if shot_rel:  # a real screenshot of the portal's outcome card replaces the mock (Dylan 2026-12-01)
             card = (f'<figure class="oc-shot reveal"><div class="oc-bar"><i></i><i></i><i></i><span>{esc(oc.get("screenshot_label") or "Your portal · Appointments · Set outcome")}</span></div>'
-                    f'<img src="{image_data_uri(base / oc["screenshot"], width=904, quality=88)}" alt="The outcome screen in the client portal">'
+                    f'<img src="{image_data_uri(base / shot_rel, width=904, quality=88)}" alt="The outcome screen in the client portal">'
                     f'<figcaption>{icon("check")}{esc(oc.get("card_note") or "The real screen your team fills in after each visit. About 20 seconds per patient.")}</figcaption></figure>')
         uses = oc.get("benefits") or [
             {"icon": "target", "title": "Ads tuned to patients, not clicks", "text": "We see which ad, audience and message turned into paying patients, and move your budget there."},
@@ -480,12 +531,14 @@ def main():
                  ("agent", "bot", "", "The AI text agent replies to every inquiry", "agent"), ("reactivation", "database", "amb", "Reactivation + follow-up", "src1")]
     # Reactivation and recovery were two steps before 2026-11-22; an older json's two blurbs are joined.
     ri = [sid for sid, *_ in steps].index("reactivation")
-    if len(blurbs) == len(steps) + 1:
+    # (An extra entry is the outcomes step's own blurb when the outcomes section is on; only without it is a
+    # one-longer list the legacy reactivation + recovery pair.)
+    if len(blurbs) == len(steps) + (2 if outcomes_html else 1):
         blurbs = blurbs[:ri] + [blurbs[ri].rstrip(". ") + ". " + blurbs[ri + 1]] + blurbs[ri + 2:]
-    if len(blurbs) != len(steps):
+    if len(blurbs) not in ((len(steps), len(steps) + 1) if outcomes_html else (len(steps),)):
         warnings.append(f"step_blurbs has {len(blurbs)} entries, the {package} package needs {len(steps)}")
     if outcomes_html:  # last step: visits tracked, review asked (an optional 7th blurb, else the default)
-        extra = blurbs[len(steps)] if len(blurbs) > len(steps) else "Real results sharpen the ads, then 5-star reviews follow"
+        extra = blurbs[len(steps)] if len(blurbs) > len(steps) else "Your team marks every visit in the portal: did they show, did they become a patient, which package. That sharpens the ads, and a Google review campaign asks happy patients for a review."
         blurbs = list(blurbs[:len(steps)]) + [extra]
         steps = steps + [("outcomes", "chart", "grn", "Every visit tracked, reviews asked", "win review")]
     # Prospect-journey order (Dylan 2026-12-09): every lead source first (ads + funnel, social, reactivation),
@@ -581,15 +634,28 @@ def main():
         prof = dict(bk.get("profile") or {})
         for k in ("photo_url", "logo_url"):
             prof[k] = asset(prof.get(k))
+        # Offer not decided yet (Dylan 2026-12-09): the demo shows a "Demo Offer" with placeholder prices ($XX, normally
+        # $XXX). Give price_label/anchor_label, price_cents, or hide_price to change that.
+        bk_event = dict(bk["event"])
+        if not any(k in bk_event for k in ("price_label", "price_cents", "hide_price")):
+            bk_event.update({"price_label": "$XX", "anchor_label": "$XXX"})
+        if growth and not bk.get("open"):
+            warnings.append("booking.open is not set: the booking preview invents Mon-Fri 8-6 times. Set it to the clinic's real hours, e.g. {\"1\": [7.5, 17.5], \"6\": [10, 12]} (Sun 0 ... Sat 6)")
+        if growth and "[[hours:" not in (d.get("chat_context") or ""):
+            warnings.append("chat_context has no [[hours: <tz> | Mon Wed Fri 07:30-17:30 | Sat 10:00-12:00]] marker: the demo chat and voice agent will invent open times")
         info = {"clinic": d["business"], "timezone": bk.get("timezone") or "America/Los_Angeles", "profile": prof,
-                "event_types": [{"id": 1, "slug": "assessment", "max_days_ahead": 14, "location_type": "in_person", **bk["event"]}]}
+                "event_types": [{"id": 1, "slug": "assessment", "max_days_ahead": 14, "location_type": "in_person", **bk_event}]}
         # "open": {"1": [7.5, 17.5], ...} = the clinic's real hours by weekday (Sun 0 ... Sat 6), in hours;
         # default Mon-Fri 8-6. Without it the demo's open times were invented.
         openmap = bk.get("open") or {str(i): [8, 18] for i in range(1, 6)}
+        from zoneinfo import ZoneInfo
+        from datetime import datetime as _dt
+        _off = _dt.now(ZoneInfo(bk.get("timezone") or "America/Los_Angeles")).strftime("%z")
+        _off = _off[:3] + ":" + _off[3:]  # the clinic's current UTC offset, e.g. -08:00
         stub = ("<script>(function(){var INFO=" + json.dumps(info).replace("</", "<\\/") + ";var OPEN=" + json.dumps(openmap) + ";"
                 "Element.prototype.scrollIntoView=function(){};"
                 "function days(start,n){var out=[],d=new Date(start+'T12:00:00Z');for(var i=0;i<n;i++){var wd=d.getUTCDay(),ds=d.toISOString().slice(0,10),sl=[];"
-                "var o=OPEN[wd];if(o){for(var h=o[0];h<o[1];h+=1){var k=(d.getUTCDate()*7+Math.floor(h*2)*3)%5;if(k<2)continue;var hh=Math.floor(h);sl.push(ds+'T'+(hh<10?'0':'')+hh+':'+(h%1?'30':'00')+':00-08:00');}}"
+                "var o=OPEN[wd];if(o){for(var h=o[0];h<o[1];h+=1){var k=(d.getUTCDate()*7+Math.floor(h*2)*3)%5;if(k<2)continue;var hh=Math.floor(h);sl.push(ds+'T'+(hh<10?'0':'')+hh+':'+(h%1?'30':'00')+':00" + _off + "');}}"
                 "out.push({date:ds,slots:sl});d.setUTCDate(d.getUTCDate()+1);}return out;}"
                 "function res(b,st){return Promise.resolve(new Response(JSON.stringify(b),{status:st||200,headers:{'Content-Type':'application/json'}}));}"
                 "window.fetch=function(u){u=String(u);var p=u.split('/api/')[1]||'';"
@@ -669,6 +735,9 @@ def main():
         "SRC3_T1": "Social" if growth and social_d else "Missed", "SRC3_T2": "+ DMs" if growth and social_d else "Calls",
         "SRC3_S": "posts + DM agent" if growth and social_d else "instant text-back",
         "NODE_AGENT_LINE": "calls in 3 min, texts if no answer" if voice_d else "texts back in seconds, 24/7",
+        # No funnel (foundations): the form + funnel nodes are hidden and a direct arrow runs source -> agent.
+        "FNL_STYLE": "" if has_funnel else ' style="display:none"', "DIRECT_STYLE": ' style="display:none"' if has_funnel else "",
+        "FLOW_SRC3_LBL": "answers DMs" if growth and social_d else "texts back",
         "FLOW_LEAD_LBL": "AI call in 3 min" if voice_d else "instant text",
         "FLOW_BOOK_LBL": "books a visit" if growth else "books a visit",
         "NODE_BOOKED": esc(d.get("booked_node") or ("Booked Visit" if growth else "Booked Visit")),

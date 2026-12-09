@@ -418,9 +418,21 @@ async def _todo_once(conn, text: str, description: str) -> None:
 
 
 async def _existing_blueprint(conn, contact_id: str) -> dict | None:
-    return await conn.fetchrow(
+    row = await conn.fetchrow(
         "SELECT slug FROM landing_pages WHERE contact_id = $1 AND slug LIKE '%-blueprint' "
         "ORDER BY created_at DESC LIMIT 1",
+        contact_id,
+    )
+    if row:
+        return row
+    # A blueprint built by hand is often published without the contact link
+    # (Ross Craig, 2026-12-09: a second build was queued for a page that
+    # already existed). Fall back to the contact's business name.
+    return await conn.fetchrow(
+        """SELECT lp.slug FROM landing_pages lp JOIN contacts c ON c.id = $1
+           WHERE lp.contact_id IS NULL AND lp.slug LIKE '%-blueprint' AND lp.client_id IS NULL
+             AND NULLIF(btrim(c.business), '') IS NOT NULL AND lower(btrim(lp.business)) = lower(btrim(c.business))
+           ORDER BY lp.created_at DESC LIMIT 1""",
         contact_id,
     )
 
