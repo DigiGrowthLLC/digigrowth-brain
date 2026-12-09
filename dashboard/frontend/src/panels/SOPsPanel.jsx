@@ -342,6 +342,7 @@ const TEMPLATE_META = {
   callScript:            { purpose: "calls",          icon: "phone",    channels: ["Call"],          when: "Shown in the dialer during calls", generic: true },
   reminderTemplate:      { purpose: "appointments",   icon: "calendar", channels: ["Text", "Email"], when: "24h, 6h and 1h before a booked call, and on reschedule" },
   noShow:                { purpose: "appointments",   icon: "calendar", channels: ["Text", "Email"], when: "An appointment is marked No Show (3 touches)" },
+  postCall:              { purpose: "appointments",   icon: "calendar", channels: ["Text", "Email"], when: "A sales call is marked Not closed: needs time to think (5 touches over 14 days)" },
   cancelTemplate:        { purpose: "appointments",   icon: "calendar", channels: ["Text", "Email"], when: "An appointment is cancelled (3 touches)" },
   onboardingTemplate:    { purpose: "new_clients",    icon: "spark",    channels: ["Email", "Text"], when: "A deal is marked Closed (won)" },
   clientBookingTemplate: { purpose: "client_updates", icon: "bell",     channels: ["Text"],          when: "A patient books with one of your clients" },
@@ -431,6 +432,11 @@ const SEND_INFO_ITEM = { id: SEND_INFO_PSEUDO_ID, title: "Send Info (SMS + Email
 // dashboard/backend/routers/appointments.py's PATCH handler), not from `sops`.
 const NO_SHOW_PSEUDO_ID = "__no_show__";
 const NO_SHOW_ITEM = { id: NO_SHOW_PSEUDO_ID, title: "No Show (SMS + Email)", noShow: true };
+
+// Post-sales-call follow-up (dashboard/backend/post_call_followup.py), backed
+// by GET/PUT /api/dialer/post-call-template.
+const POST_CALL_PSEUDO_ID = "__post_call__";
+const POST_CALL_ITEM = { id: POST_CALL_PSEUDO_ID, title: "Post-call follow-up (SMS + Email)", postCall: true };
 
 // Same pattern again, for cancellation recovery — backed by GET/PUT
 // /api/dialer/cancel-template, since clicking Cancel on an appointment in
@@ -2601,6 +2607,109 @@ function NoShowSequenceEditor({ categories, onCategoryChange }) {
   );
 }
 
+// ── Post-call follow-up editor ──────────────────────────────────────────────
+// Which parts each touch has: s = text message, e = email subject + body.
+const POST_CALL_FIELDS = [
+  { n: 1, s: true, e: true, heading: "Touch 1: The blueprint", hint: "Sent right after you save Not closed (needs time to think). Waits for their blueprint to exist. SMS + email." },
+  { n: 2, s: true, e: false, heading: "Touch 2: Quick check-in", hint: "Day 3. SMS only." },
+  { n: 3, s: false, e: true, heading: "Touch 3: Answer the hesitations", hint: "Day 6. Email only. Also adds a To-Do for you to call them." },
+  { n: 4, s: true, e: false, heading: "Touch 4: Did you go another direction?", hint: "Day 10. SMS only." },
+  { n: 5, s: true, e: true, heading: "Touch 5: Closing the file", hint: "Day 14. SMS + email. Last touch." },
+];
+
+function PostCallFollowupEditor({ categories, onCategoryChange }) {
+  const [values, setValues] = useState({ category: "General" });
+  const [saved, setSaved] = useState({ category: "General" });
+  const [customCatMode, setCustomCatMode] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [savedFlash, setSavedFlash] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const r = await fetch("/api/dialer/post-call-template");
+      if (r.ok) {
+        const data = await r.json();
+        setValues(data); setSaved(data);
+        onCategoryChange?.(data.category || "General");
+      }
+      setLoading(false);
+    })();
+  }, []);
+
+  const keys = [...new Set([...Object.keys(values), ...Object.keys(saved)])];
+  const dirty = keys.some(k => (values[k] || "") !== (saved[k] || ""));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const r = await fetch("/api/dialer/post-call-template", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values),
+      });
+      if (r.ok) {
+        setSaved(values);
+        onCategoryChange?.(values.category || "General");
+        setSavedFlash(true);
+        setTimeout(() => setSavedFlash(false), 2500);
+      }
+    } finally { setSaving(false); }
+  };
+
+  const fieldStyle = {
+    width: "100%", background: "rgba(255,255,255,0.04)", border: `1px solid ${T.lineStrong}`, borderRadius: 8,
+    padding: "10px 12px", lineHeight: 1.5, color: T.text, fontFamily: T.font, fontSize: 13,
+    outline: "none", resize: "vertical", boxSizing: "border-box",
+  };
+  const labelStyle = { display: "block", marginBottom: 6, fontFamily: T.font, fontSize: 12.5, fontWeight: 600, color: T.textDim };
+  const set = k => e => setValues(v => ({ ...v, [k]: e.target.value }));
+
+  if (loading) return <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}><div style={{ fontSize: 13, color: T.textMute }}>Loading…</div></div>;
+
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div style={{ padding: "12px 36px", borderBottom: "1px solid rgba(58,123,213,0.1)", display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
+        <span style={{ flex: 1, fontFamily: T.font, fontSize: 13, color: T.textDim, lineHeight: 1.5 }}>
+          Starts when a sales call is saved <strong style={{ color: "#8fb8ff" }}>Not closed</strong> with the reason needs time to think or checking with someone. 5 touches over 14 days, 8am to 8pm their time. Stops when they reply or book. Edits apply to the very next send.
+        </span>
+        <CategoryPicker categories={categories} category={values.category || "General"}
+          setCategory={c => setValues(v => ({ ...v, category: c }))} customCatMode={customCatMode} setCustomCatMode={setCustomCatMode} />
+        {savedFlash && <span style={{ fontSize: 12.5, color: T.good, fontWeight: 600 }}>Saved ✓</span>}
+        <button onClick={save} disabled={saving || !dirty} style={{
+          background: dirty ? "linear-gradient(90deg, #2857a0, #3a7bd5)" : "rgba(58,123,213,0.12)",
+          border: dirty ? "none" : "1px solid rgba(58,123,213,0.25)", borderRadius: 6, color: dirty ? "#fff" : "#6ab0ff",
+          fontFamily: T.font, fontWeight: 600, fontSize: 12, padding: "6px 16px", flexShrink: 0,
+          cursor: saving || !dirty ? "not-allowed" : "pointer", opacity: saving ? 0.6 : 1,
+        }}>{saving ? "Saving…" : dirty ? "Save changes" : "Save"}</button>
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", padding: "24px 36px", display: "flex", flexDirection: "column", gap: 24 }}>
+        {POST_CALL_FIELDS.map((f, i) => (
+          <div key={f.n} style={i > 0 ? { borderTop: "1px solid rgba(58,123,213,0.1)", paddingTop: 20 } : undefined}>
+            <label style={{ display: "block", marginBottom: 8, fontFamily: T.font, fontSize: 16, fontWeight: 700, color: T.text }}>{f.heading}</label>
+            <div style={{ marginBottom: 10, fontFamily: T.font, fontSize: 12, color: T.textMute, lineHeight: 1.5 }}>{f.hint}</div>
+            {f.s && (<>
+              <label style={labelStyle}>Text message</label>
+              <textarea value={values[`post_call_touch${f.n}_sms`] || ""} onChange={set(`post_call_touch${f.n}_sms`)} rows={3} style={fieldStyle} />
+            </>)}
+            {f.e && (<>
+              <div style={{ marginTop: f.s ? 14 : 0 }}>
+                <label style={labelStyle}>Email subject</label>
+                <input value={values[`post_call_touch${f.n}_subject`] || ""} onChange={set(`post_call_touch${f.n}_subject`)} style={fieldStyle} />
+              </div>
+              <div style={{ marginTop: 14 }}>
+                <label style={labelStyle}>Email body</label>
+                <textarea value={values[`post_call_touch${f.n}_body`] || ""} onChange={set(`post_call_touch${f.n}_body`)} rows={6} style={fieldStyle} />
+              </div>
+            </>)}
+          </div>
+        ))}
+        <div style={{ fontFamily: T.font, fontSize: 12, color: T.textMute, lineHeight: 1.5 }}>
+          Merge fields: <code style={{ color: "#6ab0ff" }}>{"{first_name}"}</code>, <code style={{ color: "#6ab0ff" }}>{"{blueprint_link}"}</code> (their blueprint page), <code style={{ color: "#6ab0ff" }}>{"{link}"}</code> (your booking link). Keep texts plain: no em dashes, curly quotes or emoji.
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Cancellation recovery sequence editor ───────────────────────────────────
 // Editable SMS + email templates for the 4-touch cancellation-recovery drip
 // (dashboard/backend/cancel_sequence.py), fired automatically after a rep
@@ -2970,6 +3079,7 @@ export default function SOPsPanel() {
   const [sendInfoCategory, setSendInfoCategory] = useState("General");
   const [noShowCategory, setNoShowCategory] = useState("General");
   const [cancelCategory, setCancelCategory] = useState("General");
+  const [postCallCategory, setPostCallCategory] = useState("General");
   const [dmFollowupCategory, setDmFollowupCategory] = useState("General");
   const [onboardingCategory, setOnboardingCategory] = useState("General");
   const [clientBookingCategory, setClientBookingCategory] = useState("General");
@@ -3055,9 +3165,10 @@ export default function SOPsPanel() {
     fetchSequences();
     fetchCallScripts();
     (async () => {
-      const [infoR, noShowR, cancelR, dmFollowupR, onboardingR, emailHandoffR, remR, gkR] = await Promise.all([
+      const [infoR, noShowR, postCallR, cancelR, dmFollowupR, onboardingR, emailHandoffR, remR, gkR] = await Promise.all([
         fetch("/api/dialer/info-template"),
         fetch("/api/dialer/no-show-template"),
+        fetch("/api/dialer/post-call-template"),
         fetch("/api/dialer/cancel-template"),
         fetch("/api/dialer/dm-followup-template"),
         fetch("/api/dialer/onboarding-template"),
@@ -3067,6 +3178,7 @@ export default function SOPsPanel() {
       ]);
       if (infoR.ok) setSendInfoCategory((await infoR.json()).category || "General");
       if (noShowR.ok) setNoShowCategory((await noShowR.json()).category || "General");
+      if (postCallR.ok) setPostCallCategory((await postCallR.json()).category || "General");
       if (cancelR.ok) setCancelCategory((await cancelR.json()).category || "General");
       if (dmFollowupR.ok) setDmFollowupCategory((await dmFollowupR.json()).category || "General");
       if (onboardingR.ok) setOnboardingCategory((await onboardingR.json()).category || "General");
@@ -3112,7 +3224,7 @@ export default function SOPsPanel() {
     ...sops.map(s => s.category || "General"),
     ...(isOutreach
       ? [
-          sendInfoCategory, noShowCategory, cancelCategory, dmFollowupCategory, onboardingCategory, clientBookingCategory, clientSuccessCategory, emailHandoffCategory, gkDeferralCategory, remCategory,
+          sendInfoCategory, noShowCategory, postCallCategory, cancelCategory, dmFollowupCategory, onboardingCategory, clientBookingCategory, clientSuccessCategory, emailHandoffCategory, gkDeferralCategory, remCategory,
           ...sequences.map(s => s.category || "General"),
           ...callScripts.map(s => s.category || "General"),
         ]
@@ -3232,6 +3344,7 @@ export default function SOPsPanel() {
   const pseudoItems = isOutreach ? [
     { ...SEND_INFO_ITEM,        category: sendInfoCategory },
     { ...NO_SHOW_ITEM,          category: noShowCategory },
+    { ...POST_CALL_ITEM,        category: postCallCategory },
     { ...CANCEL_ITEM,           category: cancelCategory },
     { ...DM_FOLLOWUP_ITEM,      category: dmFollowupCategory },
     { ...ONBOARDING_ITEM,       category: onboardingCategory },
@@ -3416,6 +3529,8 @@ export default function SOPsPanel() {
             <OutreachTemplatesEditor categories={categories} onCategoryChange={setSendInfoCategory} />
           ) : selectedItem?.noShow ? (
             <NoShowSequenceEditor categories={categories} onCategoryChange={setNoShowCategory} />
+          ) : selectedItem?.postCall ? (
+            <PostCallFollowupEditor categories={categories} onCategoryChange={setPostCallCategory} />
           ) : selectedItem?.cancelTemplate ? (
             <CancelSequenceEditor categories={categories} onCategoryChange={setCancelCategory} />
           ) : selectedItem?.dmFollowupTemplate ? (

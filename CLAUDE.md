@@ -34,6 +34,7 @@ Full-stack client acquisition platform. Stack: React + Vite frontend, FastAPI + 
 - AI Client Success Manager — `client_success.py`, `csm_extras.py`, `client_report_html.py`; `client-success-reports` skill
 - Plan of care + Google review campaign — `review_campaign.py`, `PatientOutcomeCard.jsx`
 - Sales tracking + Fireflies — `sales_tracking.py`
+- Post-call follow-up (Not closed → needs time to think; blueprint + 14-day flow) — `post_call_followup.py`
 - Client retention — `client_retention.py`
 - Care stage (lead/booked/active/inactive/reactivated; gates all marketing, report confirms care ended) — `care_stage.py`
 - Bookkeeping — `finance_auto.py`. **New client-side Claude calls must call `ai_usage.record(response, feature, client_id)`**

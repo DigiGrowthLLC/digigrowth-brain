@@ -54,6 +54,7 @@ import dm_followup_sequence
 import email_handoff_sequence
 import integrations
 import no_show_sequence
+import post_call_followup
 import onboarding_sequence
 import reminder_engine
 import send_info_queue
@@ -324,6 +325,41 @@ async def save_no_show_template(body: dict):
                 """,
                 body["category"],
             )
+    return {"ok": True}
+
+
+# ── Post-call follow-up templates (Outreach Templates → Post-call follow-up) ─
+# post_call_followup.py reads the same dialer_settings keys fresh at send time.
+
+@router.get("/dialer/post-call-template")
+async def get_post_call_template():
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT key, value FROM dialer_settings WHERE key = ANY($1)",
+            list(post_call_followup.TEMPLATE_DEFAULTS) + ["post_call_category"],
+        )
+    values = {r["key"]: r["value"] for r in rows if r["value"]}
+    result = {k: values.get(k, d) for k, d in post_call_followup.TEMPLATE_DEFAULTS.items()}
+    result["category"] = values.get("post_call_category") or "General"
+    return result
+
+
+@router.put("/dialer/post-call-template")
+async def save_post_call_template(body: dict):
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        for key in post_call_followup.TEMPLATE_DEFAULTS:
+            if key in body:
+                await conn.execute(
+                    """INSERT INTO dialer_settings (key, value, updated_at) VALUES ($1, $2, now())
+                       ON CONFLICT (key) DO UPDATE SET value = $2, updated_at = now()""",
+                    key, body[key])
+        if "category" in body:
+            await conn.execute(
+                """INSERT INTO dialer_settings (key, value, updated_at) VALUES ('post_call_category', $1, now())
+                   ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = now()""",
+                body["category"])
     return {"ok": True}
 
 

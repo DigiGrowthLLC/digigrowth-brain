@@ -43,6 +43,7 @@ import cancel_sequence
 import client_appointment_sequence
 import client_booking_notification
 import no_show_sequence
+import post_call_followup
 import onboarding_sequence
 import reminder_engine
 import sales_tracking
@@ -414,7 +415,15 @@ async def list_appointments(status: str = Query("scheduled"), contact_id: Option
             """,
             *params,
         )
-    return [dict(r) for r in rows]
+        followups = await post_call_followup.status_for_appointments(conn, [r["id"] for r in rows])
+    return [{**dict(r), "followup": followups.get(r["id"])} for r in rows]
+
+
+@router.post("/appointment-reminders/{appointment_id}/stop-followup")
+async def stop_post_call_followup(appointment_id: int):
+    """Dylan pressed Stop on the post-call follow-up."""
+    await post_call_followup.stop_for_appointment(appointment_id, "manual")
+    return {"ok": True}
 
 
 @router.patch("/appointment-reminders/{appointment_id}")
@@ -478,6 +487,14 @@ async def update_appointment(appointment_id: int, payload: dict):
         if value not in (None, "closed", "not_closed", "two_call"):
             raise HTTPException(400, "outcome_close must be 'closed', 'not_closed', 'two_call', or null")
         updates["outcome_close"] = value
+    if "not_closed_reason" in payload:
+        value = payload["not_closed_reason"]
+        if value not in (None, *post_call_followup.REASONS):
+            raise HTTPException(400, "not_closed_reason must be one of " + ", ".join(post_call_followup.REASONS))
+        updates["not_closed_reason"] = value
+    # A reason only means something on a Not closed call.
+    if "outcome_close" in payload and payload["outcome_close"] != "not_closed":
+        updates["not_closed_reason"] = None
     if "outcome_notes" in payload:
         updates["outcome_notes"] = (payload["outcome_notes"] or "").strip() or None
     # The outcome card sends its whole state on every save, so re-saving
@@ -485,7 +502,7 @@ async def update_appointment(appointment_id: int, payload: dict):
     # 'no_show' — which re-fired the onboarding welcome email / no-show
     # touch 1 and re-dated the outcome (Brian Murphy got the welcome email
     # twice, 2026-10-21). Only an actual change is a new outcome.
-    for field in ("outcome_show", "outcome_close"):
+    for field in ("outcome_show", "outcome_close", "not_closed_reason"):
         if field in updates and updates[field] == row[field]:
             del updates[field]
     # Agency-level sales KPIs (Dylan's own pipeline only) -- see
@@ -612,6 +629,17 @@ async def update_appointment(appointment_id: int, payload: dict):
         except Exception as e:
             print(f"[appointments] blueprint queue failed for {appointment_id}: {e}")
 
+    followup = None
+    if "outcome_close" in updates or "not_closed_reason" in updates:
+        try:
+            if updated["outcome_close"] == "not_closed" and updated["not_closed_reason"] in post_call_followup.FOLLOWUP_REASONS:
+                f = await post_call_followup.start_for_appointment(dict(updated))
+                followup = {"active": True} if f else None
+            else:
+                await post_call_followup.stop_for_appointment(appointment_id, "outcome_changed")
+        except Exception as e:
+            print(f"[appointments] post-call follow-up failed for {appointment_id}: {e}")
+
     portal_url = None
     if updates.get("outcome_close") == "closed":
         # Build the client + portal right away so the next-morning portal
@@ -633,7 +661,7 @@ async def update_appointment(appointment_id: int, payload: dict):
         except Exception as e:
             print(f"[appointments] onboarding kickoff failed for {appointment_id}: {e}")
 
-    return {"ok": True, "id": appointment_id, "portal_url": portal_url, "blueprint": blueprint}
+    return {"ok": True, "id": appointment_id, "portal_url": portal_url, "blueprint": blueprint, "followup": followup}
 
 
 @router.post("/appointment-reminders/{appointment_id}/onboarding/send-followup")

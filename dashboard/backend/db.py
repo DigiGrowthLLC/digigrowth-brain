@@ -3009,7 +3009,9 @@ async def _create_schema(pool: asyncpg.Pool):
         # Sales campaigns, Fireflies call data, two-call-close blueprints
         # (sales_tracking.py, 2026-11-25).
         import sales_tracking
+        import post_call_followup
         await sales_tracking.ensure_schema(conn)
+        await post_call_followup.ensure_schema(conn)
         await sales_tracking.ensure_seeded(conn)
 
         # Google review campaign: plan-of-care end -> review-ask text

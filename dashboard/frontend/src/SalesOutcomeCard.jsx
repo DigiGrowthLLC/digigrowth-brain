@@ -52,6 +52,15 @@ function Step({ n, title, children, hint }) {
   );
 }
 
+const REASONS = [
+  { key: "think", title: "Needs time to think", sub: "Starts the follow-up" },
+  { key: "partner", title: "Checking with someone", sub: "Starts the follow-up" },
+  { key: "price", title: "Budget", sub: "No follow-up" },
+  { key: "not_fit", title: "Not a fit", sub: "No follow-up" },
+  { key: "other", title: "Other", sub: "No follow-up" },
+];
+const FOLLOW_UP_REASONS = ["think", "partner"];
+
 const label = { fontSize: 12.5, fontWeight: 500, color: T.textDim, marginBottom: 6 };
 const box = { borderRadius: 11, padding: "12px 14px", background: T.surface2, border: `1px solid ${T.line}` };
 
@@ -59,6 +68,7 @@ export default function SalesOutcomeCard({ appointment, patchUrl, nextCall, onCl
   const a = appointment;
   const [show, setShow]   = useState(a.outcome_show || null);
   const [close, setClose] = useState(a.outcome_close || null);
+  const [reason, setReason] = useState(a.not_closed_reason || null);
   const [pricing, setPricing] = useState(a.pricing != null ? String(a.pricing) : "");
   const [notes, setNotes] = useState(a.outcome_notes || "");
   const [callLength, setCallLength] = useState(a.call_length || "");
@@ -84,18 +94,21 @@ export default function SalesOutcomeCard({ appointment, patchUrl, nextCall, onCl
     const body = {
       outcome_show: show,
       outcome_close: outcomeClose,
+      not_closed_reason: outcomeClose === "not_closed" ? reason : null,
       outcome_notes: notes.trim() || null,
       pricing: outcomeClose === "closed" && pricing.trim() !== "" ? Number(pricing) : null,
       call_length: callLength.trim() || null,
       call_recording_url: recording.trim() || null,
       question_form_url: formUrl.trim() || null,
     };
+    if (outcomeClose === "not_closed" && !reason) { setErr("Pick why they didn't move forward."); setSaving(false); return; }
     try {
       const r = await fetch(patchUrl, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const resp = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(resp.detail || "Couldn't save."); setSaving(false); return; }
       onSaved?.({
         ...a, ...body,
+        ...(FOLLOW_UP_REASONS.includes(body.not_closed_reason) ? { followup: { active: true, touches_sent: 0, touches_total: 5 } } : {}),
         ...(resp.blueprint ? { own_blueprint_status: resp.blueprint.status, own_blueprint_url: resp.blueprint.url || null } : {}),
       });
     } catch (e) {
@@ -109,6 +122,7 @@ export default function SalesOutcomeCard({ appointment, patchUrl, nextCall, onCl
     : show === "no_show" ? "Save no-show"
     : close === "closed" ? "Save close"
     : close === "two_call" ? "Save two-call close"
+    : close === "not_closed" && FOLLOW_UP_REASONS.includes(reason) ? "Save and start follow-up"
     : "Save";
 
   return (
@@ -174,6 +188,46 @@ export default function SalesOutcomeCard({ appointment, patchUrl, nextCall, onCl
                 {a.outcome_close !== "closed" && (
                   <div style={{ fontSize: 12, color: T.textMute, marginTop: 8, lineHeight: 1.45 }}>
                     Saving creates their client portal and starts onboarding.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {close === "not_closed" && (
+              <div style={{ marginTop: 14 }}>
+                <div style={label}>Why didn't they move forward?</div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {REASONS.map(r => (
+                    <Choice key={r.key} active={reason === r.key} tone={FOLLOW_UP_REASONS.includes(r.key) ? "warn" : "bad"} disabled={saving}
+                      title={r.title} sub={r.sub} onClick={() => setReason(reason === r.key ? null : r.key)} />
+                  ))}
+                </div>
+                {FOLLOW_UP_REASONS.includes(reason) && (
+                  <div style={{ fontSize: 12, color: T.textMute, marginTop: 8, lineHeight: 1.45 }}>
+                    {a.followup?.active
+                      ? `Follow-up running: ${a.followup.touches_sent} of ${a.followup.touches_total} touches sent. It stops when they reply or book.`
+                      : "Saving texts and emails them their blueprint right away, then follows up over 14 days. It stops when they reply or book."}
+                  </div>
+                )}
+                {a.followup?.active && (
+                  <button type="button" disabled={saving} onClick={async () => {
+                    setSaving(true);
+                    try {
+                      const r = await fetch(`${patchUrl}/stop-followup`, { method: "POST" });
+                      if (!r.ok) throw new Error("server error");
+                      onSaved?.({ ...a, followup: { ...a.followup, active: false, stop_reason: "manual" } });
+                    } catch (e) {
+                      setErr("Couldn't stop the follow-up: " + e.message);
+                    } finally {
+                      setSaving(false);
+                    }
+                  }} style={{ background: "none", border: "none", padding: 0, marginTop: 8, color: T.bad, fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>
+                    Stop follow-up
+                  </button>
+                )}
+                {a.followup && !a.followup.active && (
+                  <div style={{ fontSize: 12, color: T.textMute, marginTop: 8 }}>
+                    Follow-up ended ({{ replied: "they replied", booked: "they booked", manual: "you stopped it", completed: "all touches sent", outcome_changed: "outcome changed" }[a.followup.stop_reason] || "ended"}).
                   </div>
                 )}
               </div>

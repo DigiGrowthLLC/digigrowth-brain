@@ -34,6 +34,7 @@ from fastapi import APIRouter, HTTPException
 import integrations
 import cancel_sequence
 import no_show_sequence
+import post_call_followup
 from db import get_pool
 from routers.campaigns import resolve_send_campaign
 
@@ -210,6 +211,7 @@ async def _sync_gmail_once(sent_backfill_days: int | None = None) -> dict:
             )
             if direction == "inbound":
                 await no_show_sequence.stop_sequence_for_reply(email=counterparty)
+                await post_call_followup.stop_for_reply(email=counterparty)
                 await cancel_sequence.stop_sequence_for_reply(email=counterparty)
 
         if newest_ts > last_ts:

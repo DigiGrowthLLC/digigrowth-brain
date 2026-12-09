@@ -58,6 +58,7 @@ from routers import launch_review as launch_review_router
 import setup_autopilot
 import organic_posts
 import no_show_sequence
+import post_call_followup
 import onboarding_sequence
 import reminder_engine
 import response_ai
@@ -492,6 +493,14 @@ async def lifespan(app: FastAPI):
         IntervalTrigger(minutes=5),
         id="no-show-sequence",
         replace_existing=True,
+    )
+    scheduler.add_job(
+        post_call_followup.send_due,
+        IntervalTrigger(minutes=5),
+        id="post-call-followup",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
     )
     scheduler.add_job(
         cancel_sequence.send_due_touches,

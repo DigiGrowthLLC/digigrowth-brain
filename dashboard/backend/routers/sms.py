@@ -345,6 +345,8 @@ async def twilio_inbound(request: Request):
     import cancel_sequence
     import no_show_sequence
     await no_show_sequence.stop_sequence_for_reply(phone=from_phone)
+    import post_call_followup
+    await post_call_followup.stop_for_reply(phone=from_phone)
     await cancel_sequence.stop_sequence_for_reply(phone=from_phone)
 
     return Response(content="", media_type="text/plain")
