@@ -971,6 +971,10 @@ async def _finalize(booking_id: int) -> None:
         except Exception as e:
             print(f"[booking] record_booking failed for booking {booking_id}: {e}")
 
+    # Tell Meta (Conversions API) the outcome; gated by META_CAPI_MODE, never raises.
+    import meta_capi
+    await meta_capi.send_for_booking(booking_id)
+
     # The client's editable Booking Confirmation (Appointment Reminders tab),
     # with this booking's location + reschedule link added. Falls back to the
     # built-in text when the client has that step off or missing.

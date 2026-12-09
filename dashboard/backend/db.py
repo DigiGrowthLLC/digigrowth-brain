@@ -2235,6 +2235,9 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS adset_name TEXT;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS campaign_name TEXT;
         """)
+        # Conversions API: capi_events log/dedup table + the Instant Form lead id.
+        import meta_capi
+        await meta_capi.ensure_schema(conn)
         # Backfill from the tags older leads already carry. Only touches rows
         # with no source yet, so it's a one-time fill that never overwrites.
         await conn.execute("""

@@ -229,9 +229,10 @@ async def _ingest_lead(client_id: int | None, leadgen_id: str, field_data: list[
         row = await conn.fetchrow(
             """
             INSERT INTO contacts (id, business, owner, phone, email, status, client_id, tags, lead_source, form_answers, lead_platform,
-                                  ad_id, ad_name, adset_name, campaign_name)
-            VALUES ($1, NULL, $2, $3, $4, 'new', $5, ARRAY['meta_lead'], 'meta_form', $6::jsonb, $7, $8, $9, $10, $11)
+                                  ad_id, ad_name, adset_name, campaign_name, meta_lead_id)
+            VALUES ($1, NULL, $2, $3, $4, 'new', $5, ARRAY['meta_lead'], 'meta_form', $6::jsonb, $7, $8, $9, $10, $11, $12)
             ON CONFLICT (phone) DO UPDATE SET
+                meta_lead_id = COALESCE(EXCLUDED.meta_lead_id, contacts.meta_lead_id),
                 lead_platform = COALESCE(EXCLUDED.lead_platform, contacts.lead_platform),
                 ad_id = COALESCE(EXCLUDED.ad_id, contacts.ad_id),
                 ad_name = COALESCE(EXCLUDED.ad_name, contacts.ad_name),
@@ -249,6 +250,7 @@ async def _ingest_lead(client_id: int | None, leadgen_id: str, field_data: list[
             """,
             str(uuid.uuid4()), name, phone, email, client_id, json.dumps(answers) if answers else None, platform,
             ad_meta["ad_id"], ad_meta["ad_name"], ad_meta["adset_name"], ad_meta["campaign_name"],
+            (leadgen_id or None),
         )
 
     # Every lead this webhook ever sees came from a paid Meta Lead Ads form

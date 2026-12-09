@@ -58,3 +58,10 @@ Re-engage switch (2026-12-06): `clients.reengage_after_care` (default true), tog
 - Fix per client: share that calendar with dylanrg@digigrowthllc.com (view is enough; if sharing is greyed out the software owns it, so its support shares it), then tick it under "Also block times that are busy on…" (`busy_calendar_ids`).
 - Setup now asks for it: portal step text (`db.py` migration), `setup_steps.py` calendar step + client ask, `ClientBookingSetup.jsx` note, and `setup_autopilot.h_calendar` raises a "fix" note when the picked calendar has no busy time in the next 14 days.
 - Per-client Google OAuth ("Connect with Google") was considered and deferred: calendar scopes need Google app verification (see booking_engine.py header).
+
+## Meta Conversions API (CAPI), built 2026-12-09
+
+- `dashboard/backend/meta_capi.py`: sends `Schedule` (visit booked) and `Purchase` (paid online) per client to that client's pixel/dataset (`client_marketing_config.meta_pixel_id`), hooked at the end of `booking_engine._finalize` (before the confirmation text). Instant Form leads carry `contacts.meta_lead_id` (stored by `_ingest_lead`) as `user_data.lead_id`, so Meta ties the outcome to the ad.
+- Gate: `META_CAPI_MODE` = off | test | live (default test). Test mode needs `META_CAPI_TEST_CODE` (Events Manager → Test events) and shows only there; with no code nothing is sent. Go live only after the test events look right. Both vars must be set in Railway, not just Doppler.
+- Every attempt is logged in `capi_events` (also the dedup: one row per `event_id`). Never raises into the booking flow.
+- Next steps once live: optimize campaigns toward Schedule/Purchase instead of Lead; add a "showed" event.
