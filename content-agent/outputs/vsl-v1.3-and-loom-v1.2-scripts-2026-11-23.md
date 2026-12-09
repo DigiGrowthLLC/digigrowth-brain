@@ -90,7 +90,7 @@ ending change is needed.
 > already looking for PT in your area. That pretty much completely frees up all the time our clients
 > were previously spending on client acquisition.
 >
-> And to make it even better, we're actually taking on 3 practices this cycle where we completely
+> And to make it even better, we're actually taking on a limited number of practices this cycle where we completely
 > waive our service fee, in exchange for a testimonial once we hit results, to build up our case
 > studies before we raise our rates. And we're so confident in this process, even with our fee
 > waived we still offer our guarantee of 10-15 new patient visits, or we keep working with the

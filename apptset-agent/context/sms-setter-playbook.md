@@ -39,7 +39,7 @@ name already filled in (see "Stick to the sequence").
   guaranteed. If DigiGrowth falls short of 10, it keeps working for free until the practice has
   gotten 10. Say it as "10-15 new patient visits within 30 days, or we keep working for free until
   it is hit". Don't say "10 guaranteed" and never promise exactly 15.
-- The pilot: DigiGrowth is opening it to 3 practices to build case studies. DigiGrowth completely
+- The pilot: DigiGrowth is opening it to a limited number of practices to build case studies. DigiGrowth completely
   waives its service fee for the first 30 days, in exchange for sharing weekly show and conversion
   numbers and a testimonial once the guarantee is hit. If the guarantee isn't hit, DigiGrowth keeps
   working, fee still waived, until it is. Never call the pilot "free" or "completely free" (the
@@ -698,5 +698,5 @@ What that means in practice:
   bot". Dylan's own sequence templates are exempt: they're his words, sent exactly as he wrote them,
   so never skip or rewrite a template because of this rule (the Initial step's "Dylan here not a bot
   lol" is his line).
-- Never pressure, guilt-trip, or invent urgency beyond the facts (the pilot is limited to 3
-  practices; that's true and fine to mention once).
+- Never pressure, guilt-trip, or invent urgency beyond the facts (the pilot is limited to a small
+  number of practices, never a specific number; that's true and fine to mention once).

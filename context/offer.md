@@ -1,4 +1,4 @@
-# DigiGrowth Offer: PT Patient Acquisition (current as of 2026-12-03)
+# DigiGrowth Offer: PT Patient Acquisition (current as of 2026-12-09)
 
 > **Wording rules (Dylan, 2026-12-03), for anything a prospect can read or hear:**
 > - Never say the pilot is "free" / "completely free". Say **"we completely waive our service fee"**
@@ -10,8 +10,12 @@
 
 > Timeline: the guarantee and the pilot run **30 days** (Dylan changed this back from 6 weeks on
 > 2026-10-29; it was 30 days in his original offer doc, then 6 weeks from 2026-10-06).
-> Budget (2026-10-29): the practice's $1,000/month marketing budget is **$900 ad spend ($30/day for
-> 30 days, paid to Meta) + $100 software**. Earlier versions put the full $1,000 into ads.
+> Budget (2026-12-09, Dylan): the practice's marketing budget is **$1,100 for the 30 days: $1,000 ad
+> spend (about $33/day, paid to Meta) + $100 software**. Before that it was $1,000 ($900 ad spend + $100
+> software, 2026-10-29). The $1,100 is **not required to work with us**, it is only what we need to
+> back the guarantee. **Lead credit:** every 100 qualified leads the practice gives us for database
+> reactivation takes $100 off the ad spend needed for the guarantee. After the pilot it is **$50 per
+> new patient visit** (was $100).
 
 The single source of truth for what DigiGrowth sells. Every agent, prompt, template and page that
 states the offer, price, guarantee or pilot terms must match this file. If the offer changes, change
@@ -54,7 +58,7 @@ Included:
 3. **Under-5-minute lead follow-up.** An AI SMS agent contacts every new lead, answers questions and
    books them into the practice's calendar.
 4. **Reminders.** Automated confirmations and reminders before every visit to protect show rate.
-5. **Database reactivation.** The same offer sent by SMS to past patients and old leads in week one.
+5. **Database reactivation.** The same offer sent by SMS to past patients and old leads in week one. Every 100 qualified leads the practice provides takes $100 off the ad spend needed for the guarantee.
 6. **Weekly reporting.** Spend, leads, bookings and pacing against the guarantee.
 
 ## The guarantee
@@ -75,22 +79,23 @@ that clinic's offer is a paid one). Bookings from database reactivation count to
 | | Standard | Pilot (first 30 days) |
 |---|---|---|
 | Setup fee | $1,500 one-time | Waived |
-| Per visit booked | $100 | Waived |
-| Marketing budget (funded by the practice) | $1,000/month: $900 ad spend ($30/day, paid to Meta) + $100 software | $1,000/month: $900 ad spend ($30/day, paid to Meta) + $100 software |
+| Per visit booked | $50 | Waived |
+| Marketing budget (funded by the practice; only required to back the guarantee) | $1,100/month: $1,000 ad spend (~$33/day, paid to Meta) + $100 software | $1,100/month: $1,000 ad spend (~$33/day, paid to Meta) + $100 software |
+| Lead credit | Every 100 qualified reactivation leads provided = $100 off the ad spend needed for the guarantee | Same |
 | Result | 10-15 visits in 30 days, 10 guaranteed | 10-15 visits in 30 days, 10 guaranteed |
 | If the guarantee is missed | DigiGrowth keeps working for free (no fees) until 10 are delivered | DigiGrowth keeps working for free, service fee still waived, until 10 are delivered |
-| After 30 days | $100 per visit booked | Standard pricing; setup fee waived with a 90-day commitment |
-| Availability | Open | 3 clinics |
+| After 30 days | $50 per visit booked | Standard pricing; setup fee waived with a 90-day commitment |
+| Availability | Open | Limited number of clinics |
 
 When a clinic's offer is a paid visit, the practice keeps that fee, which lowers its net cost per
-booking below $100.
+booking below $50.
 
 ## KPIs (start to finish)
-30 days at $30/day is $900 of ad spend ($100 of the $1,000 budget goes to software). At a $25 cost
-per lead and a 17.5% booking rate that's ~36 leads and ~6 visits, **well short of the 10
-guaranteed**. The 10 needs ~57 leads, i.e. a cost per lead of $15.75 or less, a higher booking rate,
+30 days at ~$33/day is $1,000 of ad spend ($100 of the $1,100 budget goes to software). At a $25 cost
+per lead and a 17.5% booking rate that's ~40 leads and ~7 visits, **short of the 10
+guaranteed**. The 10 needs ~57 leads, i.e. a cost per lead of $17.50 or less, a higher booking rate,
 or database reactivation bookings (which count toward the 10). 15 in 30 days needs ~86 leads, a cost
-per lead near $10.50. So the week-2 checkpoint and week-one reactivation carry the guarantee, and a
+per lead near $11.65. So the week-2 checkpoint and week-one reactivation carry the guarantee, and a
 miss means free work until 10 land, so cost per lead is the number to watch.
 
 **Ad performance (DigiGrowth)**
@@ -116,43 +121,45 @@ miss means free work until 10 land, so cost per lead is the number to watch.
 | Show rate | ≥ 80% |
 | Visit → plan of care | ≥ 35% |
 
-**30-day pacing** (at $30/day, $210/week; leads at a $15.75 cost per lead, the rate the 10 needs)
+**30-day pacing** (at ~$33/day, ~$233/week; leads at a $17.50 cost per lead, the rate the 10 needs)
 | Checkpoint | Ad spend | Leads | Visits |
 |---|---|---|---|
-| End of week 1 | $210 | 13 | 2 |
-| End of week 2 | $420 | 27 | 4-5 |
-| End of week 3 | $630 | 40 | 7 |
-| Day 30 | $900 | 57 | 10-15 (10 guaranteed) |
+| End of week 1 | $233 | 13 | 2 |
+| End of week 2 | $467 | 27 | 4-5 |
+| End of week 3 | $700 | 40 | 7 |
+| Day 30 | $1,000 | 57 | 10-15 (10 guaranteed) |
 
 Under 4 bookings at the end of week 2 triggers a fix: new creative if cost per lead is high, tighter
 follow-up if booking rate is low.
 
-## Projected results per month (at the $1,000 marketing budget)
-Per-month projections (one month = the $1,000 budget: $900 ads + $100 software), counting
+## Projected results per month (at the $1,100 marketing budget)
+Per-month projections (one month = the $1,100 budget: $1,000 ads + $100 software), counting
 plan-of-care value only (no visit fee, since the patient offer varies by clinic). At 10
-visits in a month, the practice's return on total cost is 1.20x on the standard program (the
-one-time $1,500 setup fee lands in month one) and 4.20x in the pilot.
+visits in a month, the practice's return on total cost is 1.35x on the standard program (the
+one-time $1,500 setup fee lands in month one, plus $50 per visit) and 3.82x in the pilot.
 
 | Visits | Clinic revenue | Standard: cost | Standard: return | Standard: net | Pilot: cost | Pilot: return | Pilot: net | ROAS |
 |---|---|---|---|---|---|---|---|---|
-| 10 (guarantee) | $4,200 | $3,500 | 1.20x | +$700 | $1,000 | 4.20x | +$3,200 | 4.20x |
-| 12 (expected) | $5,040 | $3,700 | 1.36x | +$1,340 | $1,000 | 5.04x | +$4,040 | 5.04x |
-| 15 (strong month) | $6,300 | $4,000 | 1.58x | +$2,300 | $1,000 | 6.30x | +$5,300 | 6.30x |
+| 10 (guarantee) | $4,200 | $3,100 | 1.35x | +$1,100 | $1,100 | 3.82x | +$3,100 | 3.82x |
+| 12 (expected) | $5,040 | $3,200 | 1.58x | +$1,840 | $1,100 | 4.58x | +$3,940 | 4.58x |
+| 15 (strong month) | $6,300 | $3,350 | 1.88x | +$2,950 | $1,100 | 5.73x | +$5,200 | 5.73x |
 
-From month 2 on the standard program, with no setup fee, 10 visits cost $2,000 against
-$4,200 in revenue, a 2.10x return. If the clinic's offer is a paid visit, add that fee per
+From month 2 on the standard program, with no setup fee, 10 visits cost $1,600 ($500 in visit
+fees + $1,100 budget) against $4,200 in revenue, a 2.63x return. If the clinic's offer is a paid visit, add that fee per
 booking to clinic revenue.
 
 Assumptions: 80% show rate, 35% of visits start a plan of care worth $1,500. Plan revenue is
 collected over 4-6 weeks of visits unless the practice sells prepaid packages. ROAS = clinic revenue
-÷ the $1,000 marketing budget. These are projections from stated assumptions, not results; never present them
+÷ the $1,100 marketing budget. These are projections from stated assumptions, not results; never present them
 as what past clients got.
 
 ## Requirements
 The guarantee applies to clinics that meet these:
 - Average plan of care worth $1,500 or more (insurance-based, cash-based or hybrid all qualify).
-- $1,000/month marketing budget for at least 30 days: $900 ad spend ($30/day) paid directly to Meta from
-  the practice's ad account, plus $100 software.
+- $1,100 marketing budget for the 30 days: $1,000 ad spend (~$33/day) paid directly to Meta from
+  the practice's ad account, plus $100 software. This is only required for the guarantee, not to work
+  with us. Every 100 qualified reactivation leads the practice provides takes $100 off the ad spend
+  needed for the guarantee.
 - Capacity to see at least 10 new visits a month.
 
 The practice commits to:
@@ -160,7 +167,7 @@ The practice commits to:
 - Give DigiGrowth access to its calendar or scheduling system.
 - Report show and plan-of-care outcomes weekly so DigiGrowth can optimize lead quality.
 
-## Pilot terms (3 clinics)
+## Pilot terms (limited number of clinics)
 - Setup fee and per-visit fees waived for the first 30 days.
 - Weekly show and conversion data shared with DigiGrowth.
 - Pilot program only: ads run on Dylan's card in the practice's ad account, and a pilot clinic is never asked for a card on file (Dylan, 2026-11-06). This does not apply to standard-pricing clients.

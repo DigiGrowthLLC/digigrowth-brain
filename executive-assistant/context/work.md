@@ -10,8 +10,8 @@ DigiGrowth books **new patient visits** directly into a practice's schedule, and
 practice **pays per booking instead of a monthly retainer**.
 
 - Patient offer chosen per clinic ("a series of offers, based on what we feel is best for your clinic"), no default $49; never say prepaid/paid visits
-- **Standard:** $1,500 setup + **$100 per visit booked**; clinic funds a $1,000/month marketing budget ($900 ad spend at $30/day + $100 software)
-- **Pilot (3 clinics):** we completely waive our service fee for the first 30 days (never say "free"); continue on standard
+- **Standard:** $1,500 setup + **$50 per visit booked**; clinic funds a $1,100 marketing budget ($1,000 ad spend at ~$33/day + $100 software). The $1,100 is not required to work with us, only to back the guarantee; every 100 qualified reactivation leads the clinic provides takes $100 off the ad spend needed for the guarantee
+- **Pilot (limited number of clinics, never state a number in copy):** we completely waive our service fee for the first 30 days (never say "free"); continue on standard
   pricing (setup waived with a 90-day commitment) or end at 30 days
 - **Result:** 10-15 new patient visits in the first 30 days, **10 guaranteed** (we keep working for free until 10 are delivered)
 - Includes Meta ads, booking funnel, AI SMS follow-up in under 5 minutes, reminders,
@@ -19,9 +19,9 @@ practice **pays per booking instead of a monthly retainer**.
 
 ## Revenue Goals
 
-- Next milestone: fill the 3 pilot clinics, then convert them to standard pricing
-- Short-term target: $10k/month (e.g. ~7-10 clinics at 10-15 visits a month, $100 each,
-  plus $1,500 setup fees)
+- Next milestone: fill the pilot clinics, then convert them to standard pricing
+- Short-term target: $10k/month (at $50 a visit that is ~15+ clinics at 10-15 visits a month,
+  plus $1,500 setup fees; re-check this target against the new $50 price)
 
 ## Tools
 

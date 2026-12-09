@@ -5,8 +5,8 @@
 ## Brand Decisions
 
 - Target niche: independent service-based businesses broadly (fitness/personal training is the current proof-point vertical — see `context/brand.md`)
-- Offer (2026-10-06): pay per booking, no retainer. $100 per assessment booked ($1,500 setup) on the
-  standard program; service fee completely waived for the first 30 days in the 3-clinic pilot (say "we completely waive our service fee", never "free", 2026-12-03). Full terms:
+- Offer (2026-10-06): pay per booking, no retainer. $50 per visit booked ($1,500 setup) on the
+  standard program (was $100 per assessment until 2026-12-09); clinic budget is $1,100 ($1,000 ad spend + $100 software), only required to back the guarantee, with $100 off the ad spend per 100 qualified reactivation leads; service fee completely waived for the first 30 days in the pilot (limited number of clinics, never state a number) (say "we completely waive our service fee", never "free", 2026-12-03). Full terms:
   `context/offer.md` at the repo root.
 - Core promise: new patient visits booked straight into the practice's schedule, 10-15 in the
   first 30 days, 10 guaranteed (we keep working for free until hit). Patient offer chosen per clinic ("a series of offers, based on what we
