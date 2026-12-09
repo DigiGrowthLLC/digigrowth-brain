@@ -31,7 +31,7 @@ from routers.campaigns import resolve_send_campaign
 router = APIRouter()          # public — mounted with no auth
 admin_router = APIRouter()    # authenticated — mounted under /api
 
-_VALID_SOURCES = {"vsl", "outreach_video", "landing_page", "client_website"}
+_VALID_SOURCES = {"vsl", "outreach_video", "landing_page", "client_website", "previsit_video"}
 _VALID_EVENTS = {"view", "play", "progress_25", "progress_50", "progress_75", "complete", "conversion", "book_click"}
 
 _EXCLUDED_IPS_KEY = "tracking_excluded_ips"

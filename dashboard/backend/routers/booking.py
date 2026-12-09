@@ -94,6 +94,41 @@ async def _calendar_timezone(calendar_id: str | None) -> str | None:
 
 # ── Admin ────────────────────────────────────────────────────────────────────
 
+@admin_router.post("/clients/{client_id}/previsit-video/presign")
+async def previsit_video_presign(client_id: int):
+    """Step 1 of attaching a client's pre-visit video: a presigned R2 PUT URL."""
+    import r2_storage
+    if not r2_storage.is_configured():
+        raise HTTPException(503, "R2 is not configured")
+    key = r2_storage.make_key(client_id, "previsit-video.mp4")
+    return {"r2_key": key, "upload_url": r2_storage.presign_put(key, "video/mp4")}
+
+
+@admin_router.put("/clients/{client_id}/previsit-video")
+async def previsit_video_attach(client_id: int, body: dict):
+    """Step 2: point the client at the uploaded file. Texts start carrying the
+    video link as soon as this exists (and the templates have {video_line})."""
+    key = (body.get("r2_key") or "").strip()
+    if not key.startswith(f"clients/{client_id}/"):
+        raise HTTPException(400, "r2_key must be a clients/<id>/ upload")
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        await conn.execute(
+            "INSERT INTO previsit_videos (client_id, r2_key, title) VALUES ($1, $2, $3) "
+            "ON CONFLICT (client_id) DO UPDATE SET r2_key = $2, title = $3, updated_at = now()",
+            client_id, key, (body.get("title") or "").strip() or None)
+    return {"ok": True}
+
+
+@admin_router.delete("/clients/{client_id}/previsit-video")
+async def previsit_video_detach(client_id: int):
+    """Stops the texts carrying the link. The R2 file is kept."""
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        await conn.execute("DELETE FROM previsit_videos WHERE client_id = $1", client_id)
+    return {"ok": True}
+
+
 @admin_router.get("/booking/google")
 async def booking_google():
     return await be.google_status()
@@ -848,6 +883,30 @@ async def manage_page(token: str, request: Request):
     from booking_page import client_pixel
     pixel = await client_pixel(ctx["settings"]["client_id"], request)
     return HTMLResponse(render_page("manage", ctx["clinic"], ctx["settings"]["accent_color"], pixel))
+
+
+@router.get("/booking/{token}/video", include_in_schema=False)
+async def previsit_video_page(token: str):
+    """The patient's pre-visit video (previsit_video.py), linked from their texts."""
+    import previsit_video as pv
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        ctx = await pv.page_context(conn, token)
+    if not ctx:
+        raise HTTPException(404, "Video not found")
+    return HTMLResponse(pv.render_page(ctx, token))
+
+
+@router.get("/booking/{token}/video/file", include_in_schema=False)
+async def previsit_video_file(token: str):
+    import previsit_video as pv
+    import r2_storage
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        ctx = await pv.page_context(conn, token)
+    if not ctx:
+        raise HTTPException(404, "Video not found")
+    return RedirectResponse(r2_storage.presign_get(ctx["r2_key"]), status_code=302)
 
 
 @router.get("/booking/{token}/pay", include_in_schema=False)

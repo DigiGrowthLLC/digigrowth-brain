@@ -2621,6 +2621,14 @@ async def _create_schema(pool: asyncpg.Pool):
                 end_time   TIME
             );
             CREATE INDEX IF NOT EXISTS idx_booking_overrides_client ON booking_date_overrides(client_id, date);
+            -- Pre-visit video (previsit_video.py): one R2-hosted MP4 per client,
+            -- linked from the Booking Confirmation + 24h reminder via {video_line}.
+            CREATE TABLE IF NOT EXISTS previsit_videos (
+                client_id  INTEGER PRIMARY KEY REFERENCES clients(id) ON DELETE CASCADE,
+                r2_key     TEXT NOT NULL,
+                title      TEXT,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
             CREATE TABLE IF NOT EXISTS bookings (
                 id                    SERIAL PRIMARY KEY,
                 client_id             INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,

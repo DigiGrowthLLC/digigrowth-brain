@@ -42,6 +42,7 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 from zoneinfo import ZoneInfo
 
 import lead_flags
+import previsit_video
 from db import get_pool
 from merge_fields import first_name_from_owner
 from timezone_lookup import clinic_timezone
@@ -89,7 +90,7 @@ def _format_date_time(appointment_at: datetime, tz_name: str | None) -> tuple[st
     return local.strftime("%A, %B %-d"), local.strftime("%-I:%M %p %Z")
 
 
-def _fill(template: str, row: dict, client_name: str, contact: str = "") -> str:
+def _fill(template: str, row: dict, client_name: str, contact: str = "", video_line: str = "") -> str:
     date_str, time_str = _format_date_time(row["appointment_at"], row.get("prospect_timezone"))
     text = (
         (template or "")
@@ -98,6 +99,7 @@ def _fill(template: str, row: dict, client_name: str, contact: str = "") -> str:
         .replace("{date}", date_str)
         .replace("{time}", time_str)
         .replace("{contact}", contact)
+        .replace("{video_line}", video_line)
     )
     return re.sub(r"[ \t]{2,}", " ", text).strip()
 
@@ -118,7 +120,8 @@ async def _send_confirmation_row(row: dict, step, config, extra: str = "") -> bo
         if not await _claim_confirmation(conn, row["id"], datetime.now(dt_timezone.utc).isoformat()):
             return False
         contact = await contact_line(conn, row["lead_client_id"])
-    text = _fill(step["body"], row, row["client_name"], contact)
+        vline = await previsit_video.video_line(conn, row, "confirm") if "{video_line}" in (step["body"] or "") else ""
+    text = _fill(step["body"], row, row["client_name"], contact, vline)
     if extra:
         text = f"{text} {extra}".strip()
     ok = bool((step["body"] or "").strip()) and await _send_step(row["lead_client_id"], config, step, row, text)
@@ -259,7 +262,11 @@ async def send_due_reminders():
                 if str(idx) in sent_map:
                     continue
                 body = (step["body"] or "").strip()
-                if body and await _send_step(client_id, config, step, row, _fill(body, row, row["client_name"])):
+                vline = ""
+                if "{video_line}" in body:
+                    async with pool.acquire() as conn:
+                        vline = await previsit_video.video_line(conn, row, "reminder")
+                if body and await _send_step(client_id, config, step, row, _fill(body, row, row["client_name"], "", vline)):
                     sent_map[str(idx)] = now.isoformat()
                 else:
                     # Nothing to send on this channel (email step, no copy, no
