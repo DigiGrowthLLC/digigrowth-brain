@@ -60,3 +60,23 @@ async def ads_by_booking(client_id: int):
             GROUP BY l.ad_id ORDER BY leads DESC
             """, client_id)
     return {"client_id": client_id, "ads": [dict(r) for r in rows]}
+
+
+@router.post("/capi/test-booking")
+async def capi_test_booking(client_id: int):
+    """Replays the real booking -> Conversions API path on an EXISTING booking, forced to test mode.
+    Prefers a booking made with the test phone number; nothing is created or messaged."""
+    import time
+    from client_funnel import TEST_PHONE_DIGITS
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT id, phone FROM bookings WHERE client_id = $1 AND status = 'confirmed' AND NOT excluded "
+            "ORDER BY created_at DESC LIMIT 50", client_id)
+    if not rows:
+        raise HTTPException(404, "no confirmed booking for this client")
+    import re
+    test = [r for r in rows if re.sub(r"\D", "", r["phone"] or "")[-10:] in TEST_PHONE_DIGITS]
+    pick = (test or rows)[0]
+    res = await meta_capi.send_for_booking(pick["id"], force_test=True, suffix=f"-replay{int(time.time())}")
+    return {"booking_id": pick["id"], "used_test_phone": bool(test), "results": res}

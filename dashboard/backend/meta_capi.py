@@ -123,22 +123,25 @@ async def send_event(*, client_id: int, event_name: str, event_id: str, user_dat
     return status
 
 
-async def send_for_booking(booking_id: int) -> None:
+async def send_for_booking(booking_id: int, force_test: bool = False, suffix: str = "") -> list:
     """Schedule when a visit is booked; Purchase too when it was paid online."""
     try:
         pool = await get_pool()
         async with pool.acquire() as conn:
             b = await conn.fetchrow("SELECT * FROM bookings WHERE id = $1", booking_id)
             if not b:
-                return
+                return []
             lead_id = await conn.fetchval(
                 "SELECT meta_lead_id FROM contacts WHERE client_id = $1 AND phone = $2", b["client_id"], b["phone"])
         ud = build_user_data(name=b["name"], phone=b["phone"], email=b["email"], meta_lead_id=lead_id)
         ts = int(b["created_at"].timestamp())
-        await send_event(client_id=b["client_id"], event_name="Schedule", event_id=f"booking-{booking_id}-schedule",
-                         user_data=ud, event_time=ts)
+        out = [await send_event(client_id=b["client_id"], event_name="Schedule", event_id=f"booking-{booking_id}-schedule{suffix}",
+                                user_data=ud, event_time=ts, force_test=force_test)]
         if b["paid_at"] and b["price_cents"]:
-            await send_event(client_id=b["client_id"], event_name="Purchase", event_id=f"booking-{booking_id}-purchase",
-                             user_data=ud, value=b["price_cents"] / 100, event_time=int(b["paid_at"].timestamp()))
+            out.append(await send_event(client_id=b["client_id"], event_name="Purchase", event_id=f"booking-{booking_id}-purchase{suffix}",
+                                        user_data=ud, value=b["price_cents"] / 100, event_time=int(b["paid_at"].timestamp()),
+                                        force_test=force_test))
+        return out
     except Exception as e:
         print(f"[capi] booking {booking_id} failed: {e}", flush=True)
+        return []
