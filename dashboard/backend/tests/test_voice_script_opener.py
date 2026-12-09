@@ -44,3 +44,8 @@ def test_goodbye_ends_the_call_without_a_second_reply():
     assert "you're welcome" in r  # named as the thing not to say
     # the react agent reuses the tail of these rules, so it gets the same ending
     assert "ENDING A CALL" in cva._react_rules()
+
+
+def test_whos_this_answer_uses_the_same_line():
+    s = " ".join(_opener_section().split())
+    assert "It's {{agent_name}} over at {{clinic_name}}. I'm reaching out because you put your info in on a <platform> ad about <issue>. Is that right?" in s
