@@ -43,7 +43,7 @@ async def ads_by_booking(client_id: int):
     pool = await get_pool()
     async with pool.acquire() as conn:
         rows = await conn.fetch(
-            f"""
+            rf"""
             WITH leads AS (
                 SELECT ad_id, max(ad_name) AS ad_name, right(regexp_replace(phone, '\D', '', 'g'), 10) AS p10
                 FROM contacts WHERE client_id = $1 AND ad_id IS NOT NULL AND {_not_test('phone')}

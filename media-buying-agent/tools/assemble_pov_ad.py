@@ -49,6 +49,8 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
     beats = spec["beats"]
     beat_s = float(spec.get("beat_seconds", 5))
+    global PROOF_S
+    PROOF_S = float(spec.get("proof_seconds", PROOF_S))   # longer when "reviews" stacks several cards
     total = beat_s * len(beats) + PROOF_S + END_S
 
     for i, b in enumerate(beats):
@@ -59,11 +61,25 @@ def main():
                     "-frames:v", "1", str(work / "last.jpg")], check=True)
     last = Image.open(work / "last.jpg").convert("RGB").resize((W, H))
     blur = Image.blend(last.filter(ImageFilter.GaussianBlur(26)), Image.new("RGB", (W, H), ov.GREEN), 0.5).convert("RGBA")
-    proof = ov.proof_card(W, H, spec["proof"]["quote"], spec["proof"]["attribution"], H // 2)
+    reviews = spec["proof"].get("reviews")
+    if reviews:
+        proof = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        for k, rv in enumerate(reviews):
+            proof = Image.alpha_composite(proof, ov.proof_card(W, H, rv["quote"], rv["attribution"],
+                                                               int(H * (k + 1) / (len(reviews) + 1))))
+    else:
+        proof = ov.proof_card(W, H, spec["proof"]["quote"], spec["proof"]["attribution"], H // 2)
     Image.alpha_composite(blur, proof).convert("RGB").save(work / "proof.jpg", quality=94)
     ec = spec["end_card"]
-    ov.end_card(last, W, H, ec["eyebrow"], ec["headline"], ec.get("lines", []), ec.get("button", "LEARN MORE"),
-                ec.get("footnote", "")).save(work / "end.jpg", quality=94)
+    if ec.get("style") == "simple":  # minimal CTA, same as assemble_ugc_ad
+        pr = ec["price"]
+        ov.simple_offer_card(last, W, H, ec["headline"], pr["was"], pr["now"], pr["badge"],
+                             ec.get("button", "GET OFFER"),
+                             logo=(base / ec["logo"]) if ec.get("logo") else None,
+                             proof=ec.get("proof")).convert("RGB").save(work / "end.jpg", quality=94)
+    else:
+        ov.end_card(last, W, H, ec["eyebrow"], ec["headline"], ec.get("lines", []), ec.get("button", "LEARN MORE"),
+                    ec.get("footnote", "")).save(work / "end.jpg", quality=94)
 
     inputs, filters = [], []
     for i, b in enumerate(beats):

@@ -7,6 +7,7 @@ Read by the calendar-management skill every run. Fill in once; update when the s
 ## Canvas
 
 - Access: Dylan's logged-in Chrome (his school blocks API tokens). The skill runs `canvas-pull.js` inside a Canvas tab, so no token or password is stored anywhere. If it hits a login page, sign in to Canvas in Chrome and re-run.
+- Login page (Microsoft/SSO): click the saved `dy139021@ucf.edu` account tile; that signs in with no typing. Never type a password or code. If it still asks for a password/2FA, stop and skip Canvas. (Dylan said, 2026-12-05)
 - Canvas URL: https://webcourses.ucf.edu (UCF Webcourses)
 - Courses to ignore (finished / audit-only / orgs):
 

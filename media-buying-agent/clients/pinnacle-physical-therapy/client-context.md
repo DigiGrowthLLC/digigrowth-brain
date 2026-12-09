@@ -35,3 +35,13 @@ Client id 5 in the dashboard. Dr. Brian Murphy, DPT, OCS, ATC, TPI Level 2 (+ St
 - Instant Form is now "Pinnacle Golf $49 Visit - funnel ending" (form 2612897802520784): same questions and consent as the old one, but the thank-you button goes to the funnel https://go.pinnacledpt.com/ instead of the booking page. All 10 ads use it. c5 and c6 (image ads) use a square crop for Facebook in-stream reels (Meta rejects portrait there).
 - Reactivation runs automatically (Dylan, 2026-11-30): check-in campaign id 3 started at the first ad dollar (173 people, 30/day, from +12202262781); last call auto-starts when the $900 is spent.
 - Check-in texts sign off as Brian (confirmed by Dylan).
+
+## Winning variables (read 2026-12-09, ~$289 spend, 10 form leads, 0 booked; small sample)
+Booking truth: all 3 Pinnacle bookings are Database Reactivation; 0 of 10 Meta leads booked. The post-click leak is bigger than any ad difference: 4 of 10 replied, none were sent a link (AI re-asked "9 or 4:30?" after a yes; fixed 2026-12-09). Most voice calls ended in voicemail.
+
+| Variable | Source ad | Evidence | Status |
+|---|---|---|---|
+| Real golfer testimonial card with the offer strip | c5 barry-review-card | Best CPL (~$16), 23% click to lead despite lowest CTR (2.1%); mostly Facebook placement | promising |
+| Lo-fi 23s video, "over 40 play 18" hook, no proof before the click | c4 | 6% click to lead; ~$26 CPL on Facebook only; $39 on Instagram got 0 leads | lost as built |
+| Instagram placement | c4 | $39 spend, 0 leads | lost, consider Facebook only |
+| Form lets in non-golf-pain leads ("Hips" with a broken femur) | form | 1 of 10 clearly not the target patient | fix the qualifying question |

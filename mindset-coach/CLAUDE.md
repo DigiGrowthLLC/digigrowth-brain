@@ -14,6 +14,13 @@ tactics (route those to the other agents).
 - `knowledge/marcus-stadden-identity.md`: beliefs as tables (statement + reference legs), where
   beliefs come from, the Omnimorphic model (paradigm → attention → appraisal → state → action →
   reality → references), old vs aligned self, the 8 steps, Byron Katie, law of accumulation.
+- `knowledge/marcus-stadden-master-your-mind.md`: his full 2h course. First principles (consistent
+  action is all; the how-to hoax), 6 connections + ARM/EAM (emotion's direction weights evidence),
+  the Omnimorphic trial (old vs desired self, rooms, votes), 5 levers: inevitability embodiment +
+  daily input quantity, state activation, true-why (Socratic), metacognitive return (meditation),
+  the DISARM protocol (Detect, Isolate, Simplify, Align, Respond, Memorize).
+- `knowledge/marcus-stadden-neural-priming.md`: the 30-day morning protocol: induction → rehearse
+  1-2 obstacle scenes (actions, not outcomes) → spike norepinephrine (cold water) → embody all day.
 - `knowledge/transcripts/`: raw transcripts, for exact quotes.
 - `context/values-and-needs.md`: his values, calendar audit, floors, sabotage audit, Treat Night.
 - `context/identity-and-beliefs.md`: belief map, finished Byron Katie work, evidence bank,

@@ -74,6 +74,8 @@ def main():
     spec_path = Path(sys.argv[1]).resolve()
     base = spec_path.parent
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    global PROOF_D
+    PROOF_D = float(spec.get("proof_seconds", PROOF_D))   # longer when "reviews" stacks several cards
     allow = spec.get("allow_length_phrases", [])
     visit_length_guard.check(visit_length_guard.spec_strings(spec), allow, "spec text")
     if spec.get("palette"):  # another client's colors instead of the CrosaCore default
@@ -119,7 +121,14 @@ def main():
         label_png(spec.get("label", ""), f["label_y"]).save(work / f"label_{name}.png")
         blur = last.filter(ImageFilter.GaussianBlur(26))
         blur = Image.blend(blur, Image.new("RGB", (W, H), ov.GREEN), 0.5).convert("RGBA")
-        proof = ov.proof_card(W, H, spec["proof"]["quote"], spec["proof"]["attribution"], y0 + h // 2)
+        reviews = spec["proof"].get("reviews")   # several real reviews stacked on one card (3-review proof block)
+        if reviews:
+            proof = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            for k, rv in enumerate(reviews):
+                cy = y0 + int(h * (k + 1) / (len(reviews) + 1))
+                proof = Image.alpha_composite(proof, ov.proof_card(W, H, rv["quote"], rv["attribution"], cy))
+        else:
+            proof = ov.proof_card(W, H, spec["proof"]["quote"], spec["proof"]["attribution"], y0 + h // 2)
         Image.alpha_composite(blur, proof).convert("RGB").save(work / f"proof_{name}.jpg", quality=94)
         end = Image.new("RGB", (W, H))
         if ec.get("style") == "simple":  # minimal CTA: logo, name, was/now, one scarcity line, button

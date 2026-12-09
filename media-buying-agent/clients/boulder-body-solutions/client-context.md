@@ -47,3 +47,15 @@ These rules override the media-buying skills' defaults for this client.
 2. Insurance: does he give superbills for out-of-network reimbursement?
 3. What his first-visit test-retest looks like, so it can be filmed for an ad.
 4. ~~Hours~~ Mon-Thu 10:00-17:30 MT from his Carepatron page (2026-11-30).
+
+## Winning variables (read 2026-12-09, ~$263 spend, 17 form leads; small sample, directional)
+Booking truth: 2 of 17 Meta form leads booked (~$135 per ad booking). The OS used to count reactivation bookings (fixed 2026-12-09). Ad-level booking attribution starts once ad_id is stored on leads (make relay, 2026-12-09).
+
+| Variable | Source ad | Evidence | Status |
+|---|---|---|---|
+| Long first-person story (55s) + mechanism in plain words + 3 first-name reviews + offer | C8 managed-never-fixed | Best CPL ($8.24), 10 of 17 leads, 22% link click to lead | promising |
+| Specific-moment hook with caption ("Knee that aches by the last run?", "MANAGED IT. NEVER FIXED IT.") | C4, C6, C8 | CTR 4.1-6.2% vs ~1% elsewhere | confirmed for clicks only |
+| Curiosity or attention hook with no story or proof before the click | C4, C6 | High CTR but 1 lead each; low click to lead | lost as a standalone (don't optimize CTR) |
+| Short 15s concrete hook (garage actor, "MRI") | C6 | Best retention (40/22/13% at 25/50/75) but 1 lead | retention only |
+| Review-led checklist static | C9 | Cheapest feed CPM ($23); lead data thin | untested |
+| Stories placement | C4, C6 | CPM $285-377 distorts the averages | placement effect, not creative |

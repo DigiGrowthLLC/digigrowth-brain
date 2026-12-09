@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "run_at": "2026-12-03T12:16",
-  "reviewed": false,
+  "reviewed": true,
   "answers": "try Canvas again (worked on retry); remove the Justin (Boulder lead) to-do (marked done); other questions unanswered, defaults used (Gym)",
   "blocks": [
     {"id": "ob05a8pm1vgdptrtb0v5imlh4k", "title": "MDR", "kind": "mdr", "start": "12:30", "end": "13:30", "color": "5"},
