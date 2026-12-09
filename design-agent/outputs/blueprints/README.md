@@ -11,6 +11,7 @@ One folder per prospect. The live page is what you open on the sales call; the f
 | BettyLou DeYoung | Rise & Reframe Physical Therapy, Temecula + Murrieta CA | Main offer + voice agent + social (**THE DEFAULT FORMAT**, 2026-11-22) | https://pages.digigrowthllc.com/lp/rise-reframe-physical-therapy-blueprint |
 | Dr. Morgan Gese | Evolve Physical Therapy, Richland WA | Main offer + voice agent + social (default format, 2026-11-26, auto-run after a two-call close) | https://pages.digigrowthllc.com/lp/evolve-physical-therapy-blueprint |
 | Dr. Lindsey Meeks | End Range Performance & Recovery, Fort Lauderdale FL | Main offer + voice agent + social (default format, 2026-12-02, auto-run after a two-call close) | https://pages.digigrowthllc.com/lp/end-range-performance-recovery-blueprint |
+| Ross Craig | Breathe Physical Therapy, Richland WA | Demo Offer ($XX placeholders) + voice agent + social (default format, 2026-12-09; no own-video row; 5.0 stars are a presentation placeholder) | https://pages.digigrowthllc.com/lp/breathe-physical-therapy-blueprint |
 
 None of these links has been sent to the prospect yet.
 
@@ -149,3 +150,12 @@ Contact ids: End Range `5ba4fed1-6328-4f52-96ca-6e588d64c1f7`, Pinnacle `2f90a86
 Republishing without `--assets` keeps the videos already in R2. **Pinnacle's ad videos aren't in this folder** (about 20 MB). To rebuild Pinnacle locally, download them back from the live page first: `/lp/pinnacle-physical-therapy-blueprint/a/video1.mp4` … `video6.mp4` are, in order, `social/cut1.mp4`, `social/cut2.mp4`, `social/cut3.mp4`, `libads/pinnacle-ugc-tried-everything-web.mp4`, `libads/pinnacle-ugc-thursday-web.mp4`, `libads/pinnacle-ugc-squareone-web.mp4` (the paths `blueprint.json` expects).
 
 `built/page.html` in each folder is the exact page that's live, kept as a backup.
+
+### Breathe Physical Therapy (Ross Craig), 2026-12-09
+`breathe-physical-therapy-blueprint/` · full notes: [../blueprint-breathe-physical-therapy-blueprint-2026-12-09.md](../blueprint-breathe-physical-therapy-blueprint-2026-12-09.md) · **this folder is the reference for every new blueprint** (see the skill's "2026-12-09 defaults")
+- **Worth knowing for the call:** cash-based, Richland WA (inside Haven Fitness Studio), Ross is the only certified McKenzie (Cert. MDT) therapist within 50 miles of the Tri-Cities. Hours Mon/Wed/Fri 7:30-5:30 + Sat 10-12. Instagram @breathept_tricities has one reel, so the "own videos" row is left out.
+- **5.0 stars are a presentation placeholder** (Breathe has no Google reviews; the reviews section says "Today: no Google reviews yet"). Remove before any real use; `ai_ads.rating: ""` turns them off.
+- **Offer is a placeholder**: "Demo Offer", struck "$XXX" and "$XX", 10 spots. Spoken ad takes stay unpriced. All texts come from "Maddie, an assistant of Ross".
+- **Demo agent uses Breathe's real hours** (`[[hours: ...]]` marker in chat_context + `booking.open` for the booking preview).
+- `make_funnel.py` / `make_blueprint_json.py` rebuild `funnel.html` / `blueprint.json` (the latter copies Rise & Reframe's and overrides it). Videos are in R2 at `/lp/breathe-physical-therapy-blueprint/a/video1-2.mp4`; `ads/*.mp4` are local copies, `ai_ads_work/` (takes, 485 MB) was moved out of the repo.
+

@@ -81,20 +81,22 @@ def lower_third(W, H, name, sub, y):
     return im
 
 
-def proof_card(W, H, quote, attribution, y_center):
+def proof_card(W, H, quote, attribution, y_center, stars=True):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     fq, fa, fs = font(ARIAL, 46), font(ARIALB, 30), font(REG, 44)
     lines = wrap(d, "\u201c" + quote + "\u201d", fq, W - 220)
     lh = 60
     attr_lines = wrap(d, attribution, fa, W - 220)
-    h = 110 + lh * len(lines) + 30 + 42 * len(attr_lines) + 50
+    q_off = 110 if stars else 50  # no stars row when the practice has no Google rating
+    h = q_off + lh * len(lines) + 30 + 42 * len(attr_lines) + 50
     top = y_center - h // 2
     d.rounded_rectangle((60, top, W - 60, top + h), 30, fill=CARD + (240,))
-    stars = "\u2605\u2605\u2605\u2605\u2605"
-    sw = d.textlength(stars, font=font("C:/Windows/Fonts/seguisym.ttf", 44))
-    d.text((W / 2 - sw / 2, top + 36), stars, font=font("C:/Windows/Fonts/seguisym.ttf", 44), fill=GOLD)
-    y = text_block(d, lines, fq, W / 2, top + 110, WHITE, lh)
+    if stars:
+        star_txt = "\u2605\u2605\u2605\u2605\u2605"
+        sw = d.textlength(star_txt, font=font("C:/Windows/Fonts/seguisym.ttf", 44))
+        d.text((W / 2 - sw / 2, top + 36), star_txt, font=font("C:/Windows/Fonts/seguisym.ttf", 44), fill=GOLD)
+    y = text_block(d, lines, fq, W / 2, top + q_off, WHITE, lh)
     text_block(d, attr_lines, fa, W / 2, y + 30, GOLD, 42)
     return im
 
@@ -271,9 +273,10 @@ def offer_end_card(bg, W, H, name, was, now, rating, proof_line, scarcity, butto
     items = []
     if logo:
         lg = Image.open(logo).convert("RGBA")
-        lg.thumbnail((int(280 * s), int(160 * s)))
+        lg.thumbnail((int(360 * s), int(200 * s)))
         items.append((lg.height + int(44 * s), lambda y: base.alpha_composite(lg, (int(W / 2 - lg.width / 2), int(y)))))
-    items.append((int(84 * s), lambda y: d.text((W / 2, y), name, font=f_name, fill=WHITE, anchor="ma")))
+    # no price row (the unpriced default): give the offer name room above the proof panel
+    items.append((int(84 * s) + (0 if now else int(44 * s)), lambda y: d.text((W / 2, y), name, font=f_name, fill=WHITE, anchor="ma")))
 
     def price(y):
         ww, nw, gap = d.textlength(was, font=f_was), d.textlength(now, font=f_now), 44
@@ -286,12 +289,15 @@ def offer_end_card(bg, W, H, name, was, now, rating, proof_line, scarcity, butto
         items.append((int(250 * s), price))
 
     def proof(y):  # a framed proof panel so it reads as its own block
-        pw, ph = int(W * 0.78), int(150 * s)
+        pw, ph = int(W * 0.78), int(150 * s if rating else 96 * s)
         x0 = W / 2 - pw / 2
         panel = Image.new("RGBA", (W, H), (0, 0, 0, 0))  # translucent: composite, ImageDraw on RGBA would overwrite
         ImageDraw.Draw(panel).rounded_rectangle((x0, y, x0 + pw, y + ph), int(22 * s), fill=(255, 255, 255, 26),
                                                 outline=(255, 255, 255, 70), width=2)
         base.alpha_composite(panel)
+        if not rating:  # no Google rating yet: the proof line alone, no stars
+            d.text((W / 2, y + int(48 * s)), proof_line, font=f_line, fill=(215, 228, 230), anchor="mm")
+            return
         r, gap = int(22 * s), int(52 * s)
         tw = d.textlength(rating, font=f_rate)
         row_w = 5 * gap - (gap - 2 * r) + int(22 * s) + tw
@@ -301,7 +307,7 @@ def offer_end_card(bg, W, H, name, was, now, rating, proof_line, scarcity, butto
             _star(d, sx + i * gap, cy, r, GOLD)
         d.text((sx + 4 * gap + r + int(22 * s), cy + 2), rating, font=f_rate, fill=WHITE, anchor="lm")
         d.text((W / 2, y + int(104 * s)), proof_line, font=f_line, fill=(215, 228, 230), anchor="mm")
-    items.append((int(150 * s) + int(40 * s), proof))
+    items.append(((int(150 * s) if rating else int(96 * s)) + int(40 * s), proof))
 
     def scarce(y):
         tw = d.textlength(scarcity, font=f_sc)

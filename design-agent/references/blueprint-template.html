@@ -105,6 +105,22 @@ section.alt { background: linear-gradient(180deg, rgba(11,18,48,.85), rgba(7,12,
 .ms h4 { margin: 0 0 4px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
 .ms p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .ms .no { font-family: Inter, system-ui, sans-serif; font-size: 12px; color: var(--dim); letter-spacing: .1em; padding-top: 2px; }
+.map-steps { position: relative; }
+.map-steps .ctl { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; }
+.ctl .play { display: inline-flex; align-items: center; gap: 8px; font: 600 13px Inter, system-ui, sans-serif; color: var(--ink); background: rgba(95,212,255,.1); border: 1px solid rgba(95,212,255,.35); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+.ctl .play:hover { background: rgba(95,212,255,.18); }
+.ctl .nav { width: 34px; height: 34px; display: grid; place-items: center; font-size: 16px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
+.ctl .nav:hover { color: var(--ink); border-color: rgba(95,212,255,.4); }
+.ctl .hint { margin-left: auto; font: 12px Inter, system-ui, sans-serif; color: var(--dim); }
+.ms { position: relative; cursor: pointer; }
+.ms:not(:last-child)::after { content: ""; position: absolute; left: 36px; bottom: -11px; width: 2px; height: 12px; background: var(--line); }
+.ms .go { display: inline-block; margin-top: 8px; font: 600 12px Inter, system-ui, sans-serif; color: var(--cyan); text-decoration: none; opacity: .75; }
+.ms .go:hover { opacity: 1; }
+.ms.on { border-color: rgba(95,212,255,.6); box-shadow: 0 0 0 1px rgba(95,212,255,.25), 0 12px 36px rgba(20,60,140,.35); transform: translateX(4px); }
+.ms.on .no { color: var(--cyan); }
+.map.focus .node, .map.focus .flow, .map.focus .lbl { opacity: .28; transition: opacity .35s; }
+.map.focus .node.hl, .map.focus .flow.hl, .map.focus .lbl.hl { opacity: 1; }
+.map.focus .node.hl rect { stroke: var(--cyan); stroke-width: 2.5; filter: url(#glow); }
 
 /* ads */
 .ads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
@@ -391,6 +407,15 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
 .scen button.on { color: var(--ink); border-color: var(--cyan); background: rgba(58,123,213,.16); }
 .scen-note { max-width: 420px; margin: 0 auto 12px; font-size: 13px; color: var(--dim); font-family: Inter, system-ui, sans-serif; letter-spacing: .04em; min-height: 18px; }
 .msg.evt { align-self: center; max-width: 94%; background: #eef6ff; border: 1px dashed #93b8e8; color: #1e3a5f; font-size: 12px; border-radius: 8px; padding: 6px 10px; font-family: Inter, system-ui, sans-serif; letter-spacing: .02em; }
+.sec-div { height: 1px; margin: 72px auto 56px; max-width: 220px; background: linear-gradient(90deg, transparent, rgba(148,170,255,.45), transparent); }
+.msg.ts { align-self: center; background: none; border: 0; padding: 0; color: #9ca3af; font-size: 11px; max-width: 94%; }
+.ctrig { align-self: stretch; background: #fff; border: 1px solid #dbe4f3; border-radius: 12px; padding: 12px 13px; font-family: Inter, system-ui, sans-serif; font-size: 13px; color: #1e3a5f; display: grid; gap: 8px; }
+.ctrig b { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #5b7aa8; }
+.ctrig .row { display: flex; gap: 8px; align-items: center; }
+.ctrig input { flex: 1; min-width: 0; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font: inherit; }
+.ctrig button { border: 0; background: var(--p); color: var(--p-ink); border-radius: 8px; padding: 9px 12px; font: 600 13px Inter, sans-serif; cursor: pointer; white-space: nowrap; }
+.ctrig .cd { font-size: 24px; font-weight: 700; font-family: 'Space Grotesk', sans-serif; color: #111827; }
+.ctrig a { color: #3a7bd5; cursor: pointer; font-size: 12px; text-decoration: underline; }
 .msg.evt.urgent { background: #fff1f0; border-color: #f2a39b; color: #7a1d14; }
 .msg.evt.unqualified, .msg.evt.closed { background: #f4f4f5; border-color: #c9c9cf; color: #3f3f46; }
 
@@ -610,9 +635,9 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
     </div>
     {{KEYS_ENGINE}}
     <div class="map-wrap">
-      <div class="map card reveal">
+      <div class="map card reveal" id="engineMap">
         <div class="cap">Lead flow · live</div>
-        <svg viewBox="0 0 600 880" role="img" aria-label="Flow: database reactivation, new leads and missed calls all feed the AI visit agent, which books consults that become new patients. Unbooked leads, no-shows and finished patients loop back into database reactivation.">
+        <svg viewBox="0 0 600 960" role="img" aria-label="Prospect journey, top to bottom: ads lead to an instant lead form, then the funnel; past patients (database reactivation) and social media with DMs come in alongside. Every lead reaches the AI visit agent (text and voice), which books the visit, then the new patient, then a Google review. Unbooked leads, no-shows and finished care loop back into reactivation.">
           <defs>
             <linearGradient id="agentFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16306e"/><stop offset="1" stop-color="#1b1f5e"/></linearGradient>
             <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -620,48 +645,63 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
             <marker id="ahr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f5a524"/></marker>
           </defs>
 
-          <!-- forward flow -->
-          <path id="f1" class="flow" d="M110 132 C110 190, 200 190, 215 236" marker-end="url(#ah)"/>
-          <path id="f2" class="flow" d="M300 132 L300 236" marker-end="url(#ah)"/>
-          <path id="f3" class="flow" d="M490 132 C490 190, 400 190, 385 236" marker-end="url(#ah)"/>
-          <path id="f4" class="flow" d="M300 372 L300 476" marker-end="url(#ah)"/>
-          <path id="f5" class="flow" d="M300 572 L300 676" marker-end="url(#ah)"/>
-          <text class="lbl" x="314" y="430">{{FLOW_BOOK_LBL}}</text>
-          <text class="lbl" x="314" y="630">shows up, starts care</text>
+          <!-- journey, top to bottom: sources -> (ad: lead form -> funnel) -> agent -> booked -> patient -> review -->
+          <path id="f1" class="flow" data-n="src1" d="M105 112 L105 300 C105 350, 160 350, 190 382" marker-end="url(#ah)"/>
+          <path id="f2a" class="flow" data-n="src2 form" d="M300 112 L300 152" marker-end="url(#ah)"/>
+          <path id="f2b" class="flow" data-n="form funnel" d="M300 224 L300 264" marker-end="url(#ah)"/>
+          <path id="f2c" class="flow" data-n="funnel" d="M300 336 L300 382" marker-end="url(#ah)"/>
+          <path id="f3" class="flow" data-n="src3" d="M495 112 L495 300 C495 350, 450 350, 430 382" marker-end="url(#ah)"/>
+          <path id="f4" class="flow" data-n="agent booked" d="M300 506 L300 546" marker-end="url(#ah)"/>
+          <path id="f5" class="flow" data-n="booked win" d="M300 626 L300 666" marker-end="url(#ah)"/>
+          <path id="f6" class="flow" data-n="win review" d="M300 746 L300 786" marker-end="url(#ah)"/>
+          <text class="lbl" data-n="src2 form" x="314" y="138">{{FLOW_AD_LBL}}</text>
+          <text class="lbl" data-n="form funnel" x="314" y="250">{{FLOW_FORM_LBL}}</text>
+          <text class="lbl" data-n="funnel" x="314" y="368">{{FLOW_LEAD_LBL}}</text>
+          <text class="lbl" data-n="src1" x="112" y="250">texts old patients</text>
+          <text class="lbl" data-n="src3" x="503" y="250">answers DMs</text>
+          <text class="lbl" data-n="agent booked" x="314" y="532">{{FLOW_BOOK_LBL}}</text>
+          <text class="lbl" data-n="booked win" x="314" y="652">shows up, starts care</text>
+          <text class="lbl" data-n="win review" x="314" y="772">great visit, review asked</text>
 
           <!-- recycle lane: everything that doesn't convert goes back into reactivation -->
-          <path id="r1" class="flow rec" d="M130 306 L40 306"/>
-          <path id="r2" class="flow rec" d="M160 524 L40 524"/>
-          <path id="r3" class="flow rec" d="M160 724 L40 724"/>
-          <path id="r0" class="flow rec" d="M40 800 L40 150" marker-end="url(#ahr)"/>
-          <path class="flow rec" d="M40 800 L40 724"/>
-          <text class="lbl rec" x="46" y="296">unbooked</text>
-          <text class="lbl rec" x="56" y="514">no-show</text>
-          <text class="lbl rec" x="56" y="714">care ends</text>
-          <text class="lbl rec" x="22" y="836" text-anchor="start">recycled into reactivation, never lost</text>
+          <path id="r1" class="flow rec" data-n="src1" d="M130 446 L40 446"/>
+          <path id="r2" class="flow rec" data-n="src1" d="M160 588 L40 588"/>
+          <path id="r3" class="flow rec" data-n="src1" d="M160 828 L40 828"/>
+          <path id="r0" class="flow rec" data-n="src1" d="M40 900 L40 116" marker-end="url(#ahr)"/>
+          <text class="lbl rec" data-n="src1" x="46" y="436">unbooked</text>
+          <text class="lbl rec" data-n="src1" x="56" y="578">no-show</text>
+          <text class="lbl rec" data-n="src1" x="56" y="818">care ends</text>
+          <text class="lbl rec" data-n="src1" x="22" y="936" text-anchor="start">recycled into reactivation, checked in every 90 days</text>
 
           <!-- nodes -->
-          <g class="node src"><rect x="20" y="20" width="180" height="112" rx="12"/><text class="t" x="110" y="64">Database</text><text class="t" x="110" y="88">Reactivation</text><text class="s" x="110" y="114">old leads + patients</text></g>
-          <g class="node src"><rect x="210" y="20" width="180" height="112" rx="12"/><text class="t" x="300" y="64">{{SRC2_T1}}</text><text class="t" x="300" y="88">{{SRC2_T2}}</text><text class="s" x="300" y="114">{{SRC2_S}}</text></g>
-          <g class="node src"><rect x="400" y="20" width="180" height="112" rx="12"/><text class="t" x="490" y="64">Missed</text><text class="t" x="490" y="88">Calls</text><text class="s" x="490" y="114">instant text-back</text></g>
-          <g class="node agent"><rect x="130" y="240" width="340" height="132" rx="14"/><text class="t" x="300" y="292" style="font-size:25px">AI Visit Agent</text><text class="s" x="300" y="322">texts back in seconds, 24/7</text><text class="s" x="300" y="347">{{NODE_AGENT_CHANNELS}}</text></g>
-          <g class="node"><rect x="160" y="480" width="280" height="92" rx="12"/><text class="t" x="300" y="520">{{NODE_BOOKED}}</text><text class="s" x="300" y="548">reminders cut no-shows</text></g>
-          <g class="node win"><rect x="160" y="680" width="280" height="92" rx="12"/><text class="t" x="300" y="720">New Patient</text><text class="s" x="300" y="748">at {{BUSINESS_SHORT}}</text></g>
+          <g class="node src" data-n="src1"><rect x="20" y="20" width="170" height="92" rx="12"/><text class="t" x="105" y="52">Database</text><text class="t" x="105" y="76">Reactivation</text><text class="s" x="105" y="99">old leads + patients</text></g>
+          <g class="node src" data-n="src2"><rect x="215" y="20" width="170" height="92" rx="12"/><text class="t" x="300" y="52">{{SRC2_T1}}</text><text class="t" x="300" y="76">{{SRC2_T2}}</text><text class="s" x="300" y="99">{{SRC2_S}}</text></g>
+          <g class="node src" data-n="src3"><rect x="410" y="20" width="170" height="92" rx="12"/><text class="t" x="495" y="52">{{SRC3_T1}}</text><text class="t" x="495" y="76">{{SRC3_T2}}</text><text class="s" x="495" y="99">{{SRC3_S}}</text></g>
+          <g class="node" data-n="form"><rect x="200" y="156" width="200" height="68" rx="12"/><text class="t" x="300" y="187">{{NODE_FORM_T}}</text><text class="s" x="300" y="210">{{NODE_FORM_S}}</text></g>
+          <g class="node" data-n="funnel"><rect x="200" y="268" width="200" height="68" rx="12"/><text class="t" x="300" y="299">{{NODE_FUNNEL_T}}</text><text class="s" x="300" y="322">{{NODE_FUNNEL_S}}</text></g>
+          <g class="node agent" data-n="agent"><rect x="130" y="386" width="340" height="120" rx="14"/><text class="t" x="300" y="434" style="font-size:25px">AI Visit Agent</text><text class="s" x="300" y="462">{{NODE_AGENT_LINE}}</text><text class="s" x="300" y="486">{{NODE_AGENT_CHANNELS}}</text></g>
+          <g class="node" data-n="booked"><rect x="160" y="550" width="280" height="76" rx="12"/><text class="t" x="300" y="584">{{NODE_BOOKED}}</text><text class="s" x="300" y="608">reminders cut no-shows</text></g>
+          <g class="node win" data-n="win"><rect x="160" y="670" width="280" height="76" rx="12"/><text class="t" x="300" y="704">New Patient</text><text class="s" x="300" y="728">at {{BUSINESS_SHORT}}, outcome tracked</text></g>
+          <g class="node win" data-n="review"><rect x="160" y="790" width="280" height="76" rx="12"/><text class="t" x="300" y="824">Google Review</text><text class="s" x="300" y="848">asked after a great visit</text></g>
 
           <!-- moving leads -->
-          <circle class="dot" r="6"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#f1"/></animateMotion></circle>
-          <circle class="dot" r="6"><animateMotion dur="2.2s" begin=".6s" repeatCount="indefinite"><mpath href="#f2"/></animateMotion></circle>
-          <circle class="dot" r="6"><animateMotion dur="2.6s" begin="1.2s" repeatCount="indefinite"><mpath href="#f3"/></animateMotion></circle>
-          <circle class="dot" r="6"><animateMotion dur="2s" begin=".3s" repeatCount="indefinite"><mpath href="#f4"/></animateMotion></circle>
-          <circle class="dot" r="6"><animateMotion dur="2s" begin="1.1s" repeatCount="indefinite"><mpath href="#f5"/></animateMotion></circle>
+          <circle class="dot" r="6"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#f1"/></animateMotion></circle>
+          <circle class="dot" r="6"><animateMotion dur="1.4s" begin=".2s" repeatCount="indefinite"><mpath href="#f2a"/></animateMotion></circle>
+          <circle class="dot" r="6"><animateMotion dur="1.4s" begin=".6s" repeatCount="indefinite"><mpath href="#f2b"/></animateMotion></circle>
+          <circle class="dot" r="6"><animateMotion dur="1.6s" begin="1s" repeatCount="indefinite"><mpath href="#f2c"/></animateMotion></circle>
+          <circle class="dot" r="6"><animateMotion dur="3s" begin="1.2s" repeatCount="indefinite"><mpath href="#f3"/></animateMotion></circle>
+          <circle class="dot" r="6"><animateMotion dur="1.6s" begin=".3s" repeatCount="indefinite"><mpath href="#f4"/></animateMotion></circle>
+          <circle class="dot" r="6"><animateMotion dur="1.6s" begin="1.1s" repeatCount="indefinite"><mpath href="#f5"/></animateMotion></circle>
+          <circle class="dot" r="6"><animateMotion dur="1.6s" begin=".7s" repeatCount="indefinite"><mpath href="#f6"/></animateMotion></circle>
           <circle class="dot rec" r="5"><animateMotion dur="1.4s" begin=".4s" repeatCount="indefinite"><mpath href="#r1"/></animateMotion></circle>
           <circle class="dot rec" r="5"><animateMotion dur="1.6s" begin="1s" repeatCount="indefinite"><mpath href="#r2"/></animateMotion></circle>
           <circle class="dot rec" r="5"><animateMotion dur="1.6s" begin="1.6s" repeatCount="indefinite"><mpath href="#r3"/></animateMotion></circle>
-          <circle class="dot rec" r="5"><animateMotion dur="3.6s" repeatCount="indefinite"><mpath href="#r0"/></animateMotion></circle>
-          <circle class="dot rec" r="5"><animateMotion dur="3.6s" begin="1.8s" repeatCount="indefinite"><mpath href="#r0"/></animateMotion></circle>
+          <circle class="dot rec" r="5"><animateMotion dur="4.2s" repeatCount="indefinite"><mpath href="#r0"/></animateMotion></circle>
+          <circle class="dot rec" r="5"><animateMotion dur="4.2s" begin="2.1s" repeatCount="indefinite"><mpath href="#r0"/></animateMotion></circle>
         </svg>
       </div>
-      <div class="map-steps">
+      <div class="map-steps" id="mapSteps">
+        <div class="ctl"><button class="play" id="mapPlay" type="button">&#9654; Walk through the flow</button><button class="nav" id="mapPrev" type="button" aria-label="Previous step">&#8249;</button><button class="nav" id="mapNext" type="button" aria-label="Next step">&#8250;</button><span class="hint">Click a step or use the arrows</span></div>
         {{MAP_STEPS}}
       </div>
     </div>
@@ -716,7 +756,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
     <div class="reveal">
       {{CHAT_SCENARIOS_HTML}}
       <div class="chat" id="chat">
-        <div class="chat-h"><div class="av">{{CHAT_AVATAR}}</div><div><div class="nm">{{BUSINESS}}</div><div class="st"><i></i> <span id="chatSt">Patient coordinator · replies instantly</span></div></div></div>
+        <div class="chat-h"><div class="av">{{CHAT_AVATAR}}</div><div><div class="nm" id="chatNm">{{BUSINESS}}</div><div class="st"><i></i> <span id="chatSt">Patient coordinator · replies instantly</span></div></div></div>
         <div class="chat-b" id="chatBody"></div>
         <div class="chips" id="chips">{{CHAT_CHIPS}}</div>
         <form class="chat-f" id="chatForm" autocomplete="off"><input id="chatIn" placeholder="Type a message…" maxlength="600" aria-label="Message"><button id="chatSend" aria-label="Send">{{ICON_SEND}}</button></form>
@@ -752,6 +792,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
     </div>
     {{KEYS_REACT}}
     <div class="react">{{REACT_CARDS_HTML}}</div>
+    <div class="sec-div" aria-hidden="true"></div>
     <div class="subh reveal" id="recovery"><span class="ib amb">{{ICON_REFRESH}}</span><div><h3>{{RECOVERY_HEADLINE}}</h3><p>{{RECOVERY_INTRO}}</p></div></div>
     <div class="rec-grid">{{RECOVERY_HTML}}</div>
   </div>
@@ -848,6 +889,37 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
     es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
   }, { threshold: 0.12 });
   document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+
+
+  // System overview walkthrough: highlight one step at a time, light up its nodes in the diagram.
+  (function () {
+    var wrap = document.getElementById('mapSteps'), map = document.getElementById('engineMap');
+    if (!wrap || !map) return;
+    var steps = [].slice.call(wrap.querySelectorAll('.ms')), cur = -1, timer = null;
+    var play = document.getElementById('mapPlay');
+    function show(i) {
+      cur = (i + steps.length) % steps.length;
+      steps.forEach(function (s, k) { s.classList.toggle('on', k === cur); });
+      var names = (steps[cur].getAttribute('data-nodes') || '').split(' ');
+      map.classList.add('focus');
+      map.querySelectorAll('[data-n]').forEach(function (el) {
+        var mine = (el.getAttribute('data-n') || '').split(' ');
+        el.classList.toggle('hl', mine.some(function (n) { return names.indexOf(n) > -1; }));
+      });
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } play.innerHTML = '&#9654; Walk through the flow'; }
+    function start() { show(cur + 1); play.innerHTML = '&#10074;&#10074; Pause'; timer = setInterval(function () { show(cur + 1); }, 4200); }
+    play.addEventListener('click', function () { if (timer) stop(); else start(); });
+    document.getElementById('mapNext').addEventListener('click', function () { stop(); show(cur + 1); });
+    document.getElementById('mapPrev').addEventListener('click', function () { stop(); show(cur < 0 ? 0 : cur - 1); });
+    steps.forEach(function (s, k) { s.addEventListener('click', function (e) { if (e.target.closest('.go')) return; stop(); show(k); }); });
+    document.addEventListener('keydown', function (e) {
+      var r = wrap.getBoundingClientRect();
+      if (r.top > window.innerHeight || r.bottom < 0) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' && e.shiftKey) { stop(); show(cur + 1); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' && e.shiftKey) { stop(); show(cur < 0 ? 0 : cur - 1); }
+    });
+  })();
 
   // Desktop funnel preview: render the funnel at a real 1280px desktop
   // width, scaled down to fit the browser frame.
@@ -1013,8 +1085,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
   var SCEN = {{CHAT_SCENARIOS_JSON}};
   var body = document.getElementById('chatBody'), form = document.getElementById('chatForm');
   var input = document.getElementById('chatIn'), send = document.getElementById('chatSend');
-  var chipsBox = document.getElementById('chips'), stEl = document.getElementById('chatSt'), noteEl = document.getElementById('scenNote');
-  var history = [], busy = false, scenario = 'website', epoch = 0;
+  var nmEl = document.getElementById('chatNm'), BIZ = nmEl ? nmEl.textContent : '', chipsBox = document.getElementById('chips'), stEl = document.getElementById('chatSt'), noteEl = document.getElementById('scenNote');
+  var history = [], busy = false, scenario = 'website', epoch = 0, curScen = null;
 
   function bubble(cls, text) {
     var d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
@@ -1029,13 +1101,52 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
   }
   function start(s) {
     epoch++; busy = false; send.disabled = false; body.innerHTML = '';
-    scenario = s ? s.key : 'website';
+    scenario = s ? s.key : 'website'; curScen = s || null;
     var opener = s ? s.opener : GREETING;
     history = [{ role: 'assistant', content: opener }];
     if (stEl) stEl.textContent = s && s.status ? s.status : 'Patient coordinator · replies instantly';
+    if (nmEl) nmEl.textContent = s && s.agent_name ? s.agent_name + ' · ' + BIZ : BIZ;
     if (noteEl) noteEl.textContent = s && s.note ? s.note : '';
     if (s && s.chips) setChips(s.chips);
-    bubble('a', opener);
+    input.disabled = false;
+    if (s && s.delay_sec != null) { chipsBox.style.visibility = 'hidden'; trigger(s, epoch); }
+    else { chipsBox.style.visibility = 'visible'; bubble('a', opener); }
+  }
+  // The real agent's first text: a lead submits (or a campaign fires), the agent waits delay_sec, then texts by
+  // name. Same here, in real time, with a skip link for a live demo that can't wait.
+  function clock() { return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+  function trigger(s, mine) {
+    input.disabled = true; send.disabled = true;
+    var card = document.createElement('div'); card.className = 'ctrig';
+    card.innerHTML = '<b>' + (s.trigger_label || 'Lead form') + '</b><div class="row"><input maxlength="30" aria-label="First name" value="' + (s.lead_name || 'Jordan') + '"><button type="button">' + (s.trigger_btn || 'Submit') + '</button></div><span>' + (s.trigger_help || 'Change the name if you like.') + '</span>';
+    body.appendChild(card);
+    card.querySelector('button').addEventListener('click', function () {
+      var nm = (card.querySelector('input').value || s.lead_name || 'Jordan').trim().slice(0, 30);
+      var text = s.opener.replace(/\{name\}/g, nm);
+      card.remove();
+      bubble('evt', (s.trigger_event || 'Lead submitted').replace(/\{name\}/g, nm) + ' · ' + clock());
+      var cd = document.createElement('div'); cd.className = 'ctrig';
+      var left = s.delay_sec || 30;
+      cd.innerHTML = '<b>' + (s.agent_name || 'The agent') + ' texts in</b><div class="cd"></div><a>Skip the wait</a>';
+      body.appendChild(cd); body.scrollTop = body.scrollHeight;
+      var num = cd.querySelector('.cd'), done = false;
+      function fmt() { num.textContent = '0:' + (left < 10 ? '0' : '') + left; }
+      function fire() {
+        if (done) return; done = true; clearInterval(iv);
+        if (mine !== epoch) return;
+        cd.remove();
+        var t = bubble('a', ''); t.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+        setTimeout(function () {
+          if (mine !== epoch) return;
+          t.remove(); bubble('ts', 'Text message · ' + clock()); bubble('a', text);
+          history = [{ role: 'assistant', content: text }];
+          input.disabled = false; send.disabled = false; chipsBox.style.visibility = 'visible'; input.focus({ preventScroll: true });
+        }, 1800);
+      }
+      fmt();
+      var iv = setInterval(function () { if (mine !== epoch) { clearInterval(iv); return; } left--; if (left <= 0) fire(); else fmt(); }, 1000);
+      cd.querySelector('a').addEventListener('click', fire);
+    });
   }
   if (SCEN && SCEN.length) {
     document.querySelectorAll('.scen button').forEach(function (b, i) {
@@ -1053,11 +1164,29 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
   function ask(text) {
     text = (text || '').trim();
     if (!text || busy) return;
+    var mine = epoch;
     busy = true; send.disabled = true; input.value = '';
     bubble('u', text); history.push({ role: 'user', content: text });
-    var t = bubble('a', ''); t.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+    // Real agents don't answer instantly: reply_delay_sec (the real client setting is 15s) shows a visible wait,
+    // with a skip link for a live demo that can't wait. Scenarios without it reply after a short human pause.
+    var t = null, note = null, iv = null, dsec = (curScen && curScen.reply_delay_sec) || 0;
+    var typingHtml = '<span class="typing"><span></span><span></span><span></span></span>';
+    var gate = new Promise(function (res) {
+      if (!dsec) { res(); return; }
+      var left = dsec; note = document.createElement('div'); note.className = 'msg ts'; body.appendChild(note);
+      function fin() { clearInterval(iv); res(); }
+      function show() {
+        note.innerHTML = (curScen.agent_name || 'The agent') + ' replies in 0:' + (left < 10 ? '0' : '') + left + ' &middot; <a style="cursor:pointer;text-decoration:underline">skip</a>';
+        note.querySelector('a').onclick = fin; body.scrollTop = body.scrollHeight;
+      }
+      show(); iv = setInterval(function () { if (mine !== epoch) { clearInterval(iv); return; } left--; if (left <= 0) fin(); else show(); }, 1000);
+    }).then(function () {
+      if (mine !== epoch) return;
+      if (note) note.remove();
+      t = bubble('a', ''); t.innerHTML = typingHtml;
+    });
     var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
-    var mine = epoch;  // a scenario switch mid-request discards the stale reply
+    var sentAt = Date.now();  // a scenario switch mid-request discards the stale reply
     fetch('/lp/' + encodeURIComponent(SLUG) + '/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: history, timezone: tz, scenario: scenario })
@@ -1072,20 +1201,26 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
       // Simulated actions (booked, handed to the team ...) follow as notes.
       history.push({ role: 'assistant', content: d.reply });
       var parts = (d.replies && d.replies.length) ? d.replies : [d.reply];
-      t.textContent = parts[0];
-      return parts.slice(1).reduce(function (p, part) {
-        return p.then(function () {
-          if (mine !== epoch) return;
-          var n = bubble('a', ''); n.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
-          return new Promise(function (res) { setTimeout(function () { n.textContent = part; body.scrollTop = body.scrollHeight; res(); }, 900); });
-        });
-      }, Promise.resolve()).then(function () {
+      // Human pacing: the agent "reads", then types each text at a believable speed.
+      var wait = function (ms) { return new Promise(function (res) { setTimeout(res, ms); }); };
+      var pace = function (txt) { return Math.min(4200, 1100 + txt.length * 30); };
+      return gate.then(function () { return wait(dsec ? 0 : Math.max(0, 1500 + Math.random() * 900 - (Date.now() - sentAt))); }).then(function () { return wait(pace(parts[0])); }).then(function () {
+        if (mine !== epoch || !t) return;
+        t.textContent = parts[0];
+        return parts.slice(1).reduce(function (p, part) {
+          return p.then(function () {
+            if (mine !== epoch) return;
+            var n = bubble('a', ''); n.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+            return wait(pace(part)).then(function () { if (mine !== epoch) return; n.textContent = part; body.scrollTop = body.scrollHeight; });
+          });
+        }, Promise.resolve());
+      }).then(function () {
         if (mine !== epoch) return;
         (d.events || []).forEach(function (ev) { bubble('evt ' + (ev.type || ''), ev.text); });
       });
     }).catch(function (e) {
       if (mine !== epoch) return;
-      t.remove(); history.pop();
+      clearInterval(iv); if (t) t.remove(); if (note) note.remove(); history.pop();
       bubble('sys', e.message === 'slow' ? 'Lots of messages at once. Give it a minute and try again.'
         : 'The live agent runs on the published blueprint link. Open that link to chat with it.');
     }).finally(function () { if (mine !== epoch) return; busy = false; send.disabled = false; body.scrollTop = body.scrollHeight; });

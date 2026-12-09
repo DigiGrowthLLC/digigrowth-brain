@@ -458,35 +458,46 @@ def main():
             {"icon": "chart", "title": "Your real cost per patient", "text": "Ad spend against deal value, so you know what a new patient costs and what they bring in."},
             {"icon": "ban", "title": "Fewer bad-fit leads", "text": "Every \"not a fit\" sharpens who we target and what the text agent asks before it books."}]
         uses_html = "".join(f'<div class="bk-b reveal"><span class="ib">{pick_icon(b.get("icon"), "check")}</span><div><h4>{esc(b["title"])}</h4><p>{esc(b["text"])}</p></div></div>' for b in uses)
-        loop = oc.get("loop") or ["Ad", "Lead", "Booked", "Outcome marked", "Review", "Sharper ads"]
-        loop_html = '<div class="oc-loop reveal">' + f'<span class="oc-arr">&rarr;</span>'.join(f'<span>{esc(x)}</span>' for x in loop) + f'<span class="oc-arr">{icon("refresh")}</span></div>'
+        loop = oc.get("loop")  # off by default (Dylan 2026-12-09); give a list of steps to show the strip
+        loop_html = ('<div class="oc-loop reveal">' + f'<span class="oc-arr">&rarr;</span>'.join(f'<span>{esc(x)}</span>' for x in loop) + f'<span class="oc-arr">{icon("refresh")}</span></div>') if loop else ""
         outcomes_html = (f'<div class="oc-wrap">{card}<div class="oc-uses"><h3 class="reveal">{esc(oc.get("uses_title") or "What that one habit does for your marketing")}</h3>{uses_html}</div></div>'
-                         + loop_html + reviews_html)
+                         + loop_html + ('<div class="sec-div" aria-hidden="true"></div>' if reviews_html else '') + reviews_html)
 
     li = lambda pts: "".join(f'<li><span class="ck">{icon("check")}</span><span>{esc(p)}</span></li>' for p in pts)
     js = lambda v: json.dumps(v).replace("</", "<\\/")
     blurbs = d["step_blurbs"]
 
-    # Engine step cards, one per module, linking to its section.
+    # Engine walkthrough (Dylan 2026-12-09): the steps in order, start to finish. Each lights up its nodes in
+    # the diagram (data-nodes) and can be played through; "See it" jumps to the section.
     if growth:
-        steps = ([("ads", "megaphone", "", "Ads bring in new patients"), ("funnel", "funnel", "", "A funnel built to book"),
-                  ("agent", "bot", "", "The AI agent books the visit")]
-                 + ([("voice", "call", "", "The voice agent calls new leads")] if voice_d else [])
-                 + [("reactivation", "database", "amb", "Reactivation + follow-up")]
-                 + ([("social", "instagram", "", "Social media backs up the ads")] if social_d else []))
+        steps = ([("ads", "megaphone", "", "Ads bring in new patients", "src2 form"), ("funnel", "funnel", "", "A funnel built to book", "form funnel"),
+                  ("agent", "bot", "", "No answer? The text agent steps in" if voice_d else "The AI agent books the visit", "agent")]
+                 + ([("voice", "call", "", "The AI voice agent calls first", "agent")] if voice_d else [])
+                 + [("reactivation", "database", "amb", "Reactivation + follow-up", "src1")]
+                 + ([("social", "instagram", "", "Social media backs up the ads", "src3")] if social_d else []))
     else:
-        steps = ([("funnel", "funnel", "", (d.get("funnel") or {}).get("step_title") or "A booking page built to convert")] if has_funnel else []) + [
-                 ("agent", "bot", "", "The AI text agent replies to every inquiry"), ("reactivation", "database", "amb", "Reactivation + follow-up")]
+        steps = ([("funnel", "funnel", "", (d.get("funnel") or {}).get("step_title") or "A booking page built to convert", "form funnel")] if has_funnel else []) + [
+                 ("agent", "bot", "", "The AI text agent replies to every inquiry", "agent"), ("reactivation", "database", "amb", "Reactivation + follow-up", "src1")]
     # Reactivation and recovery were two steps before 2026-11-22; an older json's two blurbs are joined.
     ri = [sid for sid, *_ in steps].index("reactivation")
     if len(blurbs) == len(steps) + 1:
         blurbs = blurbs[:ri] + [blurbs[ri].rstrip(". ") + ". " + blurbs[ri + 1]] + blurbs[ri + 2:]
     if len(blurbs) != len(steps):
         warnings.append(f"step_blurbs has {len(blurbs)} entries, the {package} package needs {len(steps)}")
+    if outcomes_html:  # last step: visits tracked, review asked (an optional 7th blurb, else the default)
+        extra = blurbs[len(steps)] if len(blurbs) > len(steps) else "Real results sharpen the ads, then 5-star reviews follow"
+        blurbs = list(blurbs[:len(steps)]) + [extra]
+        steps = steps + [("outcomes", "chart", "grn", "Every visit tracked, reviews asked", "win review")]
+    # Prospect-journey order (Dylan 2026-12-09): every lead source first (ads + funnel, social, reactivation),
+    # then the agent (text, voice), then outcomes.
+    blurbs = list(blurbs) + [""] * (len(steps) - len(blurbs))
+    order = ["ads", "funnel", "social", "reactivation", "voice", "agent", "outcomes"]
+    paired = sorted(zip(steps, blurbs), key=lambda sb: order.index(sb[0][0]) if sb[0][0] in order else 99)
+    steps = [sb[0] for sb in paired]; blurbs = [sb[1] for sb in paired]
     map_steps = "".join(
-        f'<a class="ms card reveal" href="#{sid}"><div class="ib {cls}">{icon(ic)}</div><div><h4>{esc(title)}</h4>'
-        f'<p>{esc(blurbs[i] if i < len(blurbs) else "")}</p></div><span class="no">{i + 1:02d}</span></a>'
-        for i, (sid, ic, cls, title) in enumerate(steps))
+        f'<div class="ms card reveal" data-nodes="{nodes}" tabindex="0"><div class="ib {cls}">{icon(ic)}</div><div><h4>{esc(title)}</h4>'
+        f'<p>{esc(blurbs[i] if i < len(blurbs) else "")}</p><a class="go" href="#{sid}">See it &darr;</a></div><span class="no">{i + 1:02d}</span></div>'
+        for i, (sid, ic, cls, title, nodes) in enumerate(steps))
 
     # Sections present, in page order; numbered 01.. after the 00 overview.
     math_d = d.get("math")
@@ -572,10 +583,13 @@ def main():
             prof[k] = asset(prof.get(k))
         info = {"clinic": d["business"], "timezone": bk.get("timezone") or "America/Los_Angeles", "profile": prof,
                 "event_types": [{"id": 1, "slug": "assessment", "max_days_ahead": 14, "location_type": "in_person", **bk["event"]}]}
-        stub = ("<script>(function(){var INFO=" + json.dumps(info).replace("</", "<\\/") + ";"
+        # "open": {"1": [7.5, 17.5], ...} = the clinic's real hours by weekday (Sun 0 ... Sat 6), in hours;
+        # default Mon-Fri 8-6. Without it the demo's open times were invented.
+        openmap = bk.get("open") or {str(i): [8, 18] for i in range(1, 6)}
+        stub = ("<script>(function(){var INFO=" + json.dumps(info).replace("</", "<\\/") + ";var OPEN=" + json.dumps(openmap) + ";"
                 "Element.prototype.scrollIntoView=function(){};"
                 "function days(start,n){var out=[],d=new Date(start+'T12:00:00Z');for(var i=0;i<n;i++){var wd=d.getUTCDay(),ds=d.toISOString().slice(0,10),sl=[];"
-                "if(wd>0&&wd<6){for(var h=8;h<18;h++){var k=(d.getUTCDate()*7+h*3)%5;if(k<2)continue;sl.push(ds+'T'+(h<10?'0':'')+h+':00:00-08:00');}}"
+                "var o=OPEN[wd];if(o){for(var h=o[0];h<o[1];h+=1){var k=(d.getUTCDate()*7+Math.floor(h*2)*3)%5;if(k<2)continue;var hh=Math.floor(h);sl.push(ds+'T'+(hh<10?'0':'')+hh+':'+(h%1?'30':'00')+':00-08:00');}}"
                 "out.push({date:ds,slots:sl});d.setUTCDate(d.getUTCDate()+1);}return out;}"
                 "function res(b,st){return Promise.resolve(new Response(JSON.stringify(b),{status:st||200,headers:{'Content-Type':'application/json'}}));}"
                 "window.fetch=function(u){u=String(u);var p=u.split('/api/')[1]||'';"
@@ -643,9 +657,19 @@ def main():
         "SPEC_MODULES": ("Ads · Funnel · Agent" + (" · Voice" if voice_d else "") + " · Reactivation · Recovery"
                          + (" · Social" if social_d else "")) if growth else (
             ("Funnel · " if has_funnel else "") + "AI Agent · Reactivation · Recovery"),
-        "SRC2_T1": "New Leads" if growth else "New",
-        "SRC2_T2": "from Ads" if growth else "Inquiries",
-        "SRC2_S": "ads → funnel" if growth else "web, Google, referrals",
+        "SRC2_T1": "Meta Ads" if growth else "New",
+        "SRC2_T2": "new patients" if growth else "Inquiries",
+        "SRC2_S": "Facebook + Instagram" if growth else "web, Google, referrals",
+        "FLOW_AD_LBL": "taps Get Offer" if growth else "sends an inquiry",
+        "FLOW_FORM_LBL": "opens the funnel" if growth else "opens booking page",
+        "NODE_FORM_T": "Instant Lead Form" if growth else "Inquiry Form",
+        "NODE_FORM_S": "name, phone, one question" if growth else "web, text, DM, call",
+        "NODE_FUNNEL_T": "Booking Funnel" if growth else "Booking Page",
+        "NODE_FUNNEL_S": "built to book the visit" if growth else "pick a time, book",
+        "SRC3_T1": "Social" if growth and social_d else "Missed", "SRC3_T2": "+ DMs" if growth and social_d else "Calls",
+        "SRC3_S": "posts + DM agent" if growth and social_d else "instant text-back",
+        "NODE_AGENT_LINE": "calls in 3 min, texts if no answer" if voice_d else "texts back in seconds, 24/7",
+        "FLOW_LEAD_LBL": "AI call in 3 min" if voice_d else "instant text",
         "FLOW_BOOK_LBL": "books a visit" if growth else "books a visit",
         "NODE_BOOKED": esc(d.get("booked_node") or ("Booked Visit" if growth else "Booked Visit")),
         "INCLUDED_LABEL": esc(inc.get("label") or "What's included"),
@@ -689,7 +713,7 @@ def main():
         "REACT_HEADLINE": esc(react["headline"]), "REACT_INTRO": esc(react["intro"]),
         "REACT_CARDS_HTML": "".join(react_cards),
         "NODE_AGENT_CHANNELS": esc(d.get("agent_channels") or (
-            "SMS + voice + DMs → books it" if voice_d and social_d else "SMS + voice → books it" if voice_d
+            "voice + SMS + DMs → books it" if voice_d and social_d else "voice + SMS → books it" if voice_d
             else "SMS → books it")),
         "CHAT_SCENARIOS_HTML": scen_html, "CHAT_SCENARIOS_JSON": js(scen),
         "VOICE_HEADLINE": esc((voice_d or {}).get("headline")), "VOICE_INTRO": esc((voice_d or {}).get("intro")),

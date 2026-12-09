@@ -142,7 +142,10 @@ class Builder:
                      "was": o.get("was") or "", "now": o.get("now") or "", "now_num": (o.get("now") or "").lstrip("$"),
                      "spots": str(o["spots"]), "spoken_was": o.get("spoken_was") or "", "spoken_now": o.get("spoken_now") or "",
                      "spoken_spots": o["spoken_spots"]}
-        self.priced = bool(o.get("now"))
+        # "placeholder": true = show example prices like "$XX" on the end card and static, but keep the spoken
+        # takes unpriced (the cached priced takes say real numbers out loud).
+        self.show_price = bool(o.get("now"))
+        self.priced = self.show_price and not o.get("placeholder")
         self._whisper = None
 
     # ------------------------------------------------------------ helpers
@@ -168,6 +171,10 @@ class Builder:
         if not self.generate:
             sys.exit(f"Missing {args[-1]}. Re-run with --generate (fal.ai credit needed) or add the file.")
         run(["python", GEN, *args])
+
+    def rating(self):
+        """The verified Google rating line. "rating": "" in ai_ads means the practice has none yet: no stars anywhere."""
+        return self.c["rating"] if "rating" in self.c else "5.0 on Google"
 
     def white_logo(self):
         out = self.work / "logo_white.png"
@@ -279,7 +286,7 @@ class Builder:
         bg = Image.blend(bg, Image.new("RGB", (W, H), self.CARD), 0.6).convert("RGBA")
         rv = self.c["reviews"][actor["review"]]
         proof = bg.copy()
-        proof.alpha_composite(ov.proof_card(W, H, rv["quote"], rv["attr"], H // 2 + 40))
+        proof.alpha_composite(ov.proof_card(W, H, rv["quote"], rv["attr"], H // 2 + 40, stars=bool(self.rating())))
         proof.convert("RGB").save(self.work / f"{name}-proof.png")
         pv = self.work / f"{name}-proof.mp4"
         self.still(self.work / f"{name}-proof.png", PROOF_S, pv)
@@ -290,7 +297,7 @@ class Builder:
              "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", body])
         o = self.c["offer"]
         ec = self.work / f"{name}-end.png"
-        ov.offer_end_card(Image.open(frame), W, H, o["name"], o.get("was") or "", o.get("now") or "", self.c.get("rating") or "5.0 on Google",
+        ov.offer_end_card(Image.open(frame), W, H, o["name"], o.get("was") or "", o.get("now") or "", self.rating(),
                           self.c["doctor_line"], f"ONLY {o['spots']} SPOTS THIS MONTH", "BOOK NOW",
                           self.c.get("end_footer") or self.c["areas"], logo=self.white_logo(), scarce_color=self.WARM).save(ec)
         endv = self.work / f"{name}-end.mp4"
@@ -337,10 +344,13 @@ class Builder:
         d = ImageDraw.Draw(im)
         TOP = 300
         d.rectangle((0, 0, SW, TOP), fill=CREAM)
-        for i in range(5):
-            ov._star(d, 74 + i * 44, 58, 19, self.ACC)
-        d.text((74 + 5 * 44 + 6, 59), f"{self.c.get('rating') or '5.0 on Google'}  ·  {self.c['areas']}",
-               font=ov.font(ov.SEMI, 32), fill=(110, 95, 80), anchor="lm")
+        if self.rating():
+            for i in range(5):
+                ov._star(d, 74 + i * 44, 58, 19, self.ACC)
+            d.text((74 + 5 * 44 + 6, 59), f"{self.rating()}  ·  {self.c['areas']}",
+                   font=ov.font(ov.SEMI, 32), fill=(110, 95, 80), anchor="lm")
+        else:  # no Google rating yet: areas only, no stars
+            d.text((74, 59), self.c["areas"], font=ov.font(ov.SEMI, 32), fill=(110, 95, 80), anchor="lm")
         fq, y = ov.font(ov.BOLD, 44), 100
         for ln in ov.wrap(d, "“" + self.c["reviews"]["static"]["quote"].strip("“”\"") + "”", fq, SW - 120)[:3]:
             d.text((60, y), ln, font=fq, fill=INK)
@@ -364,7 +374,7 @@ class Builder:
         d.text((54, y0 + 30), o["name"], font=ov.font(ov.BOLD, 54), fill=(255, 255, 255))
         fw, fn2 = ov.font(ov.BOLD, 56), ov.font(ov.BOLD, 92)
         x, yb = 56, y0 + 186
-        if self.priced:
+        if self.show_price:
             d.text((x, yb), o["was"], font=fw, fill=(190, 170, 150), anchor="ls")
             ww = d.textlength(o["was"], font=fw)
             d.line([(x - 6, yb - 12), (x + ww + 6, yb - 38)], fill=self.ACC, width=7)

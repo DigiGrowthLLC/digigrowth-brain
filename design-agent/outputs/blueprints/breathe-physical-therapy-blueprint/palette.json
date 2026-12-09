@@ -1,0 +1,20 @@
+{
+  "body": {
+    "bg": "rgb(234, 234, 238)",
+    "color": "rgb(0, 0, 0)"
+  },
+  "button": {
+    "bg": "rgb(0, 0, 0)",
+    "color": "rgb(255, 255, 255)"
+  },
+  "header": {
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 0)"
+  },
+  "h1": "rgb(255, 255, 255)",
+  "logo_src": "https://images.squarespace-cdn.com/content/v1/6a05027fa41a131f660c7c8c/ea87e4a4-53e8-4b82-97bf-3f05a7e1671e/FullBlack.png?format=1500w",
+  "photo_srcs": [
+    "https://images.squarespace-cdn.com/content/v1/6a05027fa41a131f660c7c8c/49493a74-2dc6-467b-a6f1-eba6fbc9a47d/IMG_0442.jpg?format=1500w"
+  ],
+  "theme_color": null
+}
