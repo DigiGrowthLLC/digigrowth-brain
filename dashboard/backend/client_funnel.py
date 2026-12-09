@@ -199,8 +199,12 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
                        f"ELSE NOT {touched_before} END)")
         in_scope = (f"({_NOT_ACQUISITION.format(col='c.lead_source', tags='c.tags')} OR EXISTS ("
                     f"SELECT 1 FROM reactivation_enrollments re WHERE re.contact_id = c.id AND re.first_touch_at IS NOT NULL))")
+        # An ad-acquired lead (not a reactivated past patient): the only bookings
+        # the ad spend can be charged for (Dylan, 2026-12-09).
+        ad_lead = _NOT_ACQUISITION.format(col='c.lead_source', tags='c.tags')
         appt_rows = await conn.fetch(
             f"""SELECT {self_booked} AS self,
+                       {ad_lead} AS ad_lead,
                        count(*) FILTER (WHERE ar.status != 'canceled') AS booked,
                        count(*) FILTER (WHERE ar.status = 'canceled') AS canceled,
                        count(*) FILTER (WHERE ar.status != 'canceled' AND ar.appointment_at > now()) AS upcoming,
@@ -217,7 +221,7 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
                 WHERE c.client_id = $1 AND NOT c.is_client_anchor AND {_not_test('c.phone')} AND {in_scope}
                   AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.appointment_id = ar.id AND b.excluded)
                   {since('ar.created_at')}
-                GROUP BY 1""", client_id)
+                GROUP BY 1, 2""", client_id)
 
         # Funnel visits that came from the ads (fbclid or a Facebook /
         # Instagram referrer, flagged by the page's beacon). Visits from texts,
@@ -312,8 +316,12 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
     empty = {"booked": 0, "canceled": 0, "upcoming": 0, "shows": 0, "no_shows": 0,
              "awaiting_show": 0, "closed": 0, "not_closed": 0}
     appts = {True: dict(empty), False: dict(empty)}
+    ad_appts = dict(empty)   # bookings by ad-acquired leads, however they booked
     for r in appt_rows:
-        appts[bool(r["self"])] = {k: int(r[k] or 0) for k in empty}
+        for k in empty:
+            appts[bool(r["self"])][k] += int(r[k] or 0)
+            if r["ad_lead"]:
+                ad_appts[k] += int(r[k] or 0)
     a_all = {k: appts[True][k] + appts[False][k] for k in empty}
 
     def chain(stages: list[dict]) -> list[dict]:
@@ -454,14 +462,18 @@ async def build_funnel(client_id: int, period: str = "month", window: tuple | No
         "booked": booked,
         "booked_self": appts[True]["booked"],
         "booked_outreach": appts[False]["booked"],
-        "cost_per_booking": cost(booked),
+        # Ad cost is charged only to bookings by ad-acquired leads. Reactivation
+        # bookings (past patients) are in "booked" but never in the cost KPIs.
+        "booked_ads": ad_appts["booked"],
+        "booked_reactivation": booked - ad_appts["booked"],
+        "cost_per_booking": cost(ad_appts["booked"]),
         "shows": shows,
-        "cost_per_show": cost(shows),
+        "cost_per_show": cost(ad_appts["shows"]),
         "patients": patients,
-        "cost_per_patient": cost(patients),
+        "cost_per_patient": cost(ad_appts["closed"]),
         "prepaid_revenue": round(pay["cents"] / 100, 2) if paid_offer else None,
         "prepaid_count": pay["paid"] if paid_offer else None,
-        "lead_to_booking": _pct(booked, all_leads),
+        "lead_to_booking": _pct(ad_appts["booked"], all_leads),
         "outreach_people": o["total"],
         "outreach_responded": o["responded"],
     }

@@ -100,6 +100,7 @@ says one is missing). Pass the reason for their call too if you already know it.
 - If the lead can't make the time(s) you offered, call check_availability again with after_date \
 set to the day AFTER the day you just offered — never re-offer the same day, and never repeat the \
 exact same times you already gave them.
+- Never ask the same either/or time question twice. If the lead answers an offered pair with a bare "yes", "sure", "ok", "either", "whichever" or just a day ("Thursday"), they have agreed: take the first time you offered (on the day they named, if any) and call propose_appointment right away. When it returns a payment link, text that link in that same reply. Re-asking "9 or 4:30?" after a yes loses the lead.
 - If the lead asks for something outside what you were told, seems upset, asks for a refund or \
 files a complaint, or you're not confident how to respond, call escalate_to_human and write no \
 text at all: the handoff is silent, never tell them someone will follow up.

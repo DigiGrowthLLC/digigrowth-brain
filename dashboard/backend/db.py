@@ -2226,6 +2226,15 @@ async def _create_schema(pool: asyncpg.Pool):
         # Where a Meta lead filled out the form: 'facebook' / 'instagram' (Meta's lead
         # `platform`), so the reactivation voice agent can say "our Instagram lead form".
         await conn.execute("ALTER TABLE contacts ADD COLUMN IF NOT EXISTS lead_platform TEXT")
+        # Which Meta ad / ad set / campaign produced a Meta lead (from the Make relay),
+        # so bookings can be traced back to an ad. Kept out of source_detail, which
+        # the AI agents read as context about the lead.
+        await conn.execute("""
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS ad_id TEXT;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS ad_name TEXT;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS adset_name TEXT;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS campaign_name TEXT;
+        """)
         # Backfill from the tags older leads already carry. Only touches rows
         # with no source yet, so it's a one-time fill that never overwrites.
         await conn.execute("""

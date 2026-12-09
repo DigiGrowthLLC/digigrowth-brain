@@ -90,7 +90,7 @@ def _verify_signature(raw_body: bytes, signature_header: str | None) -> bool:
     return hmac.compare_digest(expected, signature_header.removeprefix("sha256="))
 
 
-_NON_ANSWER_FIELDS = _PHONE_FIELD_NAMES | _EMAIL_FIELD_NAMES | _NAME_FIELD_NAMES | {"page_id", "leadgen_id", "id", "platform"}
+_NON_ANSWER_FIELDS = _PHONE_FIELD_NAMES | _EMAIL_FIELD_NAMES | _NAME_FIELD_NAMES | {"page_id", "leadgen_id", "id", "platform", "ad_id", "ad_name", "adset_name", "campaign_name"}
 
 
 def _platform(value) -> str | None:
@@ -180,8 +180,11 @@ async def _process_lead(client_id: int | None, leadgen_id: str, page_id: str, to
     await _ingest_lead(client_id, leadgen_id, field_data, platform)
 
 
+_AD_META_KEYS = ("ad_id", "ad_name", "adset_name", "campaign_name")
+
+
 async def _ingest_lead(client_id: int | None, leadgen_id: str, field_data: list[dict],
-                       platform: str | None = None) -> str:
+                       platform: str | None = None, ad_meta: dict | None = None) -> str:
     """Shared by both entry points — Meta's own webhook (after the Graph API
     fetch above) and the Make.com relay below (which hands over field_data
     already resolved). Returns a short status string for the Make relay's
@@ -202,6 +205,7 @@ async def _ingest_lead(client_id: int | None, leadgen_id: str, field_data: list[
     email = _extract_field(field_data, _EMAIL_FIELD_NAMES)
     name = _extract_field(field_data, _NAME_FIELD_NAMES)
     answers = _form_answers(field_data)
+    ad_meta = {k: (str((ad_meta or {}).get(k) or "").strip() or None) for k in _AD_META_KEYS}
 
     pool = await get_pool()
     async with pool.acquire() as conn:
@@ -224,10 +228,15 @@ async def _ingest_lead(client_id: int | None, leadgen_id: str, field_data: list[
 
         row = await conn.fetchrow(
             """
-            INSERT INTO contacts (id, business, owner, phone, email, status, client_id, tags, lead_source, form_answers, lead_platform)
-            VALUES ($1, NULL, $2, $3, $4, 'new', $5, ARRAY['meta_lead'], 'meta_form', $6::jsonb, $7)
+            INSERT INTO contacts (id, business, owner, phone, email, status, client_id, tags, lead_source, form_answers, lead_platform,
+                                  ad_id, ad_name, adset_name, campaign_name)
+            VALUES ($1, NULL, $2, $3, $4, 'new', $5, ARRAY['meta_lead'], 'meta_form', $6::jsonb, $7, $8, $9, $10, $11)
             ON CONFLICT (phone) DO UPDATE SET
                 lead_platform = COALESCE(EXCLUDED.lead_platform, contacts.lead_platform),
+                ad_id = COALESCE(EXCLUDED.ad_id, contacts.ad_id),
+                ad_name = COALESCE(EXCLUDED.ad_name, contacts.ad_name),
+                adset_name = COALESCE(EXCLUDED.adset_name, contacts.adset_name),
+                campaign_name = COALESCE(EXCLUDED.campaign_name, contacts.campaign_name),
                 owner      = COALESCE(EXCLUDED.owner, contacts.owner),
                 email      = COALESCE(EXCLUDED.email, contacts.email),
                 form_answers = COALESCE(EXCLUDED.form_answers, contacts.form_answers),
@@ -239,6 +248,7 @@ async def _ingest_lead(client_id: int | None, leadgen_id: str, field_data: list[
             RETURNING *
             """,
             str(uuid.uuid4()), name, phone, email, client_id, json.dumps(answers) if answers else None, platform,
+            ad_meta["ad_id"], ad_meta["ad_name"], ad_meta["adset_name"], ad_meta["campaign_name"],
         )
 
     # Every lead this webhook ever sees came from a paid Meta Lead Ads form
@@ -367,5 +377,6 @@ async def make_leadgen_inbound(request: Request):
         return {"status": "skipped: page not mapped"}
 
     platform = _platform(body.get("platform") or (answers.get("platform") if isinstance(answers, dict) else None))
-    status = await _ingest_lead(client_id, leadgen_id, field_data, platform)
+    ad_meta = {k: body.get(k) or (answers.get(k) if isinstance(answers, dict) else None) for k in _AD_META_KEYS}
+    status = await _ingest_lead(client_id, leadgen_id, field_data, platform, ad_meta)
     return {"status": status}

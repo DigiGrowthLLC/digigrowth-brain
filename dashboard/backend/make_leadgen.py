@@ -87,7 +87,12 @@ def _blueprint(hook_id: int, client_name: str) -> dict:
         raise RuntimeError("DASHBOARD_URL not set — can't build the relay URL.")
     fields = [{"key": "page_id", "value": "{{1.pageId}}"}, {"key": "leadgen_id", "value": "{{1.leadgenId}}"},
               # "fb" / "ig": where they filled out the form (empty if Make doesn't expose it).
-              {"key": "platform", "value": "{{1.platform}}"}]
+              {"key": "platform", "value": "{{1.platform}}"},
+              # Which ad produced the lead (empty if Make doesn't expose it): stored on the
+              # contact so every booking can be traced to an ad.
+              {"key": "ad_id", "value": "{{1.adId}}"}, {"key": "ad_name", "value": "{{1.adName}}"},
+              {"key": "adset_name", "value": "{{1.adsetName}}"},
+              {"key": "campaign_name", "value": "{{1.campaignName}}"}]
     fields += [{"key": f, "value": "{{1.data.%s}}" % f} for f in _LEAD_FIELDS]
     fields.append({"key": "answers_json", "value": "{{2.json}}"})
     return {
