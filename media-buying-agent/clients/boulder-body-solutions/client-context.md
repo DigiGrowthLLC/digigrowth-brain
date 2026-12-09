@@ -17,6 +17,10 @@ These rules override the media-buying skills' defaults for this client.
 - **Imaging (Aaron, 2026-11-10):** many of his patients have degeneration / "wear and tear" on their MRI and still do well. Never imply a *normal* scan is needed or that degeneration rules anyone out. Imaging angles speak to both ("normal" or "wear and tear") and say a scan can't show which muscles are switching on.
 - **Words to avoid:** "root cause", "get back to doing what you love", "unlock your body's potential", "holistic".
 
+## Targets (Dylan, 2026-12-09; read by the daily ad check)
+
+- **Target cost per lead: $15.** Booking target defaults to 3x ($45 per booked visit). The daily ad check (`dashboard/backend/ad_kill_check.py`) uses these to flag ads to pause. Change the number in `CLIENTS` there when it changes here.
+
 ## Offer (approved 2026-11-09, Dylan + Aaron)
 
 **The Why-It-Keeps-Coming-Back Assessment.** $49, normally $120 (his real 60-min session price), paid at booking via the link the AI text agent sends. Overrides the free-consult default for this client: ads, the AI agent and the funnel all sell this offer, with the price included.

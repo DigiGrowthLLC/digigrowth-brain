@@ -318,6 +318,7 @@ worked:
    and pixels in 2026): confirm the client owns their Business Portfolio with admin access for Dylan,
    a second admin on file, pixel + CAPI data also kept in our OS, and ad assets/plan saved in
    `clients/<slug>/`. A restricted account is a lead-flow outage, so say what the fallback is.
+4a. **Target cost per lead (required, Dylan 2026-12-09).** State one number per client, derived from what a booked visit is worth and the share of leads that book, and get Dylan's approval at G6. Write it into `clients/<slug>/client-context.md` "## Targets" and add the client to `CLIENTS` in `dashboard/backend/ad_kill_check.py`. No campaign launches (step 8) until this is set: the daily ad check and every kill decision depend on it.
 5. Budget-reality math: check the requested budget/timeframe against the house format's **$25/day
    minimum** (see 6). If the client's budget can't sustain $25/day for the whole timeframe, say so
    explicitly and give the trade-off (run $25/day and finish early, or extend the timeframe) rather

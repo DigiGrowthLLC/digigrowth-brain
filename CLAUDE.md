@@ -41,6 +41,7 @@ Full-stack client acquisition platform. Stack: React + Vite frontend, FastAPI + 
 - Per-client services + portal intake — `client_services.py`
 - Meta Conversions API + ads-by-booking + optimization stages — `meta_capi.py`, `routers/capi.py`
 - Domains — OS `os.digigrowthllc.com`, portals `portal.digigrowthllc.com`, booking `booking.digigrowthllc.com`, all via the Cloudflare Worker `cloudflare/os-portal-proxy.js`. `DASHBOARD_URL` stays the Railway URL
+- Ad kill check (daily To-Do of ads to pause, never auto-pauses; target CPL must be set per client before launch) — `ad_kill_check.py`, `routers/ad_review.py`
 - Dialer — `dialer_engine.py` + `DialerPanel.jsx` (browser-based Twilio, no local script)
 
 ## External Repos

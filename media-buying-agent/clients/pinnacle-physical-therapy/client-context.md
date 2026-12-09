@@ -13,6 +13,10 @@ Client id 5 in the dashboard. Dr. Brian Murphy, DPT, OCS, ATC, TPI Level 2 (+ St
 - **Copy in Brian's voice** (first person, signed "Brian") is cleared (Dylan, 2026-11-05).
 - **Past ads:** they ran Facebook and Google ads before and felt they weren't worth the money; SEO works for them (~16 inquiries/month). Expect skepticism: report booked, paid visits, not clicks.
 
+## Targets (Dylan, 2026-12-09; read by the daily ad check)
+
+- **Target cost per lead: $15.** Booking target defaults to 3x ($45 per booked visit). The daily ad check (`dashboard/backend/ad_kill_check.py`) uses these to flag ads to pause. Change the number in `CLIENTS` there when it changes here.
+
 ## Offer (approved by Dylan 2026-11-05, campaign G5)
 - Golf ads call it the **"$49 Pain-Free Golf Visit"**: the same $49 Discovery Visit and Calendly link, framed for golfers. Not back-only (Dylan): it covers whatever pain or stiffness is limiting their game (back, shoulder, hip, knee, elbow).
 - Anchor "a full evaluation is normally $150"; only 10 a month; paid at booking; in person at Cantrell Rd.

@@ -45,7 +45,8 @@ async def ads_by_booking(client_id: int):
         rows = await conn.fetch(
             rf"""
             WITH leads AS (
-                SELECT ad_id, max(ad_name) AS ad_name, right(regexp_replace(phone, '\D', '', 'g'), 10) AS p10
+                SELECT ad_id, max(ad_name) AS ad_name, right(regexp_replace(phone, '\D', '', 'g'), 10) AS p10,
+                       min(created_at) AS lead_at
                 FROM contacts WHERE client_id = $1 AND ad_id IS NOT NULL AND {_not_test('phone')}
                 GROUP BY ad_id, right(regexp_replace(phone, '\D', '', 'g'), 10)
             ), bk AS (
@@ -55,7 +56,9 @@ async def ads_by_booking(client_id: int):
                 GROUP BY 1
             )
             SELECT l.ad_id, max(l.ad_name) AS ad_name, count(*) AS leads,
-                   count(bk.p10) AS booked, count(*) FILTER (WHERE bk.paid) AS paid
+                   count(bk.p10) AS booked, count(*) FILTER (WHERE bk.paid) AS paid,
+                   count(*) FILTER (WHERE l.lead_at < now() - interval '7 days') AS mature_leads,
+                   count(bk.p10) FILTER (WHERE l.lead_at < now() - interval '7 days') AS mature_booked
             FROM leads l LEFT JOIN bk ON bk.p10 = l.p10
             GROUP BY l.ad_id ORDER BY leads DESC
             """, client_id)
