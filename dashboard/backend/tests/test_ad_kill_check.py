@@ -97,4 +97,4 @@ def test_ceiling_spares_an_ad_slightly_over_target():
     # $17 CPL on $3x spend vs $15 target: close enough to keep watching, not kill.
     c = {"cpl": 15.0}
     assert k.judge(ad(spend=119, impressions=2600, link_clicks=40, leads=7), c)["verdict"] == "watch"
-    assert k.judge(ad(spend=119, impressions=2600, link_clicks=40, leads=5), c)["verdict"] == "kill"
+    assert k.judge(ad(spend=119, impressions=2600, link_clicks=40, leads=3), c)["verdict"] == "kill"

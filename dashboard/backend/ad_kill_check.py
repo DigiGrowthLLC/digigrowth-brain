@@ -11,7 +11,7 @@ Rules (see docs/systems.md "Ad kill check"). T = the client's target cost per le
   Kill 3     : >= 3,000 impressions and (link CTR < 0.5% or, for video, hook rate < 20%).
   Kill 4     : >= 10 leads older than 7 days (they have had time to book) and zero bookings.
 Booking rate: bookings / leads per ad, shown on the To-Do; only leads older than 7 days count toward it.
-  Ceiling    : spend >= 3T and cost per lead above 1.5T.
+  Ceiling    : spend >= 3T and cost per lead above 2T.
 Stop condition: the check does nothing after STOP_DATE (30-day test window from 2026-12-09).
 """
 import os
@@ -75,8 +75,8 @@ def judge(ad: dict, cfg: dict) -> dict:
     mature = ad.get("mature_leads", 0)
     if mature >= 10 and booked == 0:
         reasons.append(f"{mature} leads older than {BOOKING_LAG_DAYS} days and no bookings")
-    if spend >= 3 * t and cpl and cpl > 1.5 * t and not reasons:
-        reasons.append(f"spent ${spend:.0f} (3x target) and cost per lead ${cpl:.0f} is still over 1.5x the ${t:.0f} target")
+    if spend >= 3 * t and cpl and cpl > 2 * t and not reasons:
+        reasons.append(f"spent ${spend:.0f} (3x target) and cost per lead ${cpl:.0f} is still over 2x the ${t:.0f} target")
     if reasons:
         return {"verdict": "kill", "reasons": reasons}
 
