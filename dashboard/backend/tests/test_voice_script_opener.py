@@ -15,7 +15,7 @@ def _opener_section() -> str:
 
 def test_opener_does_not_name_offer_or_price():
     s = _opener_section()
-    assert "I saw you filled out our <platform> form, something" in s
+    assert "I'm reaching out because you put your info in on a <platform>" in s
     assert "form for <offer>" not in s
 
 
