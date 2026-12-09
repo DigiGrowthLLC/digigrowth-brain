@@ -1961,9 +1961,12 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                         try:
                             if await lead_flags.is_opted_out(client_id, from_phone):
                                 raise RuntimeError("number opted out of texts")
-                            await client_sms.send_client_sms(
-                                client_id, from_phone,
-                                f"Here's the link to lock in your visit: {res['link']}", stage="ai_reply")
+                            # False = skipped silently (Unqualified / STOP / care stage):
+                            # the agent must not tell them a text is on its way.
+                            if not await client_sms.send_client_sms(
+                                    client_id, from_phone,
+                                    f"Here's the link to lock in your visit: {res['link']}", stage="ai_reply"):
+                                raise RuntimeError("text skipped (lead flagged), nothing was sent")
                         except Exception as e:
                             print(f"[response_ai] voice pay-link text failed for client={client_id}: {e}", flush=True)
                             return (

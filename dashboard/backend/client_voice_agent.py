@@ -1025,11 +1025,13 @@ async def run_function(name: str, args: dict, call: dict) -> str:
                 await _tag_dnc(conn, client_id, phone)
         if row["source"] != "test":
             await response_ai._execute_tool(client_id, phone, "close_conversation", {"reason": args.get("reason") or "Not interested (call)"})
-        return "Done. Thank them warmly and end the call."
+        return ("Done. Say ONE short goodbye line (e.g. \"Okay, no problem. Take care.\"), then call end_call "
+                "right away in that same turn. Don't wait for a reply.")
     if name == "mark_unqualified":
         if row["source"] != "test":
             await response_ai._execute_tool(client_id, phone, "mark_unqualified", args)
-        return "Tagged. Close politely and end the call."
+        return ("Tagged. Say ONE short, polite goodbye line, then call end_call right away in that same turn. "
+                "Don't wait for a reply.")
     if name == "escalate_to_human":
         if row["source"] == "test":
             return "(Test call: no escalation sent.) Tell them someone from the clinic will reach out."
@@ -1262,6 +1264,11 @@ How the call goes:
   way, and ask if there's anything else you can help with. Then STOP and wait for their answer; never
   say goodbye in the same turn as that question. Only after they say they're done, say a short, plain
   goodbye ("Okay, see you Tuesday. Take care.") and call end_call. Never hang up right after confirming.
+- ENDING A CALL: say one short goodbye, then call end_call in that same turn. Whatever they say after
+  your goodbye ("thank you", "bye", "you too", "okay", unclear audio) does NOT get a reply: never say
+  "you're welcome", "take care" or any second goodbye. If you somehow get another turn after saying
+  goodbye, call end_call at once with no words. Not-interested / wrong-number / unqualified calls end
+  this way too: one short line, then end_call.
 """
 
 

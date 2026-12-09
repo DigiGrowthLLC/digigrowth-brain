@@ -200,7 +200,7 @@ CONVERSATIONAL_STAGES = (None, "ai_reply", "manual_reply", "meta_lead_opener", "
 
 
 async def send_client_sms(client_id: int, to_number: str, body: str, stage: str | None = None,
-                          manual: bool = False) -> None:
+                          manual: bool = False) -> bool:
     """Sends from the client's own provisioned number, via their own subaccount.
 
     Automated sends (everything except a reply the client types in the portal
@@ -209,7 +209,11 @@ async def send_client_sms(client_id: int, to_number: str, body: str, stage: str 
 
     A manual send is logged with stage 'manual_reply' (response AI replies use
     'ai_reply'), so a human's text can be told apart from the agent's — the
-    response AI learns from those (client_ai_lessons.py)."""
+    response AI learns from those (client_ai_lessons.py).
+
+    Returns True if the text was handed to Twilio, False if an automated send
+    was skipped (Unqualified / care stage / STOP). Callers that tell a person
+    "I just texted you" (the voice agent) must check it."""
     if manual and stage is None:
         stage = "manual_reply"
     # Stored numbers come in every format ("'+13035073442" from a spreadsheet
@@ -220,16 +224,16 @@ async def send_client_sms(client_id: int, to_number: str, body: str, stage: str 
     import lead_flags
     if not manual and await lead_flags.is_unqualified(client_id, phone=to_number):
         print(f"[client_sms] {to_number} (client={client_id}) is tagged Unqualified — skipping automated SMS ({stage or 'reply'})")
-        return
+        return False
     if not manual and stage:
         import care_stage
         cs = await care_stage.stage_for_phone(client_id, to_number)
         if care_stage.blocks_marketing(stage, cs):
             print(f"[client_sms] {to_number} (client={client_id}) is care stage {cs!r} — skipping marketing SMS ({stage})")
-            return
+            return False
     if not manual and await lead_flags.is_opted_out(client_id, to_number):
         print(f"[client_sms] {to_number} (client={client_id}) texted STOP — skipping automated SMS ({stage or 'reply'})")
-        return
+        return False
     pool = await get_pool()
     async with pool.acquire() as conn:
         config = await conn.fetchrow(
@@ -283,3 +287,4 @@ async def send_client_sms(client_id: int, to_number: str, body: str, stage: str 
     if stage == "manual_reply":
         import client_ai_lessons
         await client_ai_lessons.record_human_reply(client_id, to_number, body)
+    return True

@@ -30,3 +30,11 @@ def test_confused_and_wrong_person_rules_present():
 def test_react_script_still_builds():
     r = cva._react_rules()
     assert "- Call screener" in r and "How you sound" in r
+
+
+def test_goodbye_ends_the_call_without_a_second_reply():
+    r = cva._VOICE_RULES
+    assert "ENDING A CALL" in r and "does NOT get a reply" in r
+    assert "you're welcome" in r  # named as the thing not to say
+    # the react agent reuses the tail of these rules, so it gets the same ending
+    assert "ENDING A CALL" in cva._react_rules()
