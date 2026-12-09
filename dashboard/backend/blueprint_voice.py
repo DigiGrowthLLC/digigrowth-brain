@@ -34,7 +34,7 @@ import blueprint_chat
 import client_voice_agent as va
 from db import get_pool
 
-DEMO_VERSION = "2026-11-22.2"  # bump to force every demo agent to re-sync
+DEMO_VERSION = "2026-12-09.1"  # bump to force every demo agent to re-sync
 MAX_CALL_MS = 6 * 60 * 1000
 
 _IP_LIMIT = (4, 3600)     # 4 demo calls per IP per hour
@@ -44,7 +44,10 @@ _hits: dict[str, deque] = defaultdict(deque)
 # A demo has no client yet, so it copies Advantage Therapy's live voice agent
 # (Dylan, 2026-11-22: the demo "doesn't sound anything like the original";
 # Advantage = client 4's client_marketing_config: 11labs-Kate, speed 1.2, tuned style, "Jamie").
-_DEMO_CFG = {"voice_id": "11labs-Kate", "voice_speed": 1.2, "voice_style": "tuned", "voice_agent_name": "Jamie"}
+# Dylan, 2026-12-09: the Advantage copy (speed 1.2 + the tuned v3 style) sounded robotic at the start, went
+# high-pitched and sped up mid-call. The demo now uses the stock style at normal speed, as "Maddie" (the
+# assistant name every blueprint text uses).
+_DEMO_CFG = {"voice_id": "11labs-Kate", "voice_speed": 1.0, "voice_style": "stock", "voice_agent_name": "Maddie"}
 
 ISSUES = {
     "back": "lower back pain", "knee": "knee pain", "shoulder": "shoulder pain",
@@ -187,7 +190,7 @@ async def create_web_call(slug: str, requested: dict) -> dict:
     now = datetime.now(tz)
     body = {
         "agent_id": agent_id,
-        "metadata": {"blueprint": slug, "tz": tz.key},
+        "metadata": {"blueprint": slug, "tz": tz.key, "hours": await _hours_marker(slug)},
         "retell_llm_dynamic_variables": {
             "agent_name": va.agent_name(_DEMO_CFG),
             "clinic_name": business,
@@ -201,16 +204,28 @@ async def create_web_call(slug: str, requested: dict) -> dict:
     return await va._retell("POST", "/v3/create-web-call", body)
 
 
+async def _hours_marker(slug: str) -> str:
+    """The page's [[hours: ...]] marker (its real open days/times), '' if none."""
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        ctx = await conn.fetchval("SELECT chat_context FROM landing_pages WHERE slug = $1", slug)
+    m = blueprint_chat._HOURS_RE.search(ctx or "")
+    return m.group(0) if m else ""
+
+
 def run_function(name: str, args: dict, call: dict) -> str:
     """Simulated results for the demo agent's tools."""
     g = lambda k: str(args.get(k) or "").strip()
-    tz = blueprint_chat._tz((call.get("metadata") or {}).get("tz"))
+    meta = call.get("metadata") or {}
+    tz = blueprint_chat._tz(meta.get("tz"))
+    hours = blueprint_chat.parse_hours(str(meta.get("hours") or ""))
+    if hours:  # the clinic's real hours and timezone
+        tz = blueprint_chat._tz(hours[0])
     if name == "check_availability":
-        return blueprint_chat._fake_slots(tz, g("after_date"))
+        return blueprint_chat._fake_slots(tz, g("after_date"), hours[1] if hours else None)
     if name == "book_appointment":
         when = blueprint_chat._when(g("date"), g("time"))
-        return (f"Booked {when}. It's a paid visit, so a text is on its way now with a link to pay and lock in the "
-                "spot. Tell them that.")
+        return f"Booked {when}. A confirmation text is on its way now. Tell them that."
     if name == "schedule_callback":
         return f"Callback scheduled for {blueprint_chat._when(g('date'), g('time'))}."
     if name == "mark_not_interested":

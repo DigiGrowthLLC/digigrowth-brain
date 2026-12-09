@@ -197,7 +197,10 @@ function infoPanel(clinic, ev, prof, headline) {
   const [li, lt] = locLine(ev);
   const avatar = prof.photo_url ? `<img class="avatar" src="${esc(prof.photo_url)}" alt="">` : "";
   // hide_price: blueprint demos show the visit without a price (patient offer not chosen yet, 2026-12-03).
-  const price = ev.hide_price ? "" : ev.price_cents > 0
+  // price_label / anchor_label: blueprint demos show placeholder text like "$XX" instead of a real price (2026-12-09).
+  const price = ev.hide_price ? "" : ev.price_label
+    ? `<div>${ICON.tag}<span class="price">${esc(ev.price_label)}${ev.anchor_label ? `<span class="was">normally <s>${esc(ev.anchor_label)}</s></span>` : ""}</span></div>`
+    : ev.price_cents > 0
     ? `<div>${ICON.tag}<span class="price">${money(ev.price_cents)}${ev.anchor_price_cents > ev.price_cents ? `<span class="was">normally <s>${money(ev.anchor_price_cents)}</s></span>` : ""}</span></div>`
     : `<div>${ICON.tag}<span class="price">Free${ev.anchor_price_cents ? `<span class="was">normally <s>${money(ev.anchor_price_cents)}</s></span>` : ""}</span></div>`;
   const rv = prof.reviews;
