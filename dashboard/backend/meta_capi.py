@@ -56,6 +56,12 @@ def mode() -> str:
     return m if m in ("off", "test", "live") else "test"
 
 
+def client_disabled(client_id: int) -> bool:
+    """META_CAPI_DISABLED_CLIENTS="5,9": clients whose events are never sent (e.g. Meta health-data restrictions)."""
+    ids = {x.strip() for x in os.environ.get("META_CAPI_DISABLED_CLIENTS", "").split(",") if x.strip()}
+    return str(client_id) in ids
+
+
 def build_user_data(*, name: str | None, phone: str | None, email: str | None, meta_lead_id: str | None = None) -> dict:
     first, _, last = (name or "").strip().partition(" ")
     ud = {
@@ -90,7 +96,9 @@ async def send_event(*, client_id: int, event_name: str, event_id: str, user_dat
         pixel = "".join(c for c in (pixel_id or "") if c.isdigit())
         token = os.environ.get("META_SYSTEM_USER_TOKEN")
         test_code = os.environ.get("META_CAPI_TEST_CODE", "").strip()
-        if m == "off":
+        if client_disabled(client_id):
+            detail = "CAPI disabled for this client (META_CAPI_DISABLED_CLIENTS)"
+        elif m == "off":
             detail = "mode off"
         elif not pixel:
             detail = "client has no pixel/dataset id"

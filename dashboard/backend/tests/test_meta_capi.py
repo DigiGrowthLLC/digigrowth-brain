@@ -31,3 +31,11 @@ def test_mode_defaults_to_test_and_rejects_junk(monkeypatch):
     assert meta_capi.mode() == "test"
     monkeypatch.setenv("META_CAPI_MODE", "LIVE")
     assert meta_capi.mode() == "live"
+
+
+def test_client_can_be_disabled(monkeypatch):
+    monkeypatch.setenv("META_CAPI_DISABLED_CLIENTS", "5, 9")
+    assert meta_capi.client_disabled(5) and meta_capi.client_disabled(9)
+    assert not meta_capi.client_disabled(6)
+    monkeypatch.delenv("META_CAPI_DISABLED_CLIENTS")
+    assert not meta_capi.client_disabled(5)
