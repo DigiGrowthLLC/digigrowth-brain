@@ -94,12 +94,39 @@ async def load_booking_domains(conn) -> None:
     _LIVE_DOMAINS.clear()
     for r in rows:
         _LIVE_DOMAINS[r["booking_slug"]] = bare_host(r["booking_domain"])
+    await _load_funnel_booking(conn)
+
+
+# booking_slug -> "https://go.<domain>/lp/<landing slug>" for clients listed in
+# BOOKING_VIA_FUNNEL_SLUGS (comma list) that have no booking host of their own:
+# their funnel host already serves /lp/* through the client-funnels proxy, which
+# carries the booking page (/lp/<slug>/book) and the pre-visit video. Opt-in per
+# client (Pinnacle, 2026-12-10: no access to add book.<domain> DNS).
+_FUNNEL_BOOKING: dict[str, str] = {}
+
+
+async def _load_funnel_booking(conn) -> None:
+    _FUNNEL_BOOKING.clear()
+    slugs = [x.strip() for x in (os.environ.get("BOOKING_VIA_FUNNEL_SLUGS") or "").split(",") if x.strip()]
+    if not slugs:
+        return
+    import re as _re
+    rows = await conn.fetch(
+        """SELECT s.booking_slug, m.funnel_domain, m.landing_page_url FROM booking_settings s
+           JOIN client_marketing_config m ON m.client_id = s.client_id
+           WHERE s.booking_slug = ANY($1) AND coalesce(m.funnel_domain, '') <> ''""", slugs)
+    for r in rows:
+        lp = _re.search(r"/lp/([A-Za-z0-9_-]+)", r["landing_page_url"] or "")
+        if lp:
+            _FUNNEL_BOOKING[r["booking_slug"]] = f"https://{bare_host(r['funnel_domain'])}/lp/{lp.group(1)}"
 
 
 def booking_page_url(booking_slug: str) -> str:
     host = _LIVE_DOMAINS.get(booking_slug)
     if host:
         return f"https://{host}"
+    if booking_slug in _FUNNEL_BOOKING:
+        return f"{_FUNNEL_BOOKING[booking_slug]}/book"
     # Our own booking host (2026-11-21): booking.digigrowthllc.com/<slug>,
     # mapped to /book/<slug> by the Cloudflare Worker (cloudflare/).
     return f"{BOOKING_BASE}/{booking_slug}"

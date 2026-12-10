@@ -49,3 +49,23 @@ def test_video_page_manage_link_stays_on_our_host():
     import previsit_video as pv
     html = pv.render_page({"client_id": 5, "title": "t", "clinic": "c"}, "tok")
     assert f'href="{be.BOOKING_BASE}/booking/tok"' in html
+
+
+def test_funnel_host_links_for_opted_in_client(monkeypatch):
+    import booking_engine as be
+    import previsit_video as pv
+    monkeypatch.setattr(be, "_LIVE_DOMAINS", {})
+    monkeypatch.setattr(be, "_FUNNEL_BOOKING", {"pinnacle-physical-therapy": "https://go.pinnacledpt.com/lp/pinnacle-physical-therapy-5"})
+    assert be.booking_page_url("pinnacle-physical-therapy") == "https://go.pinnacledpt.com/lp/pinnacle-physical-therapy-5/book"
+    assert pv.video_url("tok", "pinnacle-physical-therapy") == "https://go.pinnacledpt.com/lp/pinnacle-physical-therapy-5/booking/tok/video"
+    assert be.booking_page_url("someone-else") == f"{be.BOOKING_BASE}/someone-else"
+    # a live booking host of their own still wins
+    monkeypatch.setattr(be, "_LIVE_DOMAINS", {"pinnacle-physical-therapy": "book.pinnacledpt.com"})
+    assert be.booking_page_url("pinnacle-physical-therapy") == "https://book.pinnacledpt.com"
+
+
+def test_video_page_file_url_follows_the_host_path():
+    import previsit_video as pv
+    ctx = {"client_id": 5, "title": "t", "clinic": "c"}
+    assert 'src="/booking/tok/video/file"' in pv.render_page(ctx, "tok")
+    assert 'src="/lp/k-5/booking/tok/video/file"' in pv.render_page(ctx, "tok", "/lp/k-5/booking/tok/video/file")

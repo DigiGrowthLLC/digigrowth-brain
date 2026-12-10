@@ -916,7 +916,8 @@ async def manage_page(token: str, request: Request):
 
 
 @router.get("/booking/{token}/video", include_in_schema=False)
-async def previsit_video_page(token: str):
+@router.get("/lp/{key}/booking/{token}/video", include_in_schema=False)
+async def previsit_video_page(token: str, request: Request):
     """The patient's pre-visit video (previsit_video.py), linked from their texts."""
     import previsit_video as pv
     pool = await get_pool()
@@ -924,10 +925,12 @@ async def previsit_video_page(token: str):
         ctx = await pv.page_context(conn, token)
     if not ctx:
         raise HTTPException(404, "Video not found")
-    return HTMLResponse(pv.render_page(ctx, token))
+    key = request.path_params.get("key")  # funnel host: the file must come back through /lp/ too
+    return HTMLResponse(pv.render_page(ctx, token, f"/lp/{key}/booking/{token}/video/file" if key else None))
 
 
 @router.get("/booking/{token}/video/file", include_in_schema=False)
+@router.get("/lp/{key}/booking/{token}/video/file", include_in_schema=False)
 async def previsit_video_file(token: str):
     import previsit_video as pv
     import r2_storage

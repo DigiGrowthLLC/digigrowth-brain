@@ -40,7 +40,11 @@ def video_url(token: str, booking_slug: str | None = None) -> str:
     live (booking_engine._LIVE_DOMAINS), else ours. The host's Vercel proxy
     forwards /booking/* (onboarding-agent/scripts/deploy_client_funnels.py)."""
     host = be._LIVE_DOMAINS.get(booking_slug or "")
-    return f"{'https://' + host if host else be.BOOKING_BASE}/booking/{token}/video"
+    if host:
+        return f"https://{host}/booking/{token}/video"
+    if booking_slug in be._FUNNEL_BOOKING:  # funnel host: /lp/<slug>/booking/<token>/video
+        return f"{be._FUNNEL_BOOKING[booking_slug]}/booking/{token}/video"
+    return f"{be.BOOKING_BASE}/booking/{token}/video"
 
 
 async def _played(conn, contact_id) -> bool:
@@ -84,10 +88,10 @@ async def page_context(conn, token: str) -> dict | None:
     return dict(b) if b else None
 
 
-def render_page(ctx: dict, token: str) -> str:
+def render_page(ctx: dict, token: str, file_url: str | None = None) -> str:
     title = html.escape(ctx.get("title") or "Before your visit")
     clinic = html.escape(ctx.get("clinic") or "")
-    file_url = f"/booking/{token}/video/file"
+    file_url = file_url or f"/booking/{token}/video/file"
     manage_url = be.manage_url(token)  # always our own host: the manage page is not proxied on client hosts
     payload_base = {"source": "previsit_video", "content_key": f"client-{ctx['client_id']}",
                     "lead": ctx.get("contact_id") or ""}
