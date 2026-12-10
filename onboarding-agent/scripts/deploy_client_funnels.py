@@ -89,6 +89,11 @@ def main():
             {"source": "/", "has": [{"type": "host", "value": host}], "destination": f"{pages}/book/{slug}"},
             {"source": "/api/:path*", "has": [{"type": "host", "value": host}],
              "destination": f"{pages}/book/{slug}/api/:path*"},
+            # Pre-visit video page + file on the client's own host (previsit_video.video_url)
+            {"source": "/booking/:token/video", "has": [{"type": "host", "value": host}],
+             "destination": f"{pages}/booking/:token/video"},
+            {"source": "/booking/:token/video/file", "has": [{"type": "host", "value": host}],
+             "destination": f"{pages}/booking/:token/video/file"},
         )
     ] + [
         {"source": "/lp/:path*", "destination": f"{pages}/lp/:path*"},

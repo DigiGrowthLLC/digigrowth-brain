@@ -33,3 +33,19 @@ def test_holdout_is_one_in_five_and_stable():
     held = [i for i in range(1, 101) if pv.is_holdout(i)]
     assert len(held) == 20
     assert pv.is_holdout(10) == pv.is_holdout(10)
+
+
+def test_video_url_uses_client_host_only_when_live(monkeypatch):
+    import booking_engine as be
+    import previsit_video as pv
+    monkeypatch.setattr(be, "_LIVE_DOMAINS", {"pinnacle-physical-therapy": "book.pinnacledpt.com"})
+    assert pv.video_url("tok", "pinnacle-physical-therapy") == "https://book.pinnacledpt.com/booking/tok/video"
+    assert pv.video_url("tok", "boulder-body-solutions") == f"{be.BOOKING_BASE}/booking/tok/video"
+    assert pv.video_url("tok") == f"{be.BOOKING_BASE}/booking/tok/video"
+
+
+def test_video_page_manage_link_stays_on_our_host():
+    import booking_engine as be
+    import previsit_video as pv
+    html = pv.render_page({"client_id": 5, "title": "t", "clinic": "c"}, "tok")
+    assert f'href="{be.BOOKING_BASE}/booking/tok"' in html

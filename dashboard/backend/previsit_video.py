@@ -35,8 +35,12 @@ def is_holdout(appointment_id: int) -> bool:
     return appointment_id % HOLDOUT_EVERY == 0
 
 
-def video_url(token: str) -> str:
-    return f"{be.BOOKING_BASE}/booking/{token}/video"
+def video_url(token: str, booking_slug: str | None = None) -> str:
+    """On the client's own booking host (book.<their domain>) once that host is
+    live (booking_engine._LIVE_DOMAINS), else ours. The host's Vercel proxy
+    forwards /booking/* (onboarding-agent/scripts/deploy_client_funnels.py)."""
+    host = be._LIVE_DOMAINS.get(booking_slug or "")
+    return f"{'https://' + host if host else be.BOOKING_BASE}/booking/{token}/video"
 
 
 async def _played(conn, contact_id) -> bool:
@@ -65,7 +69,8 @@ async def video_line(conn, row: dict, kind: str) -> str:
         return ""
     if kind == "reminder" and await _played(conn, row.get("contact_id")):
         return ""
-    return (REMINDER_LINE if kind == "reminder" else CONFIRM_LINE).format(url=video_url(token))
+    slug = await conn.fetchval("SELECT booking_slug FROM booking_settings WHERE client_id = $1", client_id)
+    return (REMINDER_LINE if kind == "reminder" else CONFIRM_LINE).format(url=video_url(token, slug))
 
 
 async def page_context(conn, token: str) -> dict | None:
@@ -83,7 +88,7 @@ def render_page(ctx: dict, token: str) -> str:
     title = html.escape(ctx.get("title") or "Before your visit")
     clinic = html.escape(ctx.get("clinic") or "")
     file_url = f"/booking/{token}/video/file"
-    manage_url = f"/booking/{token}"
+    manage_url = be.manage_url(token)  # always our own host: the manage page is not proxied on client hosts
     payload_base = {"source": "previsit_video", "content_key": f"client-{ctx['client_id']}",
                     "lead": ctx.get("contact_id") or ""}
     base_js = json.dumps(payload_base).replace("</", "<\\/")
