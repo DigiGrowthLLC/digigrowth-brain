@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-10",
+  "run_at": "2026-12-10T12:05",
+  "reviewed": false,
+  "answers": "nothing must-do, school's done (finals over), gym tonight",
+  "blocks": [
+    {"id": "sqtn770g3o8ff72d1gmslgnofk", "title": "MDR", "kind": "mdr", "start": "12:30", "end": "13:30", "color": "5"},
+    {"id": "4kgihf2ef9amasbh3d7db1ebdo", "title": "To-Do: Google App Review + Booking Calendar", "kind": "todo", "start": "13:30", "end": "14:30", "color": "9"},
+    {"id": "puhqh2h9n4f1geursi8nku186k", "title": "To-Do: Service delivery strategy", "kind": "todo", "start": "14:30", "end": "15:30", "color": "9"},
+    {"id": "p2t11job1uagv4b3ovja94shec", "title": "To-Do: Re-record VSL V.1.3 + Loom V.1.2", "kind": "todo", "start": "15:30", "end": "16:30", "color": "9"},
+    {"id": "gbq1o4u1ik7c5g8jlpi2h68q98", "title": "Cold SMS & Email", "kind": "outreach", "start": "16:30", "end": "17:00", "color": "7"},
+    {"id": "tm20oj19l04nkskcfd3dd4fi18", "title": "Cold Calling", "kind": "outreach", "start": "17:00", "end": "18:00", "color": "6"},
+    {"id": "tjtpo085okt5hu3iuluan3bdjg", "title": "Gym", "kind": "gym", "start": "18:00", "end": "20:00", "color": "11"}
+  ],
+  "fixed": [{"title": "THE 2000: Final Exam (take it)", "start": "10:00", "end": "10:30"}]
+}
