@@ -81,4 +81,5 @@ Builder (any client, Marketing Setup step `previsit_video`, phase connect, servi
 - Done signal in `setup_steps.signals()`: a `previsit_videos` row AND the confirmation body containing `{video_line}`.
 - `previsit_*` jobs bypass the launch autopilot (`finish_browser_job` hands them to `previsit_build.on_job_finished`).
 - Copy limits live in `compose.py` `LIMITS` (build fails before spending anything); visit length, price, urgency, guarantee are never in the video. Photos are real only.
+- **Own domain (2026-12-10):** `previsit_video.video_url` uses the client's live booking host (`book.<domain>`, `booking_domain_live_at` set by the autocheck) and falls back to `booking.digigrowthllc.com`. `deploy_client_funnels.py` must have been run so the Vercel proxy forwards `/booking/:token/video[/file]` on that host. Pinnacle: `book.pinnacledpt.com` (DNS at GoDaddy), video attached by hand 2026-12-10 (v4, 8 cards, real YouTube footage + 3 reviews; built by hand, not by `build.py`).
 - Not the funnel VSL (a separate piece, see `ad-creative-principles.md`).
