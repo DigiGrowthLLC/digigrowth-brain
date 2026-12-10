@@ -190,8 +190,16 @@ async def overview():
                       b.calendar_error, b.appointment_id, t.name AS type_name
                FROM personal_bookings b JOIN personal_booking_types t ON t.id = b.type_id
                WHERE b.status = 'confirmed' AND b.end_at > now() ORDER BY b.start_at LIMIT 25""")
+        # Real bookings only: no cancelled, no test-number/excluded ones (same
+        # rules as the Analytics booking-link card).
+        import tracking_exclusion
+        test = [f"%{d}" for d in tracking_exclusion.TEST_PHONE_DIGITS]
         booked_30d = await conn.fetchval(
-            "SELECT count(*) FROM personal_bookings WHERE created_at > now() - interval '30 days' AND NOT excluded")
+            """SELECT count(*) FROM personal_bookings b
+               WHERE b.created_at > now() - interval '30 days' AND NOT b.excluded AND b.status <> 'cancelled'
+                 AND NOT EXISTS (SELECT 1 FROM appointment_reminders xa
+                                 WHERE xa.id = b.appointment_id AND xa.exclude_from_analytics)
+                 AND NOT (regexp_replace(COALESCE(b.phone, ''), '[^0-9]', '', 'g') LIKE ANY($1::text[]))""", test)
     return {
         "url": pb.page_url(),
         "settings": {"timezone": s["timezone"], "hours": pb._hours(s), "min_notice_min": s["min_notice_min"],

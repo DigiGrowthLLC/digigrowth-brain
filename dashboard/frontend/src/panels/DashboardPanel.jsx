@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { easternToday, isTodoDue } from "../easternTime.js";
 import { API } from "../api.js";
 import { LineChart, Line, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { linkify, inboxLinkFrom, InboxLinkButton } from "../linkify.jsx";
+import { NotesField, inboxLinkFrom, InboxLinkButton } from "../linkify.jsx";
 import DatePickerButton, { formatPickedDate } from "../components/DatePickerButton.jsx";
 import { T, Card, PageHeader, SectionTitle, Pill, Stat, Empty, Loading } from "../ui.jsx";
 
@@ -63,11 +63,7 @@ function TodoWidgetRow({ t, overdue, onComplete, onRemove, onSaveDescription }) 
       </div>
       {expanded && (
         <div style={{ padding: "8px 0 0 28px", display: "grid", gap: 6 }}>
-          <textarea autoFocus className="dg-input" rows={2} placeholder="Notes, instructions, or a link…"
-            value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
-            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.target.blur(); }}
-            style={{ resize: "vertical" }} />
-          {draft.trim() && <div style={{ fontSize: 12.5, lineHeight: 1.5, color: T.textDim }}>{linkify(draft)}</div>}
+          <NotesField autoFocus value={draft} onChange={setDraft} onBlur={commit} placeholder="Notes, instructions, or a link…" />
         </div>
       )}
     </div>

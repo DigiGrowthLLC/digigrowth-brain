@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { easternToday } from "../easternTime.js";
 import { API } from "../api.js";
-import { linkify, inboxLinkFrom, InboxLinkButton } from "../linkify.jsx";
+import { NotesField, inboxLinkFrom, InboxLinkButton } from "../linkify.jsx";
 import { T, Card, PageHeader, SectionTitle, Pill, Stat, Empty, Loading, inputStyle } from "../ui.jsx";
 
 // To-Do (redesigned 2026-11-17): quick add always on top, summary counts,
@@ -81,10 +81,7 @@ function TodoItem({ todo, overdue, onComplete, onDelete, onSaveDescription, onSa
               <button className="btn btn-secondary" onClick={() => onSaveDue(todo.id, { due_date: null, due_time: null })}>Clear date</button>
             )}
           </div>
-          <textarea className="dg-input" rows={3} placeholder="Notes, instructions, or a link…" value={draft}
-            onChange={(e) => setDraft(e.target.value)} onBlur={commit}
-            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.target.blur(); }} style={{ resize: "vertical" }} />
-          {draft.trim() && <div style={{ fontSize: 12.5, lineHeight: 1.5, color: T.textDim }}>{linkify(draft)}</div>}
+          <NotesField value={draft} onChange={setDraft} onBlur={commit} placeholder="Notes, instructions, or a link…" />
         </div>
       )}
     </div>

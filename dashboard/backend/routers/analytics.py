@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
 from db import get_pool
-from routers.content_tracking import vsl_funnel, loom_outreach_funnel
+from routers.content_tracking import _vsl_funnel as vsl_funnel, _loom_outreach_funnel as loom_outreach_funnel
 from routers.appointments import follow_up_appointment_sql
 
 router = APIRouter()
@@ -1332,9 +1332,9 @@ async def campaign_analytics(campaign_id: int, days: int = 0, date: str | None =
         elif campaign["channel"] == "email":
             metrics = await _email_metrics(conn, since=since, campaign_id=campaign_id, until=until)
         elif campaign["channel"] == "vsl":
-            metrics = await vsl_funnel(campaign_id=campaign_id, since_override=since)
+            metrics = await vsl_funnel(campaign_id=campaign_id, since_override=since, until_override=until)
         elif campaign["channel"] == "loom":
-            metrics = await loom_outreach_funnel(campaign_id=campaign_id, since_override=since)
+            metrics = await loom_outreach_funnel(campaign_id=campaign_id, since_override=since, until_override=until)
         elif campaign["channel"] == "sales":
             # Cohort of first discovery calls stamped with this campaign,
             # narrowed by when the call was held (sales_tracking.py).

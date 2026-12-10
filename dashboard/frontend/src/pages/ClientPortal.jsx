@@ -411,44 +411,50 @@ function TeamTab({ token }) {
 
   if (!data) return <div style={{ color: "#5a7aa0", fontSize: 13, padding: 40 }}>Loading…</div>;
 
+  const label = (l) => (l.fixed ? "Main login" : l.source === "Added login" ? "Added by your team" : l.source);
   return (
-    <div style={{ display: "grid", gap: 16, maxWidth: 640 }}>
-      <div className="glass-card" style={{ padding: "20px 24px" }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 16, fontWeight: 700, color: "#f0f4ff", marginBottom: 6 }}>Add a teammate</div>
-        <div style={{ fontSize: 13, color: "#8aaad0", lineHeight: 1.6, marginBottom: 14 }}>
-          They'll log in at this same address with their own email and a 6-digit code. Nothing is sent until they try to log in.
-        </div>
+    <div className="glass-card" style={{ padding: "22px 24px", maxWidth: 680 }}>
+      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 16, fontWeight: 700, color: "#f0f4ff" }}>
+        People with access <span style={{ color: "#5f7aa6", fontWeight: 500, fontSize: 14 }}>({data.logins.length})</span>
+      </div>
+      <div style={{ fontSize: 13, color: "#8aaad0", lineHeight: 1.6, marginTop: 4 }}>
+        Everyone here logs in at this same address with their own email and a 6-digit code.
+      </div>
+
+      <div style={{ marginTop: 14 }}>
+        {data.logins.map((l) => (
+          <div key={l.email} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 0", borderTop: "1px solid rgba(106,176,255,0.12)" }}>
+            <div style={{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+              background: "rgba(58,123,213,0.18)", color: "#8fb8ff", fontWeight: 700, fontSize: 13 }}>
+              {(l.email || "?")[0].toUpperCase()}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 14, color: "#e8eefc", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={l.email}>{l.email}</div>
+              <div style={{ fontSize: 12, color: "#5f7aa6", marginTop: 1 }}>{label(l)}</div>
+            </div>
+            {!l.fixed && (
+              <button className="btn btn-secondary" style={{ padding: "4px 12px", flexShrink: 0 }} disabled={busy}
+                onClick={() => call("DELETE", `/${encodeURIComponent(l.email)}`)}>Remove</button>
+            )}
+          </div>
+        ))}
+        {data.domains.length > 0 && (
+          <div style={{ padding: "11px 0", borderTop: "1px solid rgba(106,176,255,0.12)", fontSize: 13, color: "#8aaad0", lineHeight: 1.6 }}>
+            Anyone with an {data.domains.map((d) => `@${d}`).join(" or ")} email can also log in.
+          </div>
+        )}
+      </div>
+
+      <div style={{ borderTop: "1px solid rgba(106,176,255,0.12)", paddingTop: 16, marginTop: 4 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: "#e8eefc", marginBottom: 8 }}>Add a teammate</div>
         <form onSubmit={add} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input type="email" required className="dg-input" placeholder="name@yourclinic.com" value={email}
             onChange={(e) => setEmail(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
           <button className="btn btn-primary" disabled={busy}>{busy ? "Adding…" : "Add"}</button>
         </form>
         {err && <div style={{ marginTop: 10, fontSize: 13, color: "#ff8a8a" }}>{err}</div>}
-      </div>
-
-      <div className="glass-card" style={{ padding: "20px 24px" }}>
-        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 16, fontWeight: 700, color: "#f0f4ff", marginBottom: 12 }}>Who can log in</div>
-        <div style={{ display: "grid" }}>
-          {data.logins.map((l) => (
-            <div key={l.email} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: "1px solid rgba(106,176,255,0.12)" }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14, color: "#e8eefc", overflow: "hidden", textOverflow: "ellipsis" }}>{l.email}</div>
-                <div style={{ fontSize: 12, color: "#5f7aa6" }}>{l.fixed ? "Main login" : l.source === "Added login" ? "Added" : l.source}</div>
-              </div>
-              {!l.fixed && (
-                <button className="btn btn-secondary" style={{ padding: "4px 12px" }} disabled={busy}
-                  onClick={() => call("DELETE", `/${encodeURIComponent(l.email)}`)}>Remove</button>
-              )}
-            </div>
-          ))}
-        </div>
-        {data.domains.length > 0 && (
-          <div style={{ marginTop: 12, fontSize: 13, color: "#8aaad0", lineHeight: 1.6 }}>
-            Anyone with an {data.domains.map((d) => `@${d}`).join(" or ")} email can also log in.
-          </div>
-        )}
-        <div style={{ marginTop: 12, fontSize: 12.5, color: "#5f7aa6", lineHeight: 1.6 }}>
-          Removing someone stops them from logging in again. If they're already logged in on a device, ask us to reset your portal link.
+        <div style={{ marginTop: 10, fontSize: 12.5, color: "#5f7aa6", lineHeight: 1.6 }}>
+          Nothing is sent until they try to log in. Removing someone stops them from logging in again; if they're already logged in on a device, ask us to reset your portal link.
         </div>
       </div>
     </div>
@@ -610,7 +616,7 @@ function OnboardingFormSection({ token, hiddenSections }) {
   const [responses, setResponses] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(null);
-  const [openSection, setOpenSection] = useState(SECTIONS[0].key);
+  const [openSection, setOpenSection] = useState(null); // all closed until clicked
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
@@ -804,7 +810,7 @@ function MessagingSection({ title, summary, controls, children }) {
 // One touch: its title + send timing and on/off switch, then the text itself.
 function SequenceStepCard({ title, timing, step, onToggle, busy }) {
   return (
-    <div className="glass-card-sm" style={{ padding: 16, display: "flex", flexDirection: "column", opacity: step.enabled === false ? 0.55 : 1 }}>
+    <div className="glass-card-sm" style={{ padding: 16, display: "flex", flexDirection: "column", minWidth: 0, opacity: step.enabled === false ? 0.55 : 1 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 13, color: "#e8f0ff" }}>{title}</div>
@@ -817,7 +823,7 @@ function SequenceStepCard({ title, timing, step, onToggle, busy }) {
         {onToggle && <OnOffSwitch on={step.enabled !== false} onChange={onToggle} busy={busy} />}
       </div>
       <div className="dg-divider" style={{ margin: "12px 0" }} />
-      <div style={{ fontSize: 12.5, color: "#8aaad0", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{step.body}</div>
+      <div style={{ fontSize: 12.5, color: "#8aaad0", lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere", minWidth: 0 }}>{step.body}</div>
     </div>
   );
 }

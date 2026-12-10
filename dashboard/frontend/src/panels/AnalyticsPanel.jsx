@@ -537,7 +537,7 @@ const CONTENT_CAMPAIGN_MODAL_CHANNELS = [
 // campaign here has no per-contact record (routers/campaigns.py): a VSL
 // campaign captures every view while it's active, a Loom campaign every
 // outreach video published while it's active.
-function ContentCampaignsView() {
+function ContentCampaignsView({ days, date }) {
   const [channel, setChannel]       = useState("vsl");
   const [campaigns, setCampaigns]   = useState([]);
   const [selectedId, setSelectedId] = useState(null); // null = all time (unfiltered)
@@ -546,10 +546,14 @@ function ContentCampaignsView() {
   const [modalOpen, setModalOpen]   = useState(false);
   const pendingSelectId = React.useRef(undefined);
 
+  const periodQs = `days=${days}${date ? `&date=${date}` : ""}`;
+
   useEffect(() => {
     const path = channel === "vsl" ? "/content-analytics/vsl" : "/content-analytics/loom-outreach";
-    fetch(API(`${path}?days=0`)).then(r => r.ok ? r.json() : null).then(setAllTime);
-  }, [channel]);
+    let stale = false;
+    fetch(API(`${path}?${periodQs}`)).then(r => r.ok ? r.json() : null).then(d => { if (!stale) setAllTime(d); });
+    return () => { stale = true; };
+  }, [channel, periodQs]);
 
   const loadCampaigns = (ch, selectId) => {
     fetch(API(`/campaigns?channel=${ch}`)).then(r => r.ok ? r.json() : []).then(list => {
@@ -567,8 +571,10 @@ function ContentCampaignsView() {
 
   useEffect(() => {
     if (selectedId == null) { setDetail(null); return; }
-    fetch(API(`/analytics/campaign/${selectedId}?days=0`)).then(r => r.ok ? r.json() : null).then(setDetail);
-  }, [selectedId]);
+    let stale = false;
+    fetch(API(`/analytics/campaign/${selectedId}?${periodQs}`)).then(r => r.ok ? r.json() : null).then(d => { if (!stale) setDetail(d); });
+    return () => { stale = true; };
+  }, [selectedId, periodQs]);
 
   async function reactivate(id) {
     await fetch(API(`/campaigns/${id}/activate`), { method: "POST" });
@@ -843,7 +849,7 @@ export default function AnalyticsPanel() {
             {/* Content */}
             <div>
               <SectionTitle title="Video engagement" hint="How far people get through your videos, and how many book after." />
-              <ContentCampaignsView />
+              <ContentCampaignsView days={days} date={date} />
             </div>
 
             {/* Booking link */}

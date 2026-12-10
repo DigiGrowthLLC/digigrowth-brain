@@ -194,8 +194,20 @@ async def reset_vsl_stats():
     return {"deleted": deleted}
 
 
-@admin_router.get("/content-analytics/vsl")
-async def vsl_funnel(days: int = 0, campaign_id: int | None = None, since_override=None):
+def _resolve_window(days, date, since_override, until_override):
+    """[since, until) for the funnels: an explicit override (campaign view)
+    wins, then a picked Eastern day, then the Today/7D/30D toggle."""
+    if since_override is not None or until_override is not None:
+        return since_override, until_override
+    from routers.analytics import _day_window
+    window = _day_window(date)
+    if window:
+        return window
+    return (_since(days) if days else None), None
+
+
+async def _vsl_funnel(days: int = 0, campaign_id: int | None = None, since_override=None,
+                     date: str | None = None, until_override=None):
     """VSL funnel — deliberately NOT scoped to "who's a known lead" (that
     turned out to be more attribution than needed): counts every viewer,
     identified or anonymous, keyed by contact_id when a ?lead= link
@@ -215,10 +227,17 @@ async def vsl_funnel(days: int = 0, campaign_id: int | None = None, since_overri
     Analytics tab's per-campaign detail view (analytics.py::campaign_analytics),
     which already computed an exact `since` datetime from its own `days`
     toggle and would otherwise lose precision round-tripping through days."""
-    effective_since = since_override if since_override is not None else (_since(days) if days else None)
-    since = "AND occurred_at >= $1" if effective_since else ""
-    since_e = "AND e.occurred_at >= $1" if effective_since else ""
-    params = [effective_since] if effective_since else []
+    effective_since, effective_until = _resolve_window(days, date, since_override, until_override)
+    since = since_e = ""
+    params = []
+    if effective_since:
+        params.append(effective_since)
+        since = f"AND occurred_at >= ${len(params)}"
+        since_e = f"AND e.occurred_at >= ${len(params)}"
+    if effective_until:
+        params.append(effective_until)
+        since += f" AND occurred_at < ${len(params)}"
+        since_e += f" AND e.occurred_at < ${len(params)}"
     camp = ""
     if campaign_id is not None:
         params.append(campaign_id)
@@ -267,8 +286,8 @@ async def vsl_funnel(days: int = 0, campaign_id: int | None = None, since_overri
     return d
 
 
-@admin_router.get("/content-analytics/loom-outreach")
-async def loom_outreach_funnel(days: int = 0, campaign_id: int | None = None, since_override=None):
+async def _loom_outreach_funnel(days: int = 0, campaign_id: int | None = None, since_override=None,
+                               date: str | None = None, until_override=None):
     """Loom outreach funnel, cohort = ONLY contacts who were actually sent
     an outreach video (watch_videos.contact_id IS NOT NULL) — this card is
     deliberately hinged on that; a contact never sent a video never
@@ -290,9 +309,15 @@ async def loom_outreach_funnel(days: int = 0, campaign_id: int | None = None, si
     has since gone active.
 
     `since_override` mirrors vsl_funnel's — see that docstring."""
-    effective_since = since_override if since_override is not None else (_since(days) if days else None)
-    sent_since = "AND wv.created_at >= $1" if effective_since else ""
-    params = [effective_since] if effective_since else []
+    effective_since, effective_until = _resolve_window(days, date, since_override, until_override)
+    sent_since = ""
+    params = []
+    if effective_since:
+        params.append(effective_since)
+        sent_since = f"AND wv.created_at >= ${len(params)}"
+    if effective_until:
+        params.append(effective_until)
+        sent_since += f" AND wv.created_at < ${len(params)}"
     camp = ""
     if campaign_id is not None:
         params.append(campaign_id)
@@ -349,3 +374,15 @@ async def loom_outreach_funnel(days: int = 0, campaign_id: int | None = None, si
             *params,
         )
     return dict(row)
+
+
+# HTTP handlers take only the public params; the *_override args stay internal
+# (analytics.py's per-campaign view calls the _ functions directly).
+@admin_router.get("/content-analytics/vsl")
+async def vsl_funnel(days: int = 0, campaign_id: int | None = None, date: str | None = None):
+    return await _vsl_funnel(days=days, campaign_id=campaign_id, date=date)
+
+
+@admin_router.get("/content-analytics/loom-outreach")
+async def loom_outreach_funnel(days: int = 0, campaign_id: int | None = None, date: str | None = None):
+    return await _loom_outreach_funnel(days=days, campaign_id=campaign_id, date=date)
