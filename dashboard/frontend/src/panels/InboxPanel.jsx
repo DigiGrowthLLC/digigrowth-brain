@@ -391,7 +391,7 @@ function SetterModeBar({ followUpCount, onOpenFollowUps, lessonCount, onOpenLess
     <div style={{ padding: "8px 16px", borderBottom: "0.5px solid #1a2540", display: "flex", flexDirection: "column", gap: 6 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span
-          title={`${online ? "PC online" : "PC offline, nothing drafts or sends"} · ${state.worker_last_seen ? `last check-in ${new Date(state.worker_last_seen).toLocaleString()}` : "never checked in"}`}
+          title={`${online ? (state.worker_machine === "laptop" ? "Laptop online (PC is off)" : "PC online") : "PC and laptop offline, nothing drafts or sends"} · ${state.worker_last_seen ? `last check-in ${new Date(state.worker_last_seen).toLocaleString()}` : "never checked in"}`}
           style={{ ...mono, color: "#8fa3c4", display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}
         >
           <span style={{ width: 6, height: 6, borderRadius: 3, flexShrink: 0, background: online ? "#14c882" : "#dc3c3c" }} />
@@ -476,7 +476,7 @@ function EmailSetterModeBar() {
   return (
     <div style={{ padding: "6px 16px 8px", borderBottom: "0.5px solid #1a2540", display: "flex", alignItems: "center", gap: 8 }}>
       <span
-        title={online ? "PC online" : "PC offline, nothing drafts or sends"}
+        title={online ? (state.worker_machine === "laptop" ? "Laptop online (PC is off)" : "PC online") : "PC and laptop offline, nothing drafts or sends"}
         style={{ ...mono, color: "#8fa3c4", display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}
       >
         <span style={{ width: 6, height: 6, borderRadius: 3, flexShrink: 0, background: online ? "#14c882" : "#dc3c3c" }} />
@@ -591,7 +591,7 @@ function FollowUpRow({ f, workerOnline, onOpen, onChanged }) {
         YOUR TIME: {new Date(f.due_at).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
       </div>
       {due && !workerOnline && (
-        <div style={{ ...mono, color: "#dc3c3c", marginTop: 4 }}>DUE, BUT YOUR PC IS OFFLINE · IT SENDS ONCE THE WORKER IS BACK</div>
+        <div style={{ ...mono, color: "#dc3c3c", marginTop: 4 }}>DUE, BUT YOUR COMPUTER IS OFFLINE · IT SENDS ONCE THE WORKER IS BACK</div>
       )}
 
       {f.last_inbound && (
@@ -790,7 +790,7 @@ function LessonRow({ l, workerOnline, onOpen, onChanged }) {
       </div>
       {l.status === "collecting" && (
         <div style={{ ...mono, color: workerOnline ? "#3a7bd5" : "#dc3c3c", marginTop: 6 }}>
-          {workerOnline ? "YOUR PC WILL ANALYZE THIS A FEW MINUTES AFTER YOUR LAST TEXT" : "WAITING FOR YOUR PC TO COME ONLINE"}
+          {workerOnline ? "YOUR COMPUTER WILL ANALYZE THIS A FEW MINUTES AFTER YOUR LAST TEXT" : "WAITING FOR YOUR COMPUTER TO COME ONLINE"}
         </div>
       )}
 
@@ -1057,7 +1057,7 @@ export default function InboxPanel({ initialTarget }) {
       });
       const data = await r.json().catch(() => ({}));
       setTeachMsg(r.ok
-        ? { ok: true, text: data.worker_online ? "GOT IT · YOUR PC IS LEARNING FROM THIS REPLY" : "SAVED · LEARNS WHEN YOUR PC IS BACK ONLINE" }
+        ? { ok: true, text: data.worker_online ? "GOT IT · YOUR COMPUTER IS LEARNING FROM THIS REPLY" : "SAVED · LEARNS WHEN YOUR COMPUTER IS BACK ONLINE" }
         : { ok: false, text: (data.detail || "Couldn't save").toUpperCase() });
       loadLessons();
     } catch (e) { setTeachMsg({ ok: false, text: e.message }); }
@@ -2162,7 +2162,7 @@ export default function InboxPanel({ initialTarget }) {
                   <div style={{ marginBottom: 10, fontFamily: "'Share Tech Mono', monospace", fontSize: 9, letterSpacing: "0.08em",
                                 color: emailWorkerOffline ? "#dc3c3c" : "#3a7bd5" }}>
                     {emailWorkerOffline
-                      ? "AI EMAIL DRAFT QUEUED · PC OFFLINE, WILL DRAFT WHEN YOUR COMPUTER IS ON"
+                      ? "AI EMAIL DRAFT QUEUED · COMPUTER OFFLINE, WILL DRAFT WHEN IT IS ON"
                       : "AI IS DRAFTING AN EMAIL..."}
                   </div>
                 )}
@@ -2170,7 +2170,7 @@ export default function InboxPanel({ initialTarget }) {
                   <div style={{ marginBottom: 10, fontFamily: "'Share Tech Mono', monospace", fontSize: 9, letterSpacing: "0.08em",
                                 color: aiWorkerOffline ? "#dc3c3c" : "#3a7bd5" }}>
                     {aiWorkerOffline
-                      ? "AI DRAFT QUEUED · PC OFFLINE, WILL DRAFT WHEN YOUR COMPUTER IS ON"
+                      ? "AI DRAFT QUEUED · COMPUTER OFFLINE, WILL DRAFT WHEN IT IS ON"
                       : "AI SETTER IS DRAFTING..."}
                   </div>
                 )}

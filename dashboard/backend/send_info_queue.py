@@ -168,9 +168,6 @@ async def send_queued_emails() -> None:
 
 
 async def complete(queue_id: int, watch_url: str) -> dict:
-    import integrations
-    from routers import sms as sms_router
-
     pool = await get_pool()
     async with pool.acquire() as conn:
         row = await conn.fetchrow(
@@ -181,43 +178,72 @@ async def complete(queue_id: int, watch_url: str) -> dict:
         )
         if not row:
             raise ValueError(f"Queue entry {queue_id} not found")
-        contact = {"id": row["c_id"], "phone": row["phone"], "email": row["email"],
-                   "owner": row["owner"], "business": row["business"]}
-        subject = body = None
-        if row["kind"] == GATEKEEPER_DEFERRAL:
-            # Email only, to the address the front desk gave Dylan (no SMS:
-            # that number is the front desk's).
-            if not (contact["email"] or "").strip():
-                error = "no email on file: add the email the front desk gave you to the contact, then set Gatekeeper Deferral again"
-                print(f"gatekeeper-deferral send failed for contact {contact['id']}: {error}")
-                failed = await conn.fetchrow(
-                    "UPDATE send_info_loom_queue SET status = 'failed', watch_url = $2, error = $3, completed_at = now() "
-                    "WHERE id = $1 RETURNING *",
-                    queue_id, watch_url, error,
-                )
-                return dict(failed)
-            receptionist = await _receptionist_for(
-                conn, contact["id"], contact["phone"], row["notes"], contact["owner"], contact["business"],
-            )
-            subject, body = await integrations.gatekeeper_deferral_email(
-                contact["owner"], contact["business"], receptionist, watch_url,
-            )
-        else:
-            try:
-                await sms_router.send_info_message(contact, loom_url=watch_url)
-            except Exception as e:
-                print(f"send-info SMS failed for {contact.get('phone')}: {e}")
-            if (contact["email"] or "").strip():
-                subject, body = await integrations.send_info_email(contact["owner"], contact["business"], watch_url)
-        await conn.execute(
-            "UPDATE send_info_loom_queue SET status = 'done', watch_url = $2, completed_at = now(), "
-            "email_status = CASE WHEN $3::text IS NOT NULL THEN 'queued' END, email_subject = $3, email_body = $4 "
-            "WHERE id = $1",
-            queue_id, watch_url, subject, body,
+        # Claim the entry before sending (2026-12-10): with the video run on two
+        # machines, a second run finishing the same entry, even at the same
+        # moment, must not text/email the prospect again. Compare-and-swap on
+        # the status it had, so only one caller gets past here.
+        claimed = await conn.fetchval(
+            "UPDATE send_info_loom_queue SET status = 'sending' WHERE id = $1 AND status = $2 "
+            "AND status NOT IN ('done', 'sending') RETURNING id",
+            queue_id, row["status"],
         )
-        if subject:
-            await _try_send_email(conn, queue_id)
-        updated = await conn.fetchrow("SELECT * FROM send_info_loom_queue WHERE id = $1", queue_id)
+        if not claimed:
+            print(f"send-info queue {queue_id} already sent or sending, not sending again")
+            return {**dict(row), "already_done": True}
+        try:
+            return await _send_completed(conn, row, queue_id, watch_url)
+        except BaseException as e:
+            # Failed, not back to pending: part of it may already have gone
+            # out, and a retry must be Dylan's call, not an automatic resend.
+            await conn.execute(
+                "UPDATE send_info_loom_queue SET status = 'failed', error = $2, completed_at = now() "
+                "WHERE id = $1 AND status = 'sending'",
+                queue_id, f"send interrupted: {type(e).__name__}: {e}"[:500],
+            )
+            raise
+
+
+async def _send_completed(conn, row, queue_id: int, watch_url: str) -> dict:
+    import integrations
+    from routers import sms as sms_router
+
+    contact = {"id": row["c_id"], "phone": row["phone"], "email": row["email"],
+               "owner": row["owner"], "business": row["business"]}
+    subject = body = None
+    if row["kind"] == GATEKEEPER_DEFERRAL:
+        # Email only, to the address the front desk gave Dylan (no SMS:
+        # that number is the front desk's).
+        if not (contact["email"] or "").strip():
+            error = "no email on file: add the email the front desk gave you to the contact, then set Gatekeeper Deferral again"
+            print(f"gatekeeper-deferral send failed for contact {contact['id']}: {error}")
+            failed = await conn.fetchrow(
+                "UPDATE send_info_loom_queue SET status = 'failed', watch_url = $2, error = $3, completed_at = now() "
+                "WHERE id = $1 RETURNING *",
+                queue_id, watch_url, error,
+            )
+            return dict(failed)
+        receptionist = await _receptionist_for(
+            conn, contact["id"], contact["phone"], row["notes"], contact["owner"], contact["business"],
+        )
+        subject, body = await integrations.gatekeeper_deferral_email(
+            contact["owner"], contact["business"], receptionist, watch_url,
+        )
+    else:
+        try:
+            await sms_router.send_info_message(contact, loom_url=watch_url)
+        except Exception as e:
+            print(f"send-info SMS failed for {contact.get('phone')}: {e}")
+        if (contact["email"] or "").strip():
+            subject, body = await integrations.send_info_email(contact["owner"], contact["business"], watch_url)
+    await conn.execute(
+        "UPDATE send_info_loom_queue SET status = 'done', watch_url = $2, completed_at = now(), "
+        "email_status = CASE WHEN $3::text IS NOT NULL THEN 'queued' END, email_subject = $3, email_body = $4 "
+        "WHERE id = $1",
+        queue_id, watch_url, subject, body,
+    )
+    if subject:
+        await _try_send_email(conn, queue_id)
+    updated = await conn.fetchrow("SELECT * FROM send_info_loom_queue WHERE id = $1", queue_id)
     return dict(updated)
 
 

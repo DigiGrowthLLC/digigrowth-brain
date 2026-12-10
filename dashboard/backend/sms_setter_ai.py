@@ -37,7 +37,10 @@ the server half:
 
 Mode lives in dialer_settings[MODE_KEY]: "off" | "draft" (default) | "auto".
 The worker's last check-in is dialer_settings[HEARTBEAT_KEY]; the Inbox
-shows it as online/offline.
+shows it as online/offline. Two machines can run the worker (2026-12-10): the
+PC (the default, writes HEARTBEAT_KEY) and the laptop (?machine=laptop, writes
+HEARTBEAT_KEY + ":laptop"). The laptop's worker stands by while pc_online is
+true, so the PC always wins when both are on.
 
 The agent's brief is apptset-agent/context/sms-setter-playbook.md (built
 from the V.1.4 campaign analysis, 2026-09-28) — edit that file, not a prompt
@@ -62,6 +65,11 @@ PLAYBOOK_PATH = Path(__file__).parent.parent.parent / "apptset-agent" / "context
 MODE_KEY = "sms_ai_setter_mode"                 # "off" | "draft" | "auto"
 HEARTBEAT_KEY = "sms_ai_setter_worker_seen"     # ISO timestamp of the worker's last check-in
 WORKER_ONLINE_SECONDS = 180
+# The laptop takes over only after the PC has been silent this long. Longer
+# than WORKER_ONLINE_SECONDS because a PC worker older than its 60s heartbeat
+# thread only checks in once per pass, and a pass can run several minutes.
+PC_ONLINE_SECONDS = 600
+WORKER_MACHINES = ("pc", "laptop")              # "pc" = unlabelled check-ins (the PC's worker)
 
 DEBOUNCE_SECONDS = 60          # wait for a burst of texts to finish before drafting
 MIN_REPLY_SECONDS = 60         # auto mode never replies sooner than this after their last text
@@ -467,15 +475,42 @@ async def set_mode(conn, mode: str) -> None:
     await _set_setting(conn, MODE_KEY, mode)
 
 
-async def record_heartbeat(conn) -> None:
-    await _set_setting(conn, HEARTBEAT_KEY, datetime.now(timezone.utc).isoformat())
+def _heartbeat_key(machine: str | None) -> str:
+    """The PC keeps the original key, so its worker needs no change; any
+    other known machine gets its own key. Unknown labels count as the PC."""
+    machine = (machine or "pc").strip().lower()
+    return HEARTBEAT_KEY if machine not in WORKER_MACHINES or machine == "pc" else f"{HEARTBEAT_KEY}:{machine}"
+
+
+async def record_heartbeat(conn, machine: str | None = None) -> None:
+    await _set_setting(conn, _heartbeat_key(machine), datetime.now(timezone.utc).isoformat())
+
+
+def _is_fresh(seen: str | None, now: datetime, window: int = WORKER_ONLINE_SECONDS) -> bool:
+    try:
+        last = datetime.fromisoformat(seen) if seen else None
+    except ValueError:
+        return False
+    if last and last.tzinfo is None:
+        last = last.replace(tzinfo=timezone.utc)
+    return bool(last and (now - last).total_seconds() < window)
 
 
 async def worker_status(conn) -> dict:
-    seen = await _setting(conn, HEARTBEAT_KEY)
-    last = datetime.fromisoformat(seen) if seen else None
-    online = bool(last and (datetime.now(timezone.utc) - last).total_seconds() < WORKER_ONLINE_SECONDS)
-    return {"worker_last_seen": seen, "worker_online": online}
+    """worker_online = any machine's worker checked in recently (what the
+    Inbox and daily handoff care about). pc_online is what the laptop's
+    worker reads to stand by while the PC is on."""
+    now = datetime.now(timezone.utc)
+    seen = {m: await _setting(conn, _heartbeat_key(m)) for m in WORKER_MACHINES}
+    online = [m for m in WORKER_MACHINES if _is_fresh(seen[m], now)]
+    latest = max((m for m in WORKER_MACHINES if seen[m]), key=lambda m: seen[m] or "", default=None)
+    return {
+        "worker_last_seen": seen[latest] if latest else None,
+        "worker_online": bool(online),
+        "worker_machine": online[0] if online else latest,
+        "pc_online": _is_fresh(seen["pc"], now, PC_ONLINE_SECONDS),
+        "pc_last_seen": seen["pc"],
+    }
 
 
 _slot_cache: dict = {"at": 0.0, "slots": None}

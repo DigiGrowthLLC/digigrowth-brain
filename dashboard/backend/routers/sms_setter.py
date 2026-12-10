@@ -378,18 +378,18 @@ async def stats():
 # ── Local worker ──────────────────────────────────────────────────────────────
 
 @router.post("/sms-setter/worker/heartbeat")
-async def worker_heartbeat():
+async def worker_heartbeat(machine: str = "pc"):
     pool = await get_pool()
     async with pool.acquire() as conn:
-        await sms_setter_ai.record_heartbeat(conn)
+        await sms_setter_ai.record_heartbeat(conn, machine)
         return {"mode": await sms_setter_ai.get_mode(conn)}
 
 
 @router.get("/sms-setter/worker/queue")
-async def worker_queue(limit: int = 5):
+async def worker_queue(limit: int = 5, machine: str = "pc"):
     pool = await get_pool()
     async with pool.acquire() as conn:
-        await sms_setter_ai.record_heartbeat(conn)
+        await sms_setter_ai.record_heartbeat(conn, machine)
         mode = await sms_setter_ai.get_mode(conn)
         await sms_setter_ai.task_todos(conn)
         await sms_setter_ai.backfill_todo_links(conn)

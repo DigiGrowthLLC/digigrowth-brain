@@ -120,10 +120,10 @@ async def book(draft_id: int):
 
 
 @router.get("/email-setter/worker/queue")
-async def worker_queue():
+async def worker_queue(machine: str = "pc"):
     pool = await get_pool()
     async with pool.acquire() as conn:
-        await sms_setter_ai.record_heartbeat(conn)
+        await sms_setter_ai.record_heartbeat(conn, machine)
         mode = await email_setter_ai.get_mode(conn)
         items = await email_setter_ai.build_queue(conn)
     return {

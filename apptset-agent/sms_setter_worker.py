@@ -42,6 +42,13 @@ DASHBOARD_PASSWORD. ANTHROPIC_API_KEY (also in that Doppler config) is
 stripped before launching claude, otherwise Claude Code would bill the API
 key instead of the subscription.
 
+Two machines (2026-12-10): the PC runs this with the default --machine pc.
+The laptop runs it with --machine laptop (started by mac/install-launchd.sh),
+and before every draft, submit, flush and job claim it asks the server whether
+the PC checked in during the last 10 minutes (GET /api/sms-setter/mode ->
+pc_online). If so, or if it can't tell, it stands by and does nothing: the PC
+always wins. Both machines check in every 60s from a heartbeat thread.
+
 Manual run (foreground, logs to console too):
   doppler run --project digigrowth --config prd -- python apptset-agent/sms_setter_worker.py --console
   ... --once     one pass, then exit
@@ -90,6 +97,9 @@ SETUP_SCHEMA = {
 
 LOG_DIR = Path(__file__).parent / "logs"
 _console = False
+MACHINE = "pc"            # --machine; anything but "pc" stands by while the PC is online
+_standby_state = {"on": None}
+_standby_lock = threading.Lock()
 
 
 def log(msg: str) -> None:
@@ -112,6 +122,25 @@ def _api(method: str, path: str, body: dict | None = None) -> dict:
     })
     with urllib.request.urlopen(req, timeout=120) as r:
         return json.loads(r.read() or b"{}")
+
+
+def standing_by() -> bool:
+    """True when this isn't the PC and the PC's worker is online, so this
+    copy must do nothing. Fails closed: if the check errors, or the server
+    is too old to report pc_online, stand by."""
+    if MACHINE == "pc":
+        return False
+    try:
+        pc_online = _api("GET", "/api/sms-setter/mode").get("pc_online")
+        standby = pc_online is not False
+        why = "PC is online" if pc_online else "server doesn't report pc_online yet"
+    except Exception as e:
+        standby, why = True, f"couldn't check whether the PC is online ({type(e).__name__})"
+    with _standby_lock:
+        if standby != _standby_state["on"]:
+            log(f"standing by: {why}" if standby else "PC is offline: this machine is taking over")
+            _standby_state["on"] = standby
+    return standby
 
 
 # ── Claude Code (subscription) ────────────────────────────────────────────────
@@ -169,12 +198,31 @@ def run_claude(system_prompt: str, prompt: str, schema: dict) -> dict | None:
 
 # ── Loop ──────────────────────────────────────────────────────────────────────
 
+HEARTBEAT_SECONDS = 60
+
+
+def heartbeat_loop() -> None:
+    """Checks in every minute on its own timer, so a long pass (several
+    claude calls) or a blueprint run never makes this machine look offline.
+    The laptop relies on the PC's check-ins to know it must stand by."""
+    while True:
+        try:
+            _api("POST", f"/api/sms-setter/worker/heartbeat?machine={MACHINE}", {})
+        except Exception as e:
+            log(f"heartbeat failed: {type(e).__name__}: {e}")
+        time.sleep(HEARTBEAT_SECONDS)
+
+
 def one_pass() -> None:
-    q = _api("GET", "/api/sms-setter/worker/queue")
+    if standing_by():
+        return
+    q = _api("GET", f"/api/sms-setter/worker/queue?machine={MACHINE}")
     items = q.get("items", [])
     if items:
         log(f"mode={q['mode']} drafting {len(items)} thread(s)")
     for item in items:
+        if standing_by():
+            return
         started = time.time()
         try:
             result = run_claude(q["system_prompt"], item["prompt"], q["schema"])
@@ -183,12 +231,16 @@ def one_pass() -> None:
             continue
         if not result:
             continue
+        if standing_by():   # the PC came back mid-draft: it drafts this one, drop ours
+            return
         resp = _api("POST", "/api/sms-setter/worker/submit", {
             "phone": item["phone"], "last_inbound_at": item["last_inbound_at"],
             "result": result, "model": f"claude-code:{MODEL}",
         })
         log(f"{item['business']}: {result.get('action')} ({time.time() - started:.0f}s) -> {resp}")
     for lesson in q.get("lessons") or []:
+        if standing_by():
+            return
         try:
             result = run_claude(q["lesson_system_prompt"], lesson["prompt"], q["lesson_schema"])
         except subprocess.TimeoutExpired:
@@ -199,18 +251,21 @@ def one_pass() -> None:
         resp = _api("POST", "/api/sms-setter/worker/lesson", {"id": lesson["id"], "result": result})
         learned = f"learned \"{result.get('situation')}\"" if result.get("useful") else "nothing reusable"
         log(f"lesson {lesson['id']}: {learned} -> {resp}")
+    if standing_by():
+        return
     if q.get("mode") == "auto":
         flushed = _api("POST", "/api/sms-setter/worker/flush", {})
         if flushed.get("sent"):
             log(f"sent {flushed['sent']} held draft(s)")
-    email_pass()
+    if not standing_by():
+        email_pass()
 
 
 def email_pass() -> None:
     """The email setter (dashboard/backend/email_setter_ai.py): same loop,
     its own queue. A 404 just means the server predates it."""
     try:
-        q = _api("GET", "/api/email-setter/worker/queue")
+        q = _api("GET", f"/api/email-setter/worker/queue?machine={MACHINE}")
     except urllib.error.HTTPError as e:
         if e.code != 404:
             log(f"email queue failed: HTTP {e.code}")
@@ -219,20 +274,22 @@ def email_pass() -> None:
     if items:
         log(f"email mode={q['mode']} drafting {len(items)} thread(s)")
     for item in items:
+        if standing_by():
+            return
         started = time.time()
         try:
             result = run_claude(q["system_prompt"], item["prompt"], q["schema"])
         except subprocess.TimeoutExpired:
             log(f"email {item['business']}: claude timed out")
             continue
-        if not result:
+        if not result or standing_by():
             continue
         resp = _api("POST", "/api/email-setter/worker/submit", {
             "thread_id": item["thread_id"], "last_inbound_at": item["last_inbound_at"],
             "result": result, "model": f"claude-code:{MODEL}",
         })
         log(f"email {item['business']}: {result.get('action')} ({time.time() - started:.0f}s) -> {resp}")
-    if q.get("mode") == "auto":
+    if q.get("mode") == "auto" and not standing_by():
         flushed = _api("POST", "/api/email-setter/worker/flush", {})
         if flushed.get("sent"):
             log(f"sent {flushed['sent']} held email draft(s)")
@@ -273,6 +330,9 @@ def run_blueprint(job: dict) -> dict:
 
 def blueprint_loop() -> None:
     while True:
+        if standing_by():
+            time.sleep(BLUEPRINT_POLL_SECONDS)
+            continue
         try:
             job = (_api("GET", "/api/sales/blueprint-jobs/worker/next") or {}).get("job")
         except urllib.error.HTTPError as e:
@@ -335,6 +395,9 @@ def run_setup_job(job: dict) -> dict:
 
 def setup_loop() -> None:
     while True:
+        if standing_by():
+            time.sleep(SETUP_POLL_SECONDS)
+            continue
         try:
             job = (_api("GET", "/api/setup-autopilot/browser-jobs/worker/next") or {}).get("job")
         except urllib.error.HTTPError as e:
@@ -358,12 +421,15 @@ def setup_loop() -> None:
 
 
 def main() -> None:
-    global _console
+    global _console, MACHINE
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--console", action="store_true")
+    ap.add_argument("--machine", default="pc", choices=["pc", "laptop"],
+                    help="laptop = stand by whenever the PC's worker is online")
     args = ap.parse_args()
     _console = args.console
+    MACHINE = args.machine
 
     lock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
@@ -372,8 +438,9 @@ def main() -> None:
         log("another sms_setter_worker is already running, exiting")
         return
 
-    log(f"worker started (model={MODEL}, effort={EFFORT}, claude={_claude_exe()})")
+    log(f"worker started (machine={MACHINE}, model={MODEL}, effort={EFFORT}, claude={_claude_exe()})")
     if not args.once:
+        threading.Thread(target=heartbeat_loop, name="heartbeat", daemon=True).start()
         threading.Thread(target=blueprint_loop, name="blueprint", daemon=True).start()
         threading.Thread(target=setup_loop, name="setup-browser", daemon=True).start()
     while True:

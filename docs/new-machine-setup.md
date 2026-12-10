@@ -63,6 +63,18 @@ Don't register them on a second machine as well unless you're moving them for go
 
 If you do move them, register them on the new machine and turn the old machine's tasks off. The setter only works while the machine running it is on, so a laptop that sleeps is a worse place for it than a desktop that stays on.
 
+### On a Mac (the laptop)
+
+The Mac versions are launchd agents, set up with `mac/install-launchd.sh` (see the "Laptop backup, PC first" note in `docs/systems.md`). These are safe to switch on while the PC's tasks are on too: each laptop job stands by whenever the PC's worker has checked in within the last 10 minutes, and takes over only once the PC goes quiet.
+
+```bash
+mac/install-launchd.sh status                     # what's on, and whether the PC is online right now
+mac/install-launchd.sh install sms-setter         # or send-info-queue / scrape-leads
+mac/install-launchd.sh remove sms-setter
+```
+
+Mac setup notes: install tools with Homebrew (`brew install python@3.14 ffmpeg yt-dlp`, Claude Code from `claude.ai/install.sh`), make the packages in a `.venv` at the repo root (`python3.14 -m venv .venv`). `pydantic==2.10.4` has no Python 3.14 build: install the others from the requirements files plus `pydantic>=2.11` locally; the pin stays for Railway's Python 3.11. Run the backend tests from `dashboard/backend`. The send-info job needs `content-agent/raw/headcam-master.mp4` copied over from the PC (it isn't in git).
+
 ## 6. Quick test
 
 ```powershell
