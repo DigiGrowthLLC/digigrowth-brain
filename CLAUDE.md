@@ -4,6 +4,8 @@ Full-stack client acquisition platform. Stack: React + Vite frontend, FastAPI + 
 
 **Before changing any system below, read its section in `docs/systems.md`** (behavior, decisions with dates, tables, gotchas). This file only points to it. When you build or change a system, put the details in `docs/systems.md` and add or keep only a one-line pointer here.
 
+**Second machine / laptop sync of Claude memory, settings, skills and sessions:** `docs/claude-sync.md` (setup steps) and `docs/new-machine-setup.md`.
+
 ## Business context (read before writing copy)
 
 - `context/offer.md` — reference offer terms only. There is no default offer: each client's own is in `media-buying-agent/clients/<slug>/client-context.md` "## Offer"

@@ -20,19 +20,29 @@ Project folder names are derived from paths, so the script works wherever the re
 
 `scripts/sync-claude.ps1` (add `-Quiet` for no output). Log: `DigiGrowth Sync\sync-log.txt`. The PC runs it every 15 minutes via the scheduled task `DigiGrowth-ClaudeSync`.
 
-## Set up the laptop (once)
+## Set up a second machine (laptop), step by step
 
-1. Install Google Drive for desktop, sign in, make sure `My Drive\DigiGrowth Sync` is available offline (right-click, "Available offline").
-2. `git pull` the repo.
-3. First run by hand: `powershell -ExecutionPolicy Bypass -File scripts\sync-claude.ps1`. This pulls the PC's 71 memories, settings and skills onto the laptop, and pushes anything newer from the laptop.
-4. Register the 15-minute task (PowerShell):
+Run the script from inside the repo's `scripts\` folder, never from a copy elsewhere: it derives the project folder name from the script's location.
+
+1. **Google Drive.** Install Google Drive for desktop (google.com/drive/download), sign in with the same account. In File Explorer: `My Drive`, right-click `DigiGrowth Sync`, Offline access, Available offline. Wait for the sync icon to stop spinning (about 1 GB).
+2. **Repo.** If it's there: `cd` into it and `git pull`. If not: `git clone https://github.com/DigiGrowthLLC/digigrowth-brain.git DigiGrowth-Brain`. For the Executive-Assistant project, put an `Executive-Assistant` folder next to the repo (same parent, e.g. `...\AI Agents\Executive-Assistant`).
+3. **Back up** the laptop's own memory folder (`%USERPROFILE%\.claude\projects\...\memory`). Nothing is deleted and newer wins, but a copy is cheap.
+4. **First sync by hand**, from the repo root in PowerShell:
    ```powershell
-   $s = "<repo path>\scripts\sync-claude.ps1"
+   powershell -ExecutionPolicy Bypass -File scripts\sync-claude.ps1
+   ```
+   It lists each file copied: about 71 memory files, skills, session transcripts. Anything newer on the laptop goes up to Drive.
+5. **Register the 15-minute task**, from the repo root:
+   ```powershell
+   $s = (Resolve-Path scripts\sync-claude.ps1).Path
    $a = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$s`" -Quiet"
    $t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 15)
    Register-ScheduledTask -TaskName DigiGrowth-ClaudeSync -Action $a -Trigger $t -Force
    ```
-5. Restart Claude Code so it loads the synced memory and skills.
+6. **Restart Claude Code** (close VS Code fully, reopen). Check that the memory index loads and `/resume` lists sessions from the other machine.
+7. **Verify:** after 15 minutes, `DigiGrowth Sync\sync-log.txt` has a new line from this machine.
+
+If `/resume` doesn't show the other machine's sessions, the repo paths differ between machines (Claude files sessions by project path). Transcripts still sync; use the same folder layout to see them.
 
 ## Gotchas
 
