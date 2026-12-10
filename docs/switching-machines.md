@@ -62,9 +62,9 @@ Claude memory, settings and skills already sync from the PC (`DigiGrowth-ClaudeS
    - PC: Task Scheduler should show `DigiGrowth-SMSSetter`, `DigiGrowth-RepoSync` and `DigiGrowth-ClaudeSync` as Ready or Running.
 5. If `content-agent/raw/headcam-master.mp4` is missing, Drive hasn't finished downloading it, or the PC setup hasn't run yet.
 
-## What the laptop still can't do the same way
+## Differences left between the machines
 
-- **Voice cleanup and background blur for videos** (video-overlay skill): the skill names the PC's tools (`C:/Users/dylan/Tools/deepfilter`, `C:/Users/dylan/Tools/rvm/...torchscript`). The laptop needs `~/.local/bin/deep-filter` (Mac build, see `docs/new-machine-setup.md`) and, for the blur, the RVM model file copied from the PC's `Tools\rvm` folder plus `pip install torch`. Say so when editing video on the laptop.
+- **Video voice cleanup and background blur** work on both, from different places: PC `C:/Users/dylan/Tools/deepfilter` and `Tools/rvm`; laptop `~/.local/bin/deep-filter` and `~/Tools/rvm/rvm_mobilenetv3_fp32.torchscript`, with `torch` in the venv using the Mac's GPU (MPS). Set up and tested 2026-12-10.
 - **Session history** (`/resume`) only shows sessions from the machine you're on.
 
 ## Laptop commands, for reference

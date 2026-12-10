@@ -779,9 +779,9 @@ When a rule is superseded, edit it in place instead of stacking a contradiction.
   (why: "zooms are too aggressive", "dead space between me talking").
 - 2026-10-29: Audio: never use ffmpeg afftdn + dynamic loudnorm on his voice (sounded bad). Use a
   room-noise profile removal + light EQ (cut ~250 Hz, lift ~3.5 kHz) + gentle 2:1 compression, ~-21 LUFS.
-- 2026-10-29: Clean his voice with DeepFilterNet (C:/Users/dylan/Tools/deepfilter, `-D -a 35`, on the raw
+- 2026-10-29: Clean his voice with DeepFilterNet (PC: C:/Users/dylan/Tools/deepfilter; Mac laptop: `deep-filter` on PATH; `-D -a 35`, on the raw
   48 kHz audio before cutting) then light EQ/2:1 comp. Blur his room background (he doesn't want the bed
-  in shot): Robust Video Matting (C:/Users/dylan/Tools/rvm/rvm_mobilenetv3_fp32.torchscript, read the cut at
+  in shot): Robust Video Matting (PC: C:/Users/dylan/Tools/rvm/rvm_mobilenetv3_fp32.torchscript; Mac laptop: ~/Tools/rvm/, torch on MPS; read the cut at
   fps=30, downsample 0.25) for the alpha, gblur ~14 behind him, his pixels from the cut itself. Not
   `hyperframes remove-background` (u2net): its edges flickered and he rejected it.
 
