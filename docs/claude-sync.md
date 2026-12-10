@@ -7,12 +7,14 @@ Keeps Claude Code memory, `CLAUDE.md`, `settings.json` and global skills identic
 | Local (`%USERPROFILE%\.claude\`) | Drive (`DigiGrowth Sync\`) |
 |---|---|
 | `projects\<this repo>\memory\` | `claude-memory\DigiGrowth-Brain\` |
+| `projects\<Executive-Assistant>\memory\` | `claude-memory\Executive-Assistant\` |
+| `projects\<project>\*.jsonl` (session transcripts) | `claude-sessions\<project>\` |
 | `CLAUDE.md`, `settings.json` | `claude-user\` |
 | `skills\` | `claude-user\skills\` |
 
-Rule: newer file wins, per file, both directions. Nothing is ever deleted (delete on both machines by hand). Never synced: `.credentials.json`, history, sessions, caches. Secrets stay in Doppler.
+Rule: newer file wins, per file, both directions. Nothing is ever deleted (delete on both machines by hand). Session transcripts sync so `/resume` on either machine shows sessions from both (top-level `*.jsonl` only; ~950 MB for this repo; the per-session `tool-results` scratch stays local). Never synced: `.credentials.json` (each device logs in itself; syncing a login token through Drive would be a security risk), caches, and `history.jsonl` (up-arrow prompt history only).
 
-The memory folder name is derived from the repo's path, so the script works wherever the repo is cloned.
+Project folder names are derived from paths, so the script works wherever the repo is cloned. Executive-Assistant is expected as a sibling folder of the repo (`...\AI Agents\Executive-Assistant`). A resumed session only appears if the laptop's project path matches (same folder layout).
 
 ## Run
 
