@@ -11,6 +11,7 @@
 #   sms-setter       SMS/email setter worker + blueprint + setup browser jobs (at login, kept alive)
 #   send-info-queue  personalized outreach videos (every 20 minutes)
 #   scrape-leads     lead scraper (weekdays 6pm)
+#   repo-sync        fast-forward pull from GitHub (every 10 minutes; never pushes, so no PC guard)
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,7 +19,7 @@ PY="$REPO/.venv/bin/python"
 AGENTS="$HOME/Library/LaunchAgents"
 LOGS="$HOME/Library/Logs"
 PATH_ENV="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-JOBS="sms-setter send-info-queue scrape-leads"
+JOBS="sms-setter send-info-queue scrape-leads repo-sync"
 
 label() { echo "com.digigrowth.$1"; }
 
@@ -27,6 +28,7 @@ args_for() {
     sms-setter)      echo "/opt/homebrew/bin/doppler run --project digigrowth --config prd -- $PY $REPO/apptset-agent/sms_setter_worker.py --machine laptop" ;;
     send-info-queue) echo "$PY $REPO/mac/run_send_info_queue.py" ;;
     scrape-leads)    echo "$PY $REPO/mac/run_scrape_leads.py scheduled" ;;
+    repo-sync)       echo "$REPO/mac/sync-repo.sh" ;;
     *) echo "unknown job: $1 (one of: $JOBS)" >&2; exit 1 ;;
   esac
 }
@@ -41,6 +43,11 @@ EOF
     ;;
     send-info-queue) cat <<EOF
   <key>StartInterval</key><integer>1200</integer>
+EOF
+    ;;
+    repo-sync) cat <<EOF
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>600</integer>
 EOF
     ;;
     scrape-leads)
@@ -105,5 +112,5 @@ case "${1:-status}" in
   install) install_job "${2:?job name}" ;;
   remove)  remove_job "${2:?job name}" ;;
   status)  status ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  *) sed -n '2,14p' "$0"; exit 1 ;;
 esac

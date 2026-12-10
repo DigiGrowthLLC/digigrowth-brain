@@ -18,7 +18,7 @@ reauth_google.py
 
 # Video render workspace and vendored skill cache — large/binary, regenerated locally
 content-agent/projects/
-content-agent/raw/
+content-agent/raw
 content-agent/exports/
 content-agent/.agents/
 

@@ -44,6 +44,8 @@ cd dashboard/frontend; npm install
 
 ## 4. Things that won't come over unless you move them
 
+For the PC and the laptop this is now automatic: see `docs/switching-machines.md` (Claude memory and raw videos through Google Drive, the repo pulled every 10 minutes). The notes below are for any other machine.
+
 - **Uncommitted work.** Anything not committed and pushed exists only on the machine that made it. Push it first. Copy big videos over with OneDrive or Drive instead, because they bloat git.
 - **Claude's memory.** It's stored outside the repo, in `%USERPROFILE%\.claude\projects\<path-of-repo>\memory\`. On the main PC that's `C:\Users\dylan\.claude\projects\c--Users-dylan-Videos-Business-AI-Agents-DigiGrowth-Brain\memory\`. Copy that folder to the new machine. The folder name is built from the repo's path, so either clone to the same path on the new machine or rename the folder to match the new path. Also copy `%USERPROFILE%\.claude\settings.json` if you've customized it.
 - **MCP connectors.** Playwright works anywhere because `.mcp.json` is in the repo. Meta Ads and the claude.ai connectors (Gmail, Calendar, Drive, Notion) have to be signed in again with `/mcp` in Claude Code.
