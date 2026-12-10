@@ -44,9 +44,19 @@ Run the script from inside the repo's `scripts\` folder, never from a copy elsew
 
 If `/resume` doesn't show the other machine's sessions, the repo paths differ between machines (Claude files sessions by project path). Transcripts still sync; use the same folder layout to see them.
 
+## On the Mac (laptop)
+
+`mac/sync-claude.sh` does the same with the same Drive layout and rules (newer wins, both directions, nothing deleted), every 15 minutes via launchd: `mac/install-launchd.sh install claude-sync`. Run it by hand any time; add `--quiet` for no output. It writes `(mac)` lines to `sync-log.txt`. The PC steps in "Set up a second machine" above are for a Windows machine; the Mac doesn't use them.
+
+Differences on the Mac:
+- **Session transcripts don't sync.** The Mac's project paths differ from the PC's, so `/resume` couldn't show the PC's sessions anyway, and they're about 1 GB.
+- **`skills/synced` is skipped.** Your Claude account manages that folder on each device.
+- The Executive-Assistant memory syncs if `~/Executive-Assistant` (next to the repo) is ever opened in Claude on the Mac.
+
+Set up on the laptop 2026-12-10: its three calendar memories were merged into `claude-memory/DigiGrowth-Brain`, its settings merged into `claude-user/settings.json`, and its old top-level files moved to `claude-memory/archive-laptop-2026-12-10`. The outdated note about the website repo was not carried over: CLAUDE.md has the right owner and branch.
+
 ## Gotchas
 
 - `settings.json` has PC-specific entries (e.g. the deepfilter path in permissions); harmless on the laptop, just unused.
 - Two machines editing the same memory file within 15 minutes: the later save wins. Rare; fine.
-- Old laptop files sitting at the root of `claude-memory\` (calendar notes) are untouched. They belong to another project and aren't managed by this script.
 - Connectors (Gmail, Meta, Notion) and `gh`/Doppler logins are per-device and don't sync.
