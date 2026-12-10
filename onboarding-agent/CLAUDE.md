@@ -10,6 +10,7 @@ Kicks off new-client onboarding the moment a rep marks a discovery call "Closed"
 | Skill | Use |
 |---|---|
 | `.claude/skills/setup-browser-jobs/` | Recipes for the setup autopilot's browser jobs (Google reviews, DNS records, Page inbox auto-replies, Make reauthorize), run unattended by the PC worker via `claude -p --chrome` |
+| `.claude/skills/previsit-video/` | Pre-visit video for a client (script + real photos, then `previsit-video/build.py`: Retell Kate narration, Hyperframes render); the `previsit_video` Marketing Setup step. Details in `docs/systems.md` |
 | `.claude/skills/service-delivery-setup/` | Since 2026-12-03: starts the setup autopilot (`--start`), reports, steps in only where it's stuck, hands Dylan the launch review link. Fallback: "Help me set up service delivery for <client>": scans the client's Marketing Setup checklist (`scripts/service_delivery_status.py`), walks Dylan through the remaining launch-prep steps one at a time, and ticks each off as it's verified. Campaign build comes last, via media-buying-agent. |
 
 ## File Roles

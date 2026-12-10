@@ -2637,6 +2637,16 @@ async def _create_schema(pool: asyncpg.Pool):
                 title      TEXT,
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
             );
+            -- Pre-visit video builder state (previsit_build.py): script -> approve -> video -> approve -> attach.
+            CREATE TABLE IF NOT EXISTS previsit_video_builds (
+                client_id   INTEGER PRIMARY KEY REFERENCES clients(id) ON DELETE CASCADE,
+                stage       TEXT NOT NULL DEFAULT 'none',
+                spec        JSONB,
+                workdir     TEXT,
+                preview_key TEXT,
+                error       TEXT,
+                updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
             CREATE TABLE IF NOT EXISTS bookings (
                 id                    SERIAL PRIMARY KEY,
                 client_id             INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,

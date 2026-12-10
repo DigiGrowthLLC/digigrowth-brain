@@ -232,6 +232,10 @@ async def finish_browser_job(job_id: int, status: str, result: dict | None, erro
             await _todo_once(conn, f"{name}: setup browser step stuck ({row['kind'].replace('_', ' ')})",
                              f"{error or 'The PC browser job needs you.'}\n\nFix it in Chrome, then click Retry on "
                              f"the client's Setup tab (or say 'retry setup for {name}' to the onboarding agent).")
+    if row["kind"].startswith("previsit_"):
+        import previsit_build
+        await previsit_build.on_job_finished(dict(row), status, result, error)
+        return dict(row)  # the video builder has its own gates; it doesn't feed the launch autopilot
     kick(row["client_id"], delay=5)
     return dict(row)
 

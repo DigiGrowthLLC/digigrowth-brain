@@ -120,6 +120,36 @@ async def previsit_video_attach(client_id: int, body: dict):
     return {"ok": True}
 
 
+@admin_router.get("/clients/{client_id}/previsit-build")
+async def previsit_build_state(client_id: int):
+    import previsit_build as pb
+    return await pb.get_state(client_id)
+
+
+@admin_router.post("/clients/{client_id}/previsit-build/{action}")
+async def previsit_build_action(client_id: int, action: str, body: dict | None = None):
+    """draft | save-script | approve-script (gate 1) | attach (gate 2) | detach | reset."""
+    import previsit_build as pb
+    try:
+        if action == "draft":
+            await pb.start_draft(client_id)
+        elif action == "save-script":
+            await pb.save_spec(client_id, (body or {}).get("spec"))
+        elif action == "approve-script":
+            await pb.approve_script(client_id)
+        elif action == "attach":
+            return {"ok": True, **await pb.attach(client_id)}
+        elif action == "detach":
+            await pb.detach(client_id)
+        elif action == "reset":
+            await pb.reset(client_id)
+        else:
+            raise HTTPException(404, "unknown action")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
 @admin_router.delete("/clients/{client_id}/previsit-video")
 async def previsit_video_detach(client_id: int):
     """Stops the texts carrying the link. The R2 file is kept."""

@@ -19,6 +19,109 @@ async function call(path, opts = {}) {
   return d;
 }
 
+// ── Pre-visit video (previsit_build.py, 2026-12-10) ──────────────────────────
+// Draft script -> you approve -> PC builds the video -> you watch + approve -> it goes in their texts.
+const PV_SCENES = ["welcome", "talk", "method", "plan", "proof", "address", "close"];
+const PV_LABEL = { none: "Not started", drafting: "Drafting the script on your PC", script_ready: "Script ready for your approval",
+  building: "Building the video on your PC", preview_ready: "Video ready for your approval", attached: "Live in their texts", failed: "Failed" };
+
+function PrevisitVideoCard({ clientId, onChange }) {
+  const [st, setSt] = useState(null);
+  const [spec, setSpec] = useState(null);
+  const [raw, setRaw] = useState(false);
+  const [rawText, setRawText] = useState("");
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState(null);
+  const load = useCallback(async () => {
+    try { const d = await call(`/clients/${clientId}/previsit-build`); setSt(d); return d; } catch { return null; }
+  }, [clientId]);
+  useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t); }, [load]);
+  // Sync the editor from the server only when the stage changes, so the 15s refresh never overwrites typing.
+  useEffect(() => { if (st?.spec) { setSpec(st.spec); setRawText(JSON.stringify(st.spec, null, 2)); } }, [st?.stage]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!st) return <div style={mono}>Loading…</div>;
+
+  const act = async (action, label, body) => {
+    setBusy(action); setMsg(null);
+    try {
+      const d = await call(`/clients/${clientId}/previsit-build/${action}`, { method: "POST", body: JSON.stringify(body || {}) });
+      setMsg({ ok: true, text: label + (d.confirmation ? " Added the video line to the confirmation" + (d.reminder ? " and 24h reminder texts." : " text.") : "") });
+    } catch (e) { setMsg({ ok: false, text: e.message }); }
+    setBusy(""); await load(); onChange && onChange();
+  };
+  const current = () => { if (raw) { try { return JSON.parse(rawText); } catch { throw new Error("The script JSON isn't valid"); } } return spec; };
+  const setLine = (scene, i, v) => setSpec((p) => ({ ...p, scenes: { ...p.scenes, [scene]: { ...p.scenes[scene], say: p.scenes[scene].say.map((x, j) => (j === i ? v : x)) } } }));
+  const btn = (txt, fn, disabled, primary) => (
+    <button className={primary ? "btn btn-primary" : "btn btn-secondary"} style={{ fontSize: 12 }} disabled={disabled || Boolean(busy)} onClick={fn}>{txt}</button>
+  );
+  const working = st.stage === "drafting" || st.stage === "building";
+  const editable = ["script_ready", "preview_ready", "failed"].includes(st.stage) && spec;
+
+  return (
+    <div style={{ marginTop: 6 }}>
+      <div style={{ ...mono, color: st.stage === "failed" ? RED : st.stage === "attached" ? GREEN : "#9cc4f5" }}>
+        {PV_LABEL[st.stage] || st.stage}{working ? " (runs while your computer is on; this refreshes itself)" : ""}
+      </div>
+      {st.error && <div style={{ ...mono, color: RED, whiteSpace: "pre-wrap" }}>{st.error}</div>}
+      {working && <div style={{ marginTop: 8 }}>{btn("Cancel", () => act("reset", "Cancelled."))}</div>}
+      {st.attached && st.stage !== "attached" && (
+        <div style={{ marginTop: 8 }}>
+          <div style={mono}>A video is still live in their texts.</div>
+          {btn("Stop sending it", () => act("detach", "Detached: texts no longer carry the link."))}
+        </div>
+      )}
+
+      {["none", "failed"].includes(st.stage) && !spec && (
+        <div style={{ marginTop: 8 }}>{btn("Draft script", () => act("draft", "Drafting started."), false, true)}</div>
+      )}
+
+      {editable && (
+        <div style={{ marginTop: 10 }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
+            <span style={{ ...label, fontSize: 13, color: "#c9d6f2" }}>Narration (the phone agent's voice)</span>
+            <button className="btn btn-secondary" style={{ fontSize: 11 }} onClick={() => { if (!raw) setRawText(JSON.stringify(spec, null, 2)); else { try { setSpec(JSON.parse(rawText)); } catch { setMsg({ ok: false, text: "The script JSON isn't valid, fix it first" }); return; } } setRaw(!raw); }}>{raw ? "Narration view" : "Edit everything (JSON)"}</button>
+          </div>
+          {raw ? (
+            <textarea value={rawText} onChange={(e) => setRawText(e.target.value)} spellCheck={false}
+              style={{ width: "100%", minHeight: 320, background: "#0b1230", color: "#dce6ff", border: "1px solid #24336b", borderRadius: 8, padding: 10, fontFamily: "monospace", fontSize: 12 }} />
+          ) : (
+            PV_SCENES.map((sc) => (spec.scenes?.[sc]?.say || []).map((line, i) => (
+              <div key={sc + i} style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+                <span style={{ ...mono, width: 64, paddingTop: 8 }}>{sc}</span>
+                <textarea value={line} rows={2} onChange={(e) => setLine(sc, i, e.target.value)}
+                  style={{ flex: 1, background: "#0b1230", color: "#dce6ff", border: "1px solid #24336b", borderRadius: 8, padding: 8, fontSize: 13, fontFamily: "inherit" }} />
+              </div>
+            )))
+          )}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+            {btn("Save script", async () => { try { await act("save-script", "Script saved.", { spec: current() }); } catch (e) { setMsg({ ok: false, text: e.message }); } })}
+            {btn(st.stage === "script_ready" ? "Approve script, build video" : "Rebuild video", async () => {
+              try { await act("save-script", "", { spec: current() }); await act("approve-script", "Build started."); } catch (e) { setMsg({ ok: false, text: e.message }); }
+            }, false, true)}
+            {btn("Redraft from scratch", () => act("draft", "Drafting started."))}
+          </div>
+        </div>
+      )}
+
+      {st.preview_url && ["preview_ready", "attached"].includes(st.stage) && (
+        <div style={{ marginTop: 12 }}>
+          <video src={st.preview_url} controls playsInline style={{ width: 270, borderRadius: 12, border: "1px solid #24336b", display: "block" }} />
+          {st.stage === "preview_ready" && (
+            <div style={{ marginTop: 10 }}>
+              <div style={{ ...mono, whiteSpace: "pre-wrap" }}>
+                Approving adds a video link to their live texts. Booking Confirmation will read:{"\n"}{st.confirm_after || "(no enabled Booking Confirmation text: set that up first)"}
+                {st.reminder_after ? `\n\n24h reminder will read:\n${st.reminder_after}` : ""}
+              </div>
+              <div style={{ marginTop: 8 }}>{btn("Approve and put in their texts", () => act("attach", "Attached."), !st.has_confirm_step, true)}</div>
+            </div>
+          )}
+          {st.stage === "attached" && <div style={{ marginTop: 8 }}>{btn("Stop sending it", () => act("detach", "Detached: texts no longer carry the link."))}</div>}
+        </div>
+      )}
+      {msg && <div style={{ ...mono, color: msg.ok ? "#8fd9bd" : RED, marginTop: 6 }}>{msg.text}</div>}
+    </div>
+  );
+}
+
 // ── Service delivery autopilot (setup_autopilot.py, 2026-12-03) ─────────────
 // One click sets everything up (APIs first, Dylan's PC Chrome for the rest),
 // re-runs every 15 min, and ends at the launch review page + Approve launch.
@@ -385,6 +488,8 @@ function StepActions({ step, clientId, client, config, setup, reload, onGoTab })
   const out = result && <div style={{ ...mono, color: result.ok ? "#8fd9bd" : RED, marginTop: 6, whiteSpace: "pre-wrap" }}>{result.text}</div>;
 
   switch (step.action) {
+    case "previsit_video":
+      return <PrevisitVideoCard clientId={clientId} onChange={reload} />;
     case "autosetup":
       return <AutoSetupCard clientId={clientId} autosetup={setup.autosetup} onChange={reload} />;
     case "ad_cap":

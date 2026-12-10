@@ -355,19 +355,64 @@ def blueprint_loop() -> None:
         time.sleep(BLUEPRINT_POLL_SECONDS)
 
 
+PREVISIT_SKILL = "onboarding-agent/.claude/skills/previsit-video/SKILL.md"
+PREVISIT_BUILD = REPO_ROOT / "onboarding-agent" / "previsit-video" / "build.py"
+
+
+def run_previsit_build(job: dict) -> dict:
+    """Pre-visit video build: spec.json -> narration (Retell Kate) -> Hyperframes render -> upload the
+    preview to R2. The video is NOT attached to any text here; Dylan's second approval does that."""
+    cid = job["client_id"]
+    pl = job.get("payload") or {}
+    wd = Path(pl.get("workdir") or Path(tempfile.gettempdir()) / "previsit" / str(cid))
+    if not (wd / "assets").is_dir():
+        return {"status": "failed", "error": f"work folder {wd} has no assets/ (the PC that drafted the script must build it)"}
+    (wd / "spec.json").write_text(json.dumps(pl["spec"], indent=2), encoding="utf-8")
+    for stale in ("voice", "voice_raw", "timings.json"):   # the script may have been edited
+        p = wd / stale
+        shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
+    cmd = ["doppler", "run", "--project", "digigrowth", "--config", "prd", "--",
+           sys.executable, str(PREVISIT_BUILD), str(wd)]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              cwd=REPO_ROOT, timeout=SETUP_TIMEOUT_SECONDS,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired:
+        return {"status": "failed", "error": f"build timed out after {SETUP_TIMEOUT_SECONDS // 60} min"}
+    if proc.returncode != 0:
+        return {"status": "failed", "error": (proc.stderr or proc.stdout)[-500:]}
+    line = next((l for l in reversed(proc.stdout.splitlines()) if l.startswith("RESULT ")), None)
+    if not line:
+        return {"status": "failed", "error": "build printed no RESULT line"}
+    built = json.loads(line[7:])
+    try:
+        ps = _api("POST", f"/api/clients/{cid}/previsit-video/presign")
+        data = Path(built["preview"]).read_bytes()
+        req = urllib.request.Request(ps["upload_url"], data=data, method="PUT", headers={"Content-Type": "video/mp4"})
+        urllib.request.urlopen(req, timeout=300).close()
+    except Exception as e:
+        return {"status": "failed", "error": f"upload failed: {type(e).__name__}: {e}"}
+    return {"status": "done", "result": {"r2_key": ps["r2_key"], "seconds": built["seconds"], "bytes": built["bytes"]}}
+
+
 def run_setup_job(job: dict) -> dict:
     """One setup browser job: `claude -p --chrome` from the repo root, following
     the setup-browser-jobs skill for job['kind']. Returns {status, result, error}."""
+    if job["kind"] == "previsit_build":
+        return run_previsit_build(job)
+    draft = job["kind"] == "previsit_draft"
+    skill_path = PREVISIT_SKILL if draft else SETUP_SKILL
+    section = "its drafting section" if draft else f"the section for kind '{job['kind']}'"
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
     prompt = (
-        f"You are running one unattended setup browser job for DigiGrowth's service delivery autopilot. "
-        f"Nobody is watching. Read {SETUP_SKILL} first and follow the section for kind '{job['kind']}' exactly.\n\n"
+        f"You are running one unattended setup job for DigiGrowth's service delivery autopilot. "
+        f"Nobody is watching. Read {skill_path} first and follow {section} exactly.\n\n"
         f"Job: {json.dumps({k: job.get(k) for k in ('id', 'kind', 'client_id', 'payload', 'client')}, default=str)}\n\n"
         "End with status done (with the result fields the skill names), failed (a real error, with error), or "
         "stuck (needs Dylan: a login, 2FA, captcha or a permission only he can grant; say exactly what in error)."
     )
     cmd = [
-        _claude_exe(), "-p", "--chrome",
+        _claude_exe(), "-p", *([] if draft else ["--chrome"]),
         "--model", SETUP_MODEL,
         "--output-format", "json",
         "--json-schema", json.dumps(SETUP_SCHEMA),

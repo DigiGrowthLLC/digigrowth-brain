@@ -132,6 +132,14 @@ STEPS = [
             "delivery skill). Website testimonials count too. Ticks itself at 20 reviews on file, or every review "
             "when the clinic has fewer than 20.",
      "action": "booking"},
+    {"id": "previsit_video", "services": BOOKING, "phase": "connect", "package": "all",
+     "title": "Pre-visit video (shows up more)",
+     "how": "A ~55 second video in the phone agent's voice: who they're seeing, what the visit looks like, real "
+            "reviews, the address, how to reschedule. It's texted with the Booking Confirmation and again in the "
+            "24h reminder if unwatched (20% of bookings get no link, to measure show rate). DRAFT SCRIPT has the PC "
+            "write it from the client's context and real photos; you approve the script, then the video, and only "
+            "then it goes into their texts. Needs the PC on (Chrome, ffmpeg, Hyperframes).",
+     "action": "previsit_video"},
     {"id": "lead_form", "long_lead": "A2P's Campaign can't be submitted until this form is published", "services": ["paid_ads"], "phase": "connect", "package": "growth", "title": "Instant Form + lead relay",
      "how": "CREATE FORM builds the Instant Form on their Page (full name, phone, email; the text + AI-call consent "
             "line; thank-you button to their booking link). The lead relay builds itself when the Page ID is saved; "
@@ -302,6 +310,12 @@ async def signals(conn, client_id: int) -> dict[str, str]:
         need = min(20, bs["review_count"]) if bs["review_count"] else 20
         if len(rv) >= max(1, need):
             out["reviews"] = f"{len(rv)} reviews on the booking page"
+
+    if await conn.fetchval(
+            "SELECT 1 FROM previsit_videos pv JOIN client_sequence_steps s ON s.client_id = pv.client_id "
+            "WHERE pv.client_id = $1 AND s.sequence_key = 'appointment_reminder' AND s.channel = 'sms' "
+            "AND s.step_order < 0 AND s.enabled AND s.body LIKE '%{video_line}%' LIMIT 1", client_id):
+        out["previsit_video"] = "Video attached and the confirmation text carries its link"
 
     if cfg.get("make_scenario_id") and not cfg.get("lead_ads_error") and cfg.get("meta_form_id"):
         out["lead_form"] = "Form built and relay connected"

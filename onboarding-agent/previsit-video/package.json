@@ -1,0 +1,11 @@
+{
+  "name": "previsit-video-tools",
+  "private": true,
+  "type": "module",
+  "description": "Retell narration recorder for the pre-visit video pipeline (build.py runs npm install on first use)",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2",
+    "retell-client-js-sdk": "^3.0.5"
+  }
+}
