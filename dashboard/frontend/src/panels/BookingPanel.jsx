@@ -64,7 +64,6 @@ function PersonalBooking({ copy, copied }) {
           <div style={{ fontFamily: T.display, fontWeight: 600, fontSize: 16, color: T.text }}>Personal booking link</div>
           <div style={{ fontSize: 13, color: T.textMute, marginTop: 2 }}>Where prospects and clients book calls with you.</div>
         </div>
-        {d && <UIPill tone={d.booked_30d ? "good" : "neutral"}>{d.booked_30d} booked in 30 days</UIPill>}
       </div>
       {err && <div style={{ color: T.bad, fontSize: 12, marginTop: 10 }}>{err}</div>}
       {!d && !err && <div style={{ ...note, marginTop: 10 }}>Loading…</div>}
