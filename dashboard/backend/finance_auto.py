@@ -962,7 +962,7 @@ async def bank_feed_watchdog() -> None:
     "successfully" every time but wrote blank rows, so the sheet sync found
     nothing new and never errored. If no bank transaction newer than
     BANK_FEED_STALE_DAYS has arrived (sheet or CSV), put one To-Do on Dylan's
-    list (once, until he ticks it off)."""
+    list (once; ticking it off snoozes it for a week)."""
     pool = await get_pool()
     async with pool.acquire() as conn:
         if not await conn.fetchval("SELECT sheet_id FROM finance_settings WHERE id = 1"):
@@ -973,6 +973,11 @@ async def bank_feed_watchdog() -> None:
             return
         text = "Bank feed stalled: no new Novo transactions in the OS"
         if await conn.fetchval("SELECT 1 FROM todos WHERE NOT done AND text = $1", text):
+            return
+        # Ticked off recently? Stay quiet for a week instead of re-adding it on
+        # the next hourly run while the feed is still down.
+        if await conn.fetchval(
+                "SELECT 1 FROM todos WHERE done AND text = $1 AND created_at > now() - interval '7 days'", text):
             return
         since = newest.isoformat() if newest else "ever"
         await conn.execute(
