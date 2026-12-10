@@ -48,6 +48,8 @@ If `/resume` doesn't show the other machine's sessions, the repo paths differ be
 
 `mac/sync-claude.sh` does the same with the same Drive layout and rules (newer wins, both directions, nothing deleted), every 15 minutes via launchd: `mac/install-launchd.sh install claude-sync`. Run it by hand any time; add `--quiet` for no output. It writes `(mac)` lines to `sync-log.txt`. The PC steps in "Set up a second machine" above are for a Windows machine; the Mac doesn't use them.
 
+**macOS permission:** background jobs aren't allowed into Google Drive on their own, so the job runs through a small app, `~/Applications/DigiGrowthClaudeSync.app`, which the installer builds. Allow it once: click Allow if macOS asks about access to Google Drive. If `~/Library/Logs/digigrowth-claude-sync.log` shows "Operation not permitted", go to System Settings → Privacy & Security → Full Disk Access, click +, add `DigiGrowthClaudeSync` from your Applications folder, and run `mac/install-launchd.sh install claude-sync` again.
+
 Differences on the Mac:
 - **Session transcripts don't sync.** The Mac's project paths differ from the PC's, so `/resume` couldn't show the PC's sessions anyway, and they're about 1 GB.
 - **`skills/synced` is skipped.** Your Claude account manages that folder on each device.

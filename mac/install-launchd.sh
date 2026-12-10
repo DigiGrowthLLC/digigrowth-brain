@@ -21,6 +21,22 @@ AGENTS="$HOME/Library/LaunchAgents"
 LOGS="$HOME/Library/Logs"
 PATH_ENV="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 JOBS="sms-setter send-info-queue scrape-leads repo-sync claude-sync"
+# claude-sync runs through a tiny app: macOS only lets a background job into
+# Google Drive (~/Library/CloudStorage) if an app it can ask you about is
+# behind it. You allow "DigiGrowthClaudeSync" once (prompt, or Full Disk Access).
+SYNC_APP="$HOME/Applications/DigiGrowthClaudeSync.app"
+
+make_sync_app() {
+  mkdir -p "$HOME/Applications"
+  rm -rf "$SYNC_APP"
+  # try: a failed run must not pop an error dialog every 15 minutes (it's in the log)
+  osacompile -o "$SYNC_APP" -e "try
+do shell script quoted form of \"$REPO/mac/sync-claude.sh\" & \" --quiet >> \" & quoted form of \"$LOGS/digigrowth-claude-sync.log\" & \" 2>&1\"
+end try"
+  plutil -replace LSUIElement -bool true "$SYNC_APP/Contents/Info.plist"   # no Dock icon
+  plutil -replace CFBundleIdentifier -string com.digigrowth.claude-sync "$SYNC_APP/Contents/Info.plist"
+  codesign --force --deep -s - "$SYNC_APP" 2>/dev/null
+}
 
 label() { echo "com.digigrowth.$1"; }
 
@@ -30,7 +46,7 @@ args_for() {
     send-info-queue) echo "$PY $REPO/mac/run_send_info_queue.py" ;;
     scrape-leads)    echo "$PY $REPO/mac/run_scrape_leads.py scheduled" ;;
     repo-sync)       echo "$REPO/mac/sync-repo.sh" ;;
-    claude-sync)     echo "$REPO/mac/sync-claude.sh --quiet" ;;
+    claude-sync)     echo "$SYNC_APP/Contents/MacOS/applet" ;;
     *) echo "unknown job: $1 (one of: $JOBS)" >&2; exit 1 ;;
   esac
 }
@@ -69,6 +85,7 @@ install_job() {
   local job="$1" l; l="$(label "$job")"
   local plist="$AGENTS/$l.plist"
   mkdir -p "$AGENTS"
+  [ "$job" = "claude-sync" ] && make_sync_app
   {
     cat <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
