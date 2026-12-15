@@ -113,10 +113,10 @@ sacrifice).
   insurance paperwork.
 
 **b. Grand-slam structure:**
-- **A name** that says who it's for, what they get and how fast (e.g. "The 60-Minute Back Pain
+- **A name** (a paid offer is always called a "Visit", never an "Assessment" or "evaluation", Dylan 2026-12-15) that says who it's for, what they get and how fast (e.g. "The 60-Minute Back Pain
   Breakdown", "Free Desk Neck Check"). It tells the avatar it's for them.
 - **What's included, as a stack:** each item answers one objection or obstacle (the full
-  assessment, a written plan to take home, a hands-on first treatment, a home routine).
+  one-on-one visit, a written plan to take home, a hands-on first treatment, a home routine).
 - **Risk reversal:** guarantee the *experience*, never a health outcome. E.g. "If you don't leave
   with a clear plan, the visit is free" or "full refund, no questions." Never "pain-free or your
   money back."

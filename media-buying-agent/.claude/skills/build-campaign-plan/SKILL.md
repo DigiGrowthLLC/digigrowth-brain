@@ -265,7 +265,7 @@ new filming where nothing fits:
   Then pull `upload_date` and resolution (`--skip-download --print "%(upload_date)s|%(height)sp"`)
   for the candidates. Also check Instagram/TikTok/Facebook Page videos and the website.
 - **Sort by usefulness**: patient testimonials (video beats text), the practitioner talking to
-  camera on the campaign's exact angle, demo/assessment footage, local proof (clubs, events,
+  camera on the campaign's exact angle, demo/treatment footage, local proof (clubs, events,
   media), offer explainers. Flag anything too old, low-res (under 720p), off-brand, or needing
   consent (public figures, minors).
 

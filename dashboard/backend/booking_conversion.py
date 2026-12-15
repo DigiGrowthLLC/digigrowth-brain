@@ -456,7 +456,7 @@ MAX_AGENT_MOVES = 2  # the agent moves a paid visit at most twice; after that a 
 
 
 async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, time_str: str,
-                  reschedule: bool = False, appointment_id: int | None = None) -> dict:
+                  reschedule: bool = False, appointment_id: int | None = None, missed: bool = False) -> dict:
     """Books the AI agent's agreed slot. Free visit: books it and returns
     {"booked": True}. Paid visit: holds the time and returns {"link": ...},
     a one-tap pay link straight into Stripe Checkout ("token" set); without
@@ -480,17 +480,25 @@ async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, t
         # Only the booking behind the appointment the agent found is moved. With
         # none (a Calendly/GHL/manual appointment) this never falls through to
         # the new-booking flow, which would charge them again.
+        # A paid visit they missed or asked to move after its time passed (up
+        # to 14 days back) is still theirs to move: the $49 is already paid
+        # (Bill, Boulder, 2026-12-15: sent a second pay link once the original
+        # time had passed).
         async with pool.acquire() as conn:
             cur = await conn.fetchrow(
                 """SELECT id, reschedule_count, start_at FROM bookings
-                   WHERE client_id = $1 AND status = 'confirmed' AND start_at > now()
+                   WHERE client_id = $1 AND status = 'confirmed'
+                     AND start_at > now() - interval '14 days'
                      AND appointment_id = $2""",
                 client_id, appointment_id) if appointment_id else None
-        if (not cur or cur["reschedule_count"] >= MAX_AGENT_MOVES
-                or cur["start_at"] - datetime.now(timezone.utc) < timedelta(hours=2)):
+        if missed and not cur and ev["price_cents"] <= 0:
+            reschedule = False  # a missed FREE visit with no booking behind it is just a new booking
+        elif (not cur or cur["reschedule_count"] >= MAX_AGENT_MOVES
+                or timedelta(0) < cur["start_at"] - datetime.now(timezone.utc) < timedelta(hours=2)):
             raise be.BookingError(NO_MOVABLE_BOOKING)
-        await be.reschedule_booking(cur["id"], start_iso, agent=True)
-        return {"booked": True, "moved": True, "tz": tz_name}
+        else:
+            await be.reschedule_booking(cur["id"], start_iso, agent=True)
+            return {"booked": True, "moved": True, "tz": tz_name}
     if ev["price_cents"] > 0:
         start_utc = local.astimezone(timezone.utc)
         pol = s.get("refund_policy") or "none"

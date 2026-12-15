@@ -612,6 +612,9 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS no_show_call_reminder_created_at TIMESTAMPTZ;
             ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS cancel_call_reminder_created_at TIMESTAMPTZ;
             ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS reminders_stopped_at TIMESTAMPTZ;
+            -- The lead texted that they want to move this visit (response_ai.py).
+            -- Holds every reminder until the visit is actually moved (Bill, Boulder, 2026-12-14).
+            ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS reschedule_requested_at TIMESTAMPTZ;
             ALTER TABLE sms_sequences ADD COLUMN IF NOT EXISTS gatekeeper TEXT;
             ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS outcome_close_at TIMESTAMPTZ;
             ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS outcome_notes TEXT;

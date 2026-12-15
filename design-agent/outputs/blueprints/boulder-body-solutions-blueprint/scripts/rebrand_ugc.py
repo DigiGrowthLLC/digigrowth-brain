@@ -23,7 +23,7 @@ ADS = {
                  "quote": "I have tried massage, yoga, Pilates, traditional physical therapy and acupuncture. Dr. Aaron Shaver has really helped me with MAT therapy.",
                  "attr": "ANNETTE · REAL PATIENT REVIEW"},
 }
-END = dict(eyebrow="BOULDER BODY SOLUTIONS · BOULDER", headline="$49 Assessment",
+END = dict(eyebrow="BOULDER BODY SOLUTIONS · BOULDER", headline="$49 Visit",
            lines=["One-on-one with a Doctor of PT", "Muscle Activation Technique (MAT)"],
            button="BOOK NOW", footnote="2935 Baseline Rd, Boulder")
 

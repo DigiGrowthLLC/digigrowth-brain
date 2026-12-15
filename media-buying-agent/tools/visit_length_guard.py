@@ -1,7 +1,7 @@
 """Stops an ad build when its on-screen text or spoken words state how long a visit is.
 
 Dylan's rule (2026-11-16, re-confirmed 2026-12-01 after Boulder's C2 shipped "A full hour, one on one"):
-marketing never states the visit length ("a $49 assessment", never "a 60-minute $49 assessment",
+marketing never states the visit length ("a $49 visit", never "a 60-minute $49 visit",
 "a full hour", "30 min"). A patient can still be told if they ask, by a person or the AI agents.
 
 Every ad builder runs this before rendering:

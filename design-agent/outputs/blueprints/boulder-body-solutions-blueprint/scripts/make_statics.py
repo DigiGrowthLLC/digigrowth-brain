@@ -1,6 +1,6 @@
 """Rebuild CrosaCore's two best statics (Google Review Male = corporate-james, Google Review Female =
 corporate-shanti format) for Boulder Body Solutions: same quote-card layout, Aaron's real reviews,
-his blue, a $49 assessment button. Static 2 uses Aaron's real clinic photo (fal is out of credit,
+his blue, a $49 visit button. Static 2 uses Aaron's real clinic photo (fal is out of credit,
 and the Shanti photo shows a female PT; Aaron practices alone)."""
 import pathlib
 from PIL import Image, ImageDraw, ImageFont
@@ -67,7 +67,7 @@ def cover(img, w, h, cx=0.5, cy=0.5):
 james = Image.open(REPO / "media-buying-agent/clients/crosacore/creatives/corporate-james/image.jpg")
 card(james, "I've had recurring leg pain/injuries for years, and have been to countless physical therapists that "
      "were unable to treat me effectively. After just a few sessions with Aaron, my pain and mobility improved significantly.",
-     "MAX \u00b7 REAL PATIENT REVIEW", "BOOK THE $49 ASSESSMENT", S / "ads/static_review_max.jpg")
+     "MAX \u00b7 REAL PATIENT REVIEW", "BOOK THE $49 VISIT", S / "ads/static_review_max.jpg")
 
 # Aaron's real photo: 4:5 crop around him and the patient's leg, pushed up so the card sits over the table.
 real = Image.open(S / "photo0.png")
@@ -76,4 +76,4 @@ top_part = cover(real.crop((150, 0, 1100, 733)), W, 820, cx=0.45, cy=0.0)
 canvas.paste(top_part, (0, 0))
 canvas.paste((22, 24, 26), (0, 820, W, H))  # the table's near-black, behind the card margins
 card(canvas, "Best PT in Boulder. Hands down. Aaron has been able to treat chronic pain that has stumped dozens of "
-     "other medical professionals.", "AMIE \u00b7 REAL PATIENT REVIEW", "BOOK THE $49 ASSESSMENT", S / "ads/static_review_amie.jpg", max_top=800)
+     "other medical professionals.", "AMIE \u00b7 REAL PATIENT REVIEW", "BOOK THE $49 VISIT", S / "ads/static_review_amie.jpg", max_top=800)

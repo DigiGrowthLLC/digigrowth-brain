@@ -1220,7 +1220,10 @@ async def reschedule_booking(booking_id: int, new_start_iso: str, agent: bool = 
                 await conn.execute(
                     "UPDATE appointment_reminders SET appointment_at = $2, status = 'scheduled', "
                     "reminder_24h_sent_at = NULL, reminder_6h_sent_at = NULL, reminder_1h_sent_at = NULL, "
-                    "reminder_steps_sent = '{}'::jsonb, reminders_armed_at = now() WHERE id = $1",
+                    "reminder_steps_sent = '{}'::jsonb, reminders_armed_at = now(), "
+                    # A moved visit is neither pending a move nor a no-show any more.
+                    "reschedule_requested_at = NULL, outcome_show = NULL, outcome_show_at = NULL, "
+                    "client_no_show_steps_sent = '{}'::jsonb WHERE id = $1",
                     b["appointment_id"], start,
                 )
     _busy_cache.clear()

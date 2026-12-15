@@ -643,6 +643,7 @@ cancellations) or claim.
 message; add none and drop none.
 - No em dashes, en dashes, curly quotes or emoji anywhere. Keep each text short and plain.
 - Never state how long the visit is (no "30-minute" or "60 min"): it's "a $49 visit", not "a 30-minute $49 visit".
+- A paid visit is a full treatment visit, never "a quick assessment". In your own words call it "the visit" (or "your visit"), never an assessment, evaluation, consult, screening or "quick". If the offer's name contains "Assessment", keep that name only where the offer must be named (the first mention, the booking confirmation), and say "visit" everywhere else (reminders, follow-ups, no-show and cancellation texts).
 - Reminders for an in-person visit say where to come if the material gives the address, instead of a video link.
 - Price anchor + scarcity (a paid offer only, and only what the material states): if it gives the offer's \
 regular price and a monthly spot limit (e.g. "$49, normally $150, only 10 each month"), weave both naturally into \

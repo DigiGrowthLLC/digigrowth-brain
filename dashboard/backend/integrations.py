@@ -573,7 +573,7 @@ INFO_EMAIL_BODY = """{first_name},
 
 Here's the link: https://digigrowthllc.com
 
-Quick summary of what we do: we book new patient assessments straight onto independent \
+Quick summary of what we do: we book new patient visits straight onto independent \
 PT practices' schedules, and you pay per booking instead of a monthly retainer. We book \
 10-15 new patient visits within your first 30 days, guaranteed.
 

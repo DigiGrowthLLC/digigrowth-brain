@@ -184,6 +184,9 @@ async def send_due_reminders():
             JOIN clients cl ON cl.id = c.client_id
             WHERE ar.status = 'scheduled' AND ar.appointment_at > now()
             AND ar.reminders_stopped_at IS NULL
+            -- They texted that they want to move it: no reminder (or "confirm"
+            -- text) for a time they've already said doesn't work, until it moves.
+            AND ar.reschedule_requested_at IS NULL
             AND c.client_id IS NOT NULL AND NOT c.is_client_anchor
             AND NOT {lead_flags.UNQUALIFIED_SQL}
             """
@@ -385,7 +388,7 @@ async def add(client_id: int, appointment_id: int) -> bool:
     async with pool.acquire() as conn:
         row = await conn.fetchrow(
             """
-            UPDATE appointment_reminders ar SET status = 'scheduled', reminders_armed_at = now(),
+            UPDATE appointment_reminders ar SET status = 'scheduled', reminders_armed_at = now(), reschedule_requested_at = NULL,
                 reminder_steps_sent = '{}', reminders_stopped_at = NULL
             FROM contacts c
             WHERE ar.id = $1 AND c.id = ar.contact_id AND c.client_id = $2 AND NOT c.is_client_anchor

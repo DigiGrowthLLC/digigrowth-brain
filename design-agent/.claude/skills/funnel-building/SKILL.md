@@ -24,7 +24,9 @@ batch job die silently; that's a standing rule here too.
 
 ## Steps
 
-> Never state the paid assessment's length ("30 min", "60-minute") in marketing: it's "a $49 assessment", not "a 30-minute $49 assessment" (Dylan, 2026-11-16). Answer it only if a patient directly asks.
+> Never state the paid visit's length ("30 min", "60-minute") in marketing: it's "a $49 visit", not "a 30-minute $49 visit" (Dylan, 2026-11-16). Answer it only if a patient directly asks.
+>
+> **Name every paid offer a "Visit", never an "Assessment"** (Dylan, 2026-12-15, default for all clients). A paid visit is a normal full-length treatment visit with a bit more talking up front, then straight into care. "Assessment", "evaluation", "consult" and "quick" make it sound like an abbreviated screening, so never use them for a priced offer (e.g. "$49 New Patient Visit", "$49 Why-It-Keeps-Coming-Back Visit"). A free consult may still be called a consult.
 
 1. **Look up the client.**
    ```bash
@@ -109,7 +111,7 @@ batch job die silently; that's a standing rule here too.
    same weight discipline as the cold-outreach page, more important here since
    real ad spend pays for every visitor who bounces on a slow load.
 
-   **Paid visit (e.g. the $49 assessment): refund line in the FAQ, never the offer**
+   **Paid visit (e.g. the $49 visit): refund line in the FAQ, never the offer**
    (Dylan, 2026-11-25). Add one FAQ item such as "What if something comes up?"
    answered with "Your $49 is fully refundable if you cancel at least 24 hours
    before your visit. You can reschedule or cancel from your confirmation text."

@@ -552,6 +552,7 @@ async def update_appointment(appointment_id: int, payload: dict):
             # genuine lead time for, instead of firing it immediately on the
             # next poll just because "now" is already past that threshold.
             "reminders_armed_at = now()",
+            "reschedule_requested_at = NULL",
         ]
     # No Show sequence bookkeeping: entering 'no_show' stamps outcome_show_at
     # (the clock no_show_sequence.py's 3-touch drip counts its 0h/24h/72h

@@ -7,9 +7,9 @@ These rules override the media-buying skills' defaults for this client.
 ## Rules (Dylan, 2026-11-09, campaign build gates G1-R3)
 
 - **Segments:** (A) active adults who keep getting pulled out of their sport (run, ski, climb, ride, lift) and (B) chronic pain, tried everything. Not prehab/post-surgery and not elite athletes this campaign, although Aaron serves both.
-- **Budget and goal:** $30/day for 30 days, aiming for 7-10 paid $49 assessments in 30 days.
+- **Budget and goal:** $30/day for 30 days, aiming for 7-10 paid $49 visits in 30 days.
 - **Lead path:** Meta Instant Form, then the AI text agent ("Maya") texts the $49 booking link (paid-offer flow, the patient pays at booking). Not the landing page as the ad destination.
-- **Offer on the funnel:** $49 one-on-one 60-min assessment, "normally $120", paid at booking, limited spots each month. Ongoing session prices are never quoted in ads or texts.
+- **Offer on the funnel:** $49 one-on-one 60-min visit, "normally $120", paid at booking, limited spots each month. Ongoing session prices are never quoted in ads or texts.
 - **Name MAT in hooks** (Dylan, R3): "MAT" / "Muscle Activation Techniques" can be the curiosity hook. Explain it only in plain words ("finds the muscles that stopped doing their job"), never as a technical walkthrough.
 - **Testimonials:** Aaron's own patients only, first name only (Max, Amie, Annette, Sando, Lisa, Gabby, Helen, Nicolene, Marc). Research quotes from Reddit/YouTube/forums are language input, never shown as testimonials. Helen's review is pre-surgery (TKR): fine as skeptic proof, but the campaign doesn't target prehab.
 - **Don't compete on reviews:** every top Boulder PT clinic is rated 4.9-5.0 with 140-717 reviews. Lead with the different promise (one therapist, the whole hour; for people regular PT didn't fix), never with a star count.
@@ -23,11 +23,11 @@ These rules override the media-buying skills' defaults for this client.
 
 ## Offer (approved 2026-11-09, Dylan + Aaron)
 
-**The Why-It-Keeps-Coming-Back Assessment.** $49, normally $120 (his real 60-min session price), paid at booking via the link the AI text agent sends. Overrides the free-consult default for this client: ads, the AI agent and the funnel all sell this offer, with the price included.
+**The Why-It-Keeps-Coming-Back Visit.** $49, normally $120 (his real 60-min session price), paid at booking via the link the AI text agent sends. Overrides the free-consult default for this client: ads, the AI agent and the funnel all sell this offer, with the price included.
 - **Included:** 60 minutes one-on-one with Dr. Aaron Shaver, DPT, the whole time · his full story and everything he's tried · a muscle-by-muscle Muscle Activation Techniques (MAT) test to find the muscles that stopped doing their job · hands-on work on what it finds, then a re-test, so he sees and feels what changed in the same visit · a clear plan.
 - **No guarantee, no free option, no bonus** (Dylan, O1). Never promise a health outcome; "see what changed" describes the re-test, not a cure.
 - **Urgency (real capacity):** "Dr. Aaron sees every patient himself, so there are only 10 new-patient spots a month." Goes in every ad CTA, one headline per ad, the end card, the Instant Form, the AI agent brief and the booking-invite texts; not in reminders. No countdowns or "only N left".
-- **Standard CTA:** "Only 10 new-patient spots a month. Book your $49 Why-It-Keeps-Coming-Back Assessment."
+- **Standard CTA:** "Only 10 new-patient spots a month. Book your $49 Why-It-Keeps-Coming-Back Visit."
 - **Ski season** is an ad angle for Segment A ("before the lifts open"), not an offer deadline.
 - Objections it answers and evidence: see campaign-plan.md section 3 and deep-research.md.
 
@@ -39,10 +39,10 @@ These rules override the media-buying skills' defaults for this client.
 ## Setup state (2026-11-30)
 - Meta: Dylan built it all (Aaron had no Facebook presence). Page "Boulder Body Solutions" 1378814698659673 in DigiGrowth's portfolio; separate "Boulder Body Solutions" portfolio 1516240510364530 (DigiGrowth's hit its ad-account limit) owns ad account 2083221885721008 (Dylan's Mastercard *8301), shared to DigiGrowth with full access; pixel 1720968612750885; Instant Form 1177376617961383 (2026-12-01; thank-you button opens go.boulderbodysolutions.com; replaced 1463333075326455, which pointed at the railway booking URL; Lead Gen ToS accepted 2026-11-30). Funnel live on go.boulderbodysolutions.com, booking on book.boulderbodysolutions.com (Squarespace DNS CNAMEs, 2026-12-01). Instagram @boulderbodysolutionspt (IG 17841467892606905, login email dylanrg+boulder@digigrowthllc.com; created by Dylan 2026-11-30, briefly suspended, reinstated 2026-12-01): Business account, category Physiotherapist, logo-mark avatar (ig-profile-logo.png), linked to the Page and in DigiGrowth's portfolio; all C1-C10 ads use it as their Instagram identity (the Page-backed stand-in 17841438565536607 is retired). Website link (go.boulderbodysolutions.com) can only be added from the mobile app.
 - Texting: on the shared number +12202262781 (shared_number.py); his own 970 number was released 2026-11-30.
-- Booking: Aaron's Google calendar shared + picked, Stripe connected. Hours Mon-Thu 10:00-17:30 Mountain, read off his Carepatron booking page (Dylan, 2026-11-30). Booking live; event 3 = "$49 Why-It-Keeps-Coming-Back Assessment" (60 min blocked, 10 spots/month, 30-day window), free consult off. All 9 Google reviews on the page.
+- Booking: Aaron's Google calendar shared + picked, Stripe connected. Hours Mon-Thu 10:00-17:30 Mountain, read off his Carepatron booking page (Dylan, 2026-11-30). Booking live; event 3 = "$49 Why-It-Keeps-Coming-Back Visit" (60 min blocked, 10 spots/month, 30-day window), free consult off. All 9 Google reviews on the page.
 - Squarespace (DNS for go./book.): first invite went to the wrong email; Aaron asked 2026-11-30 to resend it to dylanrg@.
 - Reactivation: only contact leads that carry his database-reactivation tag (Aaron, 2026-11-01).
-- Offer name everywhere (Dylan, 2026-11-30): "Why-It-Keeps-Coming-Back Assessment", matching the ads (booking page, text + voice agents, reactivation texts). Visit length is never stated: removed from all 10 ads' copy, and "A full hour" cut out of C8's video.
+- Offer name everywhere (Dylan, 2026-11-30): "Why-It-Keeps-Coming-Back Visit", matching the ads (booking page, text + voice agents, reactivation texts). Visit length is never stated: removed from all 10 ads' copy, and "A full hour" cut out of C8's video.
 - Voice agent ON (2026-11-30). Stamp CONSENT LINE IS LIVE (`POST /api/clients/6/voice-agent/consent-live`) when the ads launch.
 - Meta campaign 120249205274290534 + ad set 120249205289790534 (Boulder 15mi, 28-65+, Advantage audience off, FB/IG/Messenger), both PAUSED. All 10 ads built in Ads Manager via Chrome 2026-11-30 as DRAFTS (unpublished): 4:5 feed + 9:16 Stories/Reels per video, 3 texts + 5 headlines, CTA Get offer, Instant Form, AI text/visual enhancements off. API route blocked while the DigiGrowth OS Meta app is in development mode (app review pending). Ad account has verified phone +17542485326.
 

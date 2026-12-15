@@ -90,6 +90,31 @@ def test_no_linked_booking_never_falls_through(monkeypatch):
     _raises_no_movable(monkeypatch, _row(), appointment_id=None)
 
 
+def test_visit_that_already_passed_still_moves_in_place(monkeypatch):
+    # Bill, Boulder, 2026-12-15: his 12/14 visit had passed when he picked a
+    # new day, so the agent texted a second $49 pay link instead of moving it.
+    calls = _setup(monkeypatch, _row(hours=-30))
+    res = _book(appointment_id=119, missed=True)
+    assert res.get("moved") and not res.get("link")
+    assert calls["moved"] == [(16, "2026-12-07T17:00:00Z")] and calls["reserved"] == 0
+
+
+def test_missed_paid_visit_with_no_booking_row_never_gets_a_pay_link(monkeypatch):
+    # Code-review finding: a missed paid visit with nothing movable behind it
+    # (Calendly/GHL/manual, or past 14 days) must go to a human, not a new $49 link.
+    _raises_no_movable(monkeypatch, None, appointment_id=119, missed=True)
+
+
+def test_upcoming_booking_only_counts_past_visits_with_a_signal():
+    import re
+    import response_ai as ra
+    sql_src = Path(ra.__file__).read_text(encoding="utf-8")
+    block = sql_src[sql_src.index("async def _upcoming_booking"):sql_src.index("_RESCHEDULE_ASK = ")]
+    assert "outcome_show IS DISTINCT FROM 'show')" in block      # the stored value is 'show', not 'showed'
+    assert "'no_show' OR a.reschedule_requested_at IS NOT NULL OR $6" in block  # no bare "no outcome yet"
+    assert not re.search(r"'showed'", block)
+
+
 def test_move_cap_and_last_minute_go_to_a_human(monkeypatch):
     _raises_no_movable(monkeypatch, _row(moves=bc.MAX_AGENT_MOVES), appointment_id=119)
     _raises_no_movable(monkeypatch, _row(hours=1), appointment_id=119)

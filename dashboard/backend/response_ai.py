@@ -623,9 +623,10 @@ GENTLE_ARC = [
     "Once it's clear it's a real problem the business's offer can help with: acknowledge what they just told "
     "you in a few casual words, then let them know they qualify, e.g. \"Oh for sure, that makes sense. Just "
     "wanted to reach out and let you know you do qualify for our limited-time <the offer from the business "
-    "info, e.g. $49 visit>. It's just a quick, low-pressure visit where we talk about your injury, see "
-    "what's going on, and see if there's a plan we can come up with together. Is that something you want "
-    "to get scheduled in?\" Say what the visit is in your own casual words each time, never word for word, and "
+    "info, e.g. $49 visit>. It's a one-on-one visit where we talk about your injury, see what's going on, "
+    "and get right into treatment. Is that something you want to get scheduled in?\" For a priced offer it is a "
+    "full treatment visit, never quick, low-pressure or an assessment (a free consult may be called quick and "
+    "low-pressure). Say what the visit is in your own casual words each time, never word for word, and "
     "split it over two short texts if it runs long. Then book as usual (Dylan, 2026-11-30).",
     "If they're unsure or not ready: no pressure. Leave the door open and stop asking.",
 ]
@@ -753,6 +754,7 @@ async def _lead_origin(conn, client_id: int, phone: str, contact: dict | None = 
 def _build_system_prompt(
     business_name: str, context: str, sequence: list[str], max_words: int | None, rules: str,
     today_str: str, booked_for: str | None = None, lessons: list[str] | None = None,
+    booked_missed: bool = False,
     lead_phone: str | None = None, origin: dict | None = None,
 ) -> str:
     # Order matters here: business context and the conversation arc come
@@ -789,7 +791,15 @@ def _build_system_prompt(
             "questions in one text, whether or not each one ends in a question mark.\n"
         )
 
-    if booked_for:
+    if booked_for and booked_missed:
+        parts.append(
+            f"\n--- This lead has a visit that already passed ---\nTheir visit on {booked_for} came and went "
+            "(they asked to move it, or missed it). It is already booked and PAID FOR, so getting them back in "
+            "is a free move of that same visit, never a new booking: when they pick a time, call "
+            "propose_appointment with reschedule=true. NEVER send a payment link, and never tell them to pay "
+            "or book again. Offer open times with check_availability and help them land on one.\n"
+        )
+    elif booked_for:
         # The lead booked on the client's Calendly themselves (e.g. from the
         # Meta lead form's booking step) — without this the arc above keeps
         # pushing them to book a call they already have.
@@ -838,6 +848,20 @@ def _build_system_prompt(
     return "".join(parts)
 
 
+# What a PAID visit really is (Dylan, 2026-12-15, after Tony Morrison was told
+# the $49 visit was "a quick assessment"): a normal full-length session with a
+# bit more talking up front, then straight into treatment. Free consults keep
+# their own "quick, low-pressure" description.
+_PAID_VISIT_RULE = (
+    "When the offer has a price, the visit is a real, full-length one-on-one TREATMENT visit: a normal session, "
+    "a bit more talking and explaining up front, then right into hands-on care. Describe it that way. For a "
+    "priced offer never call it quick, brief, short, low-pressure, an assessment, an evaluation, a screening or a "
+    "consult, and never imply it is less than a regular visit (if the offer's own name says \"Assessment\", use "
+    "that name only to name it, then talk about it as \"the visit\"). Never state its length in minutes. A free "
+    "consult or video call is different: that one may be called quick and low-pressure.\n"
+)
+
+
 _OFFER_INTRO_RULE = (
     "\n=== INTRODUCING THE OFFER ===\n"
     "Check the thread above (your texts AND the outreach texts): has the offer been explained to them yet? "
@@ -845,9 +869,10 @@ _OFFER_INTRO_RULE = (
     "\"get you scheduled\"), that reply MUST be two short texts, separated by a blank line:\n"
     "1. The heads-up: you're reaching out to let them know they qualify for it (or it's running right now), "
     "by its name, e.g. \"Just wanted to let you know you qualify for our <offer name> right now.\"\n"
-    "2. What it is, in a few plain words, then the booking question, e.g. \"It's a quick, low-pressure visit "
-    "where we look at what's going on and see if there's a plan that fits. Is that something you want to get "
-    "scheduled in?\"\n"
+    "2. What it is, in a few plain words, then the booking question, e.g. \"It's a one-on-one visit with "
+    "<practitioner> where we look at what's going on and get right into treatment. Is that something you want "
+    "to get scheduled in?\"\n"
+    + _PAID_VISIT_RULE +
     "Ask the booking question for the offer in those words (\"Is that something you want to get scheduled "
     "in?\", Dylan 2026-12-01), never \"Want me to get you scheduled?\" or \"get you set up\".\n"
     "Both parts go in this SAME reply (after a few words of acknowledgement if it needs one): never stop "
@@ -1111,7 +1136,10 @@ async def handle_inbound_sms(client_id: int, from_phone: str, body: str) -> None
 
             if not cap_hit:
                 messages = await _load_recent_messages(conn, client_id, from_phone)
-                booking = await _upcoming_booking(conn, from_phone, (contact or {}).get("email"), client_id)
+                asked = bool(body and _RESCHEDULE_ASK.search(body))
+                booking = await _upcoming_booking(conn, from_phone, (contact or {}).get("email"), client_id,
+                                                  include_missed=True, asked_to_move=asked)
+                await _note_reschedule_ask(conn, booking, body)
                 lessons = await _active_lessons(conn, client_id)
                 origin = await _lead_origin(conn, client_id, from_phone, contact) if contact else None
         if cap_hit:
@@ -1131,7 +1159,7 @@ async def handle_inbound_sms(client_id: int, from_phone: str, body: str) -> None
         system_prompt = _build_system_prompt(
             row["name"], row["response_ai_context"] or "", sequence or [], max_words, row["response_ai_rules"] or "",
             today_str, booked_for=_format_booking(booking, tz_name) if booking else None, lessons=lessons,
-            lead_phone=from_phone, origin=origin,
+            lead_phone=from_phone, origin=origin, booked_missed=bool(booking and booking["missed"]),
         )
         waited = datetime.now(timezone.utc) - latest["created_at"] if latest else timedelta(0)
         if waited > timedelta(minutes=60):
@@ -1206,26 +1234,63 @@ _PROACTIVE_PREAMBLE_ADDITION = (
 META_LEAD_BOOKING_GRACE_SECONDS = 60
 
 
-async def _upcoming_booking(conn, phone: str, email: str | None, client_id: int | None = None):
+_MISSED_WINDOW_DAYS = 14
+
+
+async def _upcoming_booking(conn, phone: str, email: str | None, client_id: int | None = None,
+                            include_missed: bool = False, asked_to_move: bool = False):
     """The lead's next scheduled appointment, or None. A booking made through
     Calendly lands as an appointment_reminders row (routers/calendly_webhooks.py),
     linked to the same contact by phone, email, or name — so match the
     contact's phone as well as the booking's own phone/email, since
-    Calendly's form may not ask for a phone at all."""
+    Calendly's form may not ask for a phone at all.
+
+    include_missed (the AI's booking tool + prompt): a visit whose time passed
+    in the last 14 days with no outcome recorded (or a no-show) still counts,
+    flagged `missed`, so a lead who never moved it is rescheduled in place
+    instead of being treated as unbooked and sent a second pay link. An
+    upcoming visit always wins over a missed one."""
     digits = re.sub(r"\D", "", phone)[-10:]
     return await conn.fetchrow(
         r"""
-        SELECT a.id, a.appointment_at, a.prospect_timezone, a.calendly_event_uri
+        SELECT a.id, a.appointment_at, a.prospect_timezone, a.calendly_event_uri,
+               (a.appointment_at <= now()) AS missed
         FROM appointment_reminders a LEFT JOIN contacts c ON c.id = a.contact_id
-        WHERE a.status = 'scheduled' AND a.appointment_at > now()
+        WHERE a.status = 'scheduled'
+          AND (a.appointment_at > now()
+               -- Past visits count only with a positive signal (never just "no outcome
+               -- recorded", which is also every completed visit nobody marked):
+               -- a recorded no-show, an earlier ask to move it, or this very text asking.
+               OR ($4::bool AND a.appointment_at > now() - make_interval(days => $5)
+                   AND (a.outcome_show = 'no_show' OR a.reschedule_requested_at IS NOT NULL OR $6::bool)
+                   AND a.outcome_show IS DISTINCT FROM 'show'))
           AND ($3::int IS NULL OR c.client_id = $3)
           AND (right(regexp_replace(coalesce(c.phone, ''), '\D', '', 'g'), 10) = $1
                OR right(regexp_replace(coalesce(a.prospect_phone, ''), '\D', '', 'g'), 10) = $1
                OR ($2::text IS NOT NULL AND lower(a.prospect_email) = lower($2)))
-        ORDER BY a.appointment_at LIMIT 1
+        ORDER BY (a.appointment_at <= now()), abs(extract(epoch FROM a.appointment_at - now())) LIMIT 1
         """,
-        digits, email, client_id,
+        digits, email, client_id, include_missed, _MISSED_WINDOW_DAYS, asked_to_move,
     )
+
+
+# A text that says they want to move a visit they already have.
+_RESCHEDULE_ASK = re.compile(
+    r"re-?schedul|\b(move|change|push|switch)\b.{0,20}\b(it|my|the|appointment|visit|time)\b|"
+    r"\b(different|another|later|earlier)\s+(day|time|date)\b|"
+    r"\b(can'?t|cannot|won'?t|unable to)\s+(make|come|be there|do)\b|\bhave to cancel\b",
+    re.I,
+)
+
+
+async def _note_reschedule_ask(conn, booking, body: str) -> None:
+    """They asked to move a visit but haven't picked a new time yet: hold every
+    reminder for the old time until it actually moves (Bill, Boulder, 2026-12-14:
+    asked to reschedule, never picked, got "starts in about an hour" anyway)."""
+    if booking and body and _RESCHEDULE_ASK.search(body):
+        await conn.execute(
+            "UPDATE appointment_reminders SET reschedule_requested_at = now() "
+            "WHERE id = $1 AND reschedule_requested_at IS NULL", booking["id"])
 
 
 def _format_booking(booking, tz_name: str) -> str:
@@ -1839,7 +1904,13 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
             # prompted. A real move goes through reschedule=true, which
             # cancels the old slot once the new one is confirmed.
             async with pool.acquire() as conn:
-                existing = await _upcoming_booking(conn, from_phone, (contact or {}).get("email"), client_id)
+                existing = await _upcoming_booking(conn, from_phone, (contact or {}).get("email"), client_id,
+                                                   include_missed=True)
+            missed = bool(existing and existing["missed"])
+            if missed and not tool_input.get("reschedule"):
+                # A visit whose time already passed can only be rebooked as a
+                # move (free if paid); never a second booking or pay link.
+                tool_input = {**tool_input, "reschedule": True}
             if existing and not tool_input.get("reschedule"):
                 return (
                     f"Not booked: they ALREADY have an appointment on {_format_booking(existing, tz_name)}. "
@@ -1917,6 +1988,7 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                         client_id, from_phone, name, tool_input.get("date") or "", tool_input.get("time") or "",
                         reschedule=bool(existing and tool_input.get("reschedule")),
                         appointment_id=existing["id"] if existing else None,
+                        missed=missed,
                     )
                 except booking_engine.BookingError as e:
                     if str(e) == booking_conversion.NO_MOVABLE_BOOKING:

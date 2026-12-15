@@ -2,7 +2,7 @@ Artifact: https://claude.ai/artifact/2qW6gw3mrZL9iCtbMXFPHb (approved by Dylan 2
 
 # Campaign plan: Boulder Body Solutions (Dr. Aaron Shaver, DPT, MAT), drafted 2026-11-09
 
-Goal: **7-10 paid $49 Why-It-Keeps-Coming-Back Assessments in 30 days** on **$30/day ($900)**.
+Goal: **7-10 paid $49 Why-It-Keeps-Coming-Back Visits in 30 days** on **$30/day ($900)**.
 Segments: (A) active adults who keep getting pulled out of their sport; (B) chronic pain, tried everything.
 
 ## 0. Account data
@@ -36,7 +36,7 @@ Carry forward: Advantage's dark-then-curiosity patient-story angles (structure o
 ## 3. Proven ads + the offer
 22 of 43 active 6+ month proven ads shortlisted (`context/proven-ads/pt-chiro-pain.md`): the sport-clinic template P39-P42, the mechanism ads P43/P44/P46, long patient stories P38, tried-everything P1-P4/P6/P34/P35, founder stories P8/P10/P12, plus P28, P31, P32, P45. No proven MAT, ski or climbing ads exist, so those angles are fresh tests.
 
-**Offer (approved by Dylan and Aaron, 2026-11-09): The Why-It-Keeps-Coming-Back Assessment.** $49, normally $120, paid at booking via the texted link. 60 min one-on-one with Dr. Aaron · full story · muscle-by-muscle MAT test · hands-on work + re-test to see what changed · a clear plan. No guarantee. Urgency: "Dr. Aaron sees every patient himself, so there are only 10 new-patient spots a month."
+**Offer (approved by Dylan and Aaron, 2026-11-09): The Why-It-Keeps-Coming-Back Visit.** $49, normally $120, paid at booking via the texted link. 60 min one-on-one with Dr. Aaron · full story · muscle-by-muscle MAT test · hands-on work + re-test to see what changed · a clear plan. No guarantee. Urgency: "Dr. Aaron sees every patient himself, so there are only 10 new-patient spots a month."
 
 ## 4. Blockers (clear before any spend)
 1. **Booking page + payment:** Aaron's booking page has no calendar, hours or event type, and Stripe isn't connected. The funnel's button currently redirects to his homepage. The text-to-pay flow can't work until this is live. **Hard blocker.**
@@ -55,7 +55,7 @@ Carry forward: Advantage's dark-then-curiosity patient-story angles (structure o
 - **Verdict: tight.** 7 is reachable if cost per lead stays ≤ $20 and the AI agent converts ≥ 16%.
 - **Levers that close the gap without more spend:**
   - (a) **SMS reactivation** of Aaron's 108 CRM contacts and past patients in week 1 with the same offer (part of DigiGrowth's standard delivery).
-  - (b) Ask about price in the form ("The assessment is $49, normally $120. Ready to book?") so the AI agent works pre-qualified leads.
+  - (b) Ask about price in the form ("The visit is $49, normally $120. Ready to book?") so the AI agent works pre-qualified leads.
   - (c) The agent sends the pay link within 5 minutes.
 
 ## 6. Campaign settings (house format)
@@ -83,19 +83,19 @@ Carry forward: Advantage's dark-then-curiosity patient-story angles (structure o
 | 9 written reviews (website) | Text | Max, Amie, Annette, Sando, Lisa, Marc, Gabby, Helen, Nicolene | Real, first names | C2, C7, C8, C9, C10 | Quote cards |
 | Video of Aaron, test-retest footage, social accounts | none | none | n/a | none | Gap: AI fills (Dylan, G6) |
 
-## 7. Ad concepts (10): every one sells the Why-It-Keeps-Coming-Back Assessment ($49, normally $120, 10 spots/month)
+## 7. Ad concepts (10): every one sells the Why-It-Keeps-Coming-Back Visit ($49, normally $120, 10 spots/month)
 
 | # | Concept | Proven ref | Borrowed | Research quote | Stage | Pillar | Format | Avatar | Lead element |
 |---|---|---|---|---|---|---|---|---|---|
 | C1 | Helps, then it's back | P2 BIRP + Advantage C7 | "You do the homework, still comes back" → why → offer | "feel good for a day or two... Rinse and repeat" (T3) | Problem-aware | AI UGC actor | Selfie video 30-40s, 9:16 + 4:5 | B: woman ~45, neck/shoulder for years | Emotion: frustration |
 | C2 | The tried-everything list | P1 Life Chiro, P35 | Rapid list of tried fixes → "still dealing with" → offer | "massage, yoga, Pilates, traditional physical therapy and acupuncture" (Annette, CL) | Solution-aware | In-house (photo + real review) | Kinetic-text video 15-20s over Aaron's clinic photo, Annette's review card | B: tried-everything | Connection |
 | C3 | Too young to quit | P40 Be Ready, P32 | "Not able to run like you used to?" identity hook → review → offer | "I'm only 40 and too young to give up on my passion" (T6) | Problem-aware | AI UGC actor | Selfie video 25-35s, outdoors on a Boulder-looking trail | A: runner ~40, told to stop | Emotion: defiance |
-| C4 | Before the lifts open | P42 Athletes' Potential | Hyper-specific sport moments as callout → anchored named assessment → spot cap | "great tutorial ... exactly what's needed 4 wks before ski trip" (V6); "back on the slopes before the season ended" (ALT) | Product-aware (offer-led) | AI scene/motion | Video 15-20s: AI ski scenes + on-screen moments ("knee on the last run", "back after the drive up") + offer card | A: skier 30-55 | Attention / urgency |
+| C4 | Before the lifts open | P42 Athletes' Potential | Hyper-specific sport moments as callout → anchored named visit → spot cap | "great tutorial ... exactly what's needed 4 wks before ski trip" (V6); "back on the slopes before the season ended" (ALT) | Product-aware (offer-led) | AI scene/motion | Video 15-20s: AI ski scenes + on-screen moments ("knee on the last run", "back after the drive up") + offer card | A: skier 30-55 | Attention / urgency |
 | C5 | The sore spot is the one doing all the work | P43 / P44 Xstance, P46 ReliveX | "You treat where it hurts, the problem started somewhere else" + arrow chain | "smaller muscles that have stopped doing their job" (RA); "a seemingly unrelated muscle group" (MP-MAT) | Unaware | AI scene/motion | Animated explainer 20-30s: body outline, weak muscle → neighbor overworks → joint takes the strain; names MAT | A + B | Curiosity |
 | C6 | Whatever your scan says (revised 2026-11-10, Aaron: don't put off people with degeneration on imaging) | P3 ATIVA + Advantage C4 ($11.69 CPL) | "MRI says normal? Or wear and tear?" → "a scan can't show which muscles turn on" → offer | "everything looks fine, everything's normal" (T3) | Solution-aware | AI UGC actor | Selfie video ~16s | B: man ~50, low back, any MRI result | Curiosity |
 | C7 | One more option before the injection | P34 ZRecover + Advantage C7 ($10.63 CPL) | "Tried PT, injections without lasting relief?" → real patient story → offer | Nicolene: "7 weeks post my Tenex surgery I am still without relief... more improvement than months of PT" (CL) | Solution-aware | In-house (real review) | Review-story video 20-30s: text-on-screen of Nicolene's review over Aaron's hands-on photo, offer end card | B: injection or surgery on the table | Emotion: fear → hope |
 | C8 | Full-structure story (6 beats) | P38 RunLab | Long tried-everything story → "the difference was the test" → back to what they love | "I learned to manage the pain but it didn't go away" (RA); Max, Sando, Lisa (CL) | Solution-aware | AI UGC actor | 45-60s: hook → story → why MAT is different (test, work, re-test) → what the visit includes → 3 real reviews → CTA | A: active adult ~45 (climber/runner) | Connection |
-| C9 | Boulder callout + checklist | P39 Tranquil Place, P41 iCare, library #13 | Geo + sport callout → checklist → itemized named assessment → anchor → spot line | "all help but don't fix the problem" (T2) | Product-aware | AI static (with Aaron's photo) | Static 4:5: "Boulder: knee, hip, back or shoulder that keeps coming back?" + 4-item checklist + offer stack + Aaron inset | A + B | Attention |
+| C9 | Boulder callout + checklist | P39 Tranquil Place, P41 iCare, library #13 | Geo + sport callout → checklist → itemized named visit → anchor → spot line | "all help but don't fix the problem" (T2) | Product-aware | AI static (with Aaron's photo) | Static 4:5: "Boulder: knee, hip, back or shoulder that keeps coming back?" + 4-item checklist + offer stack + Aaron inset | A + B | Attention |
 | C10 | Max's review card | P19 Elevate (review hook) + blueprint static | Real review as the headline → offer | Max: "countless physical therapists that were unable to treat me effectively" (CL) | Most-aware | In-house (real review) | Static 4:5 + 9:16 review card (rebuild `static_review_max.jpg`), spot line | A: recurring sport injury | Connection / proof |
 
 **Spread check:**
@@ -114,14 +114,14 @@ Carry forward: Advantage's dark-then-curiosity patient-story angles (structure o
 - The spot line goes in every CTA.
 - Hooks describe a situation, never assert the viewer's condition.
 
-**Skipped library concepts:** #1 workshop, #2 free visit (the offer is the named $49 assessment), #9 home visits, #10 falls, #11 pelvic floor, #14 practitioner to camera (no footage; Aaron is never rendered as an AI actor).
+**Skipped library concepts:** #1 workshop, #2 free visit (the offer is the named $49 visit), #9 home visits, #10 falls, #11 pelvic floor, #14 practitioner to camera (no footage; Aaron is never rendered as an AI actor).
 
 ## 8. Measurement
-- **North star:** paid assessments booked (goal 7-10 in 30 days). **Target cost per paid assessment: ≤ $90-130** ($900 ÷ 7-10).
-- **Funnel metrics:** cost per lead (expect $15-25), lead → paid rate (need ≥ 16%), show rate, assessment → plan conversion (ask Aaron weekly).
+- **North star:** paid visits booked (goal 7-10 in 30 days). **Target cost per paid visit: ≤ $90-130** ($900 ÷ 7-10).
+- **Funnel metrics:** cost per lead (expect $15-25), lead → paid rate (need ≥ 16%), show rate, visit → plan conversion (ask Aaron weekly).
 - **Video:** hook rate (3-second views ÷ impressions) and hold rate (ThruPlays ÷ impressions). Low hook = fix the first frame. Good hook + low hold = fix the body. Good both + few leads = the ending isn't handling objections, so fix the CTA/offer card.
 - **Spend-spread check:** healthy = spend reaching most of the 10 ads. If it's stuck in 2-3, the next batch adds new *formats*, not variants.
-- **Kill rules:** judge the ad set on cost per paid assessment, not one ad's cost per lead. Kill policy problems, and ads with 0 leads after ~$40 spend (about 2× expected CPL). Don't kill an ad that's getting spend and leads just because its CPL is above the others.
+- **Kill rules:** judge the ad set on cost per paid visit, not one ad's cost per lead. Kill policy problems, and ads with 0 leads after ~$40 spend (about 2× expected CPL). Don't kill an ad that's getting spend and leads just because its CPL is above the others.
 - **Weekly checkpoints (each Monday):**
   - Week 1: delivery spread, cost per lead, reactivation bookings.
   - Week 2: lead → paid rate, so tune Maya's pay-link follow-up if under 16%.
@@ -130,7 +130,7 @@ Carry forward: Advantage's dark-then-curiosity patient-story angles (structure o
 - **Scaling path:** when the first angles plateau, open a new segment (prehab/knee and hip replacement, the 3rd segment Aaron named) rather than more variants of the same.
 
 ## 9. Next steps for Dylan (priority order)
-1. **Build Aaron's booking page:** calendar, hours, event "Why-It-Keeps-Coming-Back Assessment" (60 min, $49, anchor $120, 10/month), and connect his Stripe. Fix the funnel button (it currently redirects to his homepage).
+1. **Build Aaron's booking page:** calendar, hours, event "Why-It-Keeps-Coming-Back Visit" (60 min, $49, anchor $120, 10/month), and connect his Stripe. Fix the funnel button (it currently redirects to his homepage).
 2. **Meta setup:** get his Facebook Page (and IG, if any) into DigiGrowth's Business Portfolio, and create/assign the ad account on Dylan's card.
 3. **Lead flow:** Instant Form → Make → /webhooks/make-leadgen → CRM + Maya for client 6; test with +17542485326.
 4. **Maya's brief:** the new offer name, stack, spot line and pay-link flow; the free phone consult only as a fallback for people who won't pay; his office hours.
@@ -141,12 +141,12 @@ Carry forward: Advantage's dark-then-curiosity patient-story angles (structure o
 
 ## Gate log
 ## Gates
-- G1 (2026-11-09): APPROVED as-is. Segments: active adults in rec sports + chronic pain / tried everything (not prehab, not athletes). Budget $30/day for 30 days; success metric 7-10 paid $49 assessments in 30 days.
+- G1 (2026-11-09): APPROVED as-is. Segments: active adults in rec sports + chronic pain / tried everything (not prehab, not athletes). Budget $30/day for 30 days; success metric 7-10 paid $49 visits in 30 days.
 - G2 (2026-11-09): APPROVED. Advantage's patient-story angles (still comes back / tried everything / clean scan) are the first concept candidates (structure only, none of Phil's patients/claims); AI UGC deprioritized. Lead path: Meta Instant Form, then the AI agent texts the $49 booking link (paid-offer flow). Aaron's booking page (calendar, hours, appointment type, Stripe) must be live before launch.
 - G3 (2026-11-09): APPROVED. deep-research R1 brief, R2 raw (167 quotes) and R3 dossier all approved. Dylan: name MAT in hooks. Final files in clients/boulder-body-solutions/ (deep-research.md, customer-language.md, client-context.md). Strongest angles: #1 helps-then-it's-back, #2 tried-everything list, #5 muscle that stopped doing its job, #6 clean scan, #10 before the injection.
 - G4 (2026-11-09): APPROVED. Shortlist for Boulder: P38-P46 (new) + P1, P2, P3, P4, P6, P8, P10, P12, P28, P31, P32, P34, P35. No strikes.
-- G5 / O1 (2026-11-09): APPROVED audit ($49 normally $120; capacity assumed 10/mo). Allowed levers: named assessment ONLY (no guarantee, no free option, no bonus).
-- G5 / O2 (2026-11-09): picked A "The Why-It-Keeps-Coming-Back Assessment" (score 26 vs ski 25, MAT test 21). Ski season = ad angle, not offer.
+- G5 / O1 (2026-11-09): APPROVED audit ($49 normally $120; capacity assumed 10/mo). Allowed levers: named visit ONLY (no guarantee, no free option, no bonus).
+- G5 / O2 (2026-11-09): picked A "The Why-It-Keeps-Coming-Back Visit" (score 26 vs ski 25, MAT test 21). Ski season = ad angle, not offer.
 - G5 / O3 (2026-11-09): APPROVED; Dylan says Aaron is already OK with it, incl. 10 spots/month. Saved to clients/boulder-body-solutions/client-context.md "## Offer (approved 2026-11-09)".
 - G6 (2026-11-09): APPROVED strategy as drafted (blockers, budget math, settings). Footage: AI + Aaron's existing photos/reviews only, no filming.
 - G7 (2026-11-09): APPROVED all 10 concepts (C1-C10).
