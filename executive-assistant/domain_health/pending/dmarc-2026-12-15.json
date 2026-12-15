@@ -1,0 +1,28 @@
+{"reports": [
+  {
+    "domain": "digigrowthllc.com",
+    "reporter": "Postmark",
+    "period_start": "2026-12-06",
+    "period_end": "2026-12-13",
+    "total_messages": 436,
+    "dmarc_pass": 436,
+    "dmarc_fail": 0,
+    "spf_pass": null,
+    "dkim_pass": null,
+    "sources": [
+      {"source": "google.com (209.85.220.41)", "count": 145, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "google.com (58 more IPs)", "count": 75, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "google.com (2607:f8b0:4864:20::431)", "count": 4, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "google.com (2607:f8b0:4864:20::62b)", "count": 4, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "outlook.com (56 more IPs)", "count": 126, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "outlook.com (2a01:111:f403:c110::1)", "count": 16, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "outlook.com (2a01:111:f403:c101::7)", "count": 13, "spf": "pass", "dkim": "pass", "dmarc": "pass"},
+      {"source": "mailspamprotection.com (forwarded)", "count": 3, "spf": "fail", "dkim": "pass", "dmarc": "pass"},
+      {"source": "videolinkbrokers.com (forwarded)", "count": 2, "spf": "fail", "dkim": "pass", "dmarc": "pass"},
+      {"source": "cloudfilter.net (forwarded)", "count": 2, "spf": "fail", "dkim": "pass", "dmarc": "pass"}
+    ],
+    "notes": "100% SPF or DKIM aligned; 9 msgs from forwarders (SPF fail, DKIM pass). Policy: quarantine pct=25.",
+    "email_subject": "DMARC weekly digest for digigrowthllc.com",
+    "received_at": "2026-12-14T14:10:06Z"
+  }
+]}
