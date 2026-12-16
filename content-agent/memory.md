@@ -134,3 +134,9 @@ available — ranking/traffic notes. See `context/seo-keywords.md` for pillar de
   stale (dated 2026-10-16), own web search (HBR 2011 audit of 2,241 firms: 42-hour average response,
   23% never responded, ~7x more likely to qualify within an hour) — 2026-12-09 — pending approval
   (draft pushed to `content-agent/pending_approvals/blog-2026-12-09.json` on `main`)
+- "How to Send 200 Follow-Ups That Each Sound Like You Wrote Them" (slug:
+  personalize-outreach-at-scale-without-sounding-robotic) — pillar: Lead Follow-Up & Automation —
+  topic: rotation #16 (personalize outreach at scale without it feeling robotic), research cache
+  stale (dated 2026-10-16), own web search (Backlinko/Pitchbox study of ~12M outreach emails: 8.5%
+  response rate, personalized bodies +32.7% replies) — 2026-12-16 — pending approval (draft pushed
+  to `content-agent/pending_approvals/blog-2026-12-16.json` on `main`)
