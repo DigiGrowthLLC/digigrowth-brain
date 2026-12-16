@@ -2,8 +2,8 @@
   "period_7d": {
     "total_outreach": 0,
     "contacted": 5,
-    "replied": 3,
-    "reply_rate": 60.0,
+    "replied": 2,
+    "reply_rate": 40.0,
     "dm_reached": 8,
     "dm_reached_rate": 160.0,
     "primed": 5,
@@ -20,8 +20,8 @@
   "period_30d": {
     "total_outreach": 196,
     "contacted": 216,
-    "replied": 78,
-    "reply_rate": 36.1,
+    "replied": 77,
+    "reply_rate": 35.6,
     "dm_reached": 62,
     "dm_reached_rate": 28.7,
     "primed": 30,
@@ -53,5 +53,5 @@
     "not_interested": 347,
     "not_interested_rate": 9.1
   },
-  "exported_at": "2026-12-15"
+  "exported_at": "2026-12-16"
 }
