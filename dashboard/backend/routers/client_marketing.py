@@ -690,6 +690,33 @@ async def update_client_sms_sequence(client_id: int, body: ClientSmsSequenceUpda
         return dict(row)
 
 
+@router.get("/clients/{client_id}/reminder-windows")
+async def get_reminder_windows(client_id: int):
+    import client_appointment_reminders as car
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        return {"hours": await car.window_hours(conn, client_id)}
+
+
+@router.put("/clients/{client_id}/reminder-windows")
+async def set_reminder_windows(client_id: int, body: dict):
+    """Hours before the visit for each reminder touch, e.g. [72, 24]. null/empty = default 24/6/1."""
+    hours = body.get("hours")
+    if hours in (None, []):
+        hours = None
+    elif (not isinstance(hours, list) or len(hours) > 3
+          or not all(isinstance(h, int) and not isinstance(h, bool) and 0 < h <= 336 for h in hours)
+          or hours != sorted(hours, reverse=True)):
+        raise HTTPException(400, "hours must be up to 3 whole numbers, largest first (e.g. [72, 24])")
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        res = await conn.execute(
+            "UPDATE client_marketing_config SET reminder_window_hours = $2 WHERE client_id = $1", client_id, hours)
+    if res == "UPDATE 0":
+        raise HTTPException(404, "Client has no marketing config")
+    return {"ok": True, "hours": hours}
+
+
 @router.get("/clients/{client_id}/sms-messages")
 async def list_client_sms_messages(client_id: int, limit: int = 200):
     pool = await get_pool()
