@@ -347,8 +347,11 @@ async def update_todo(todo_id: int, payload: dict):
     async with pool.acquire() as conn:
         if "done" in payload and payload["done"]:
             row = await conn.fetchrow(
-                "SELECT due_date, recurrence FROM todos WHERE id = $1", todo_id
+                "SELECT text, due_date, recurrence FROM todos WHERE id = $1", todo_id
             )
+            if row:
+                import finance_auto
+                await finance_auto.snooze_bank_feed_todo(conn, row["text"])
             if row and row["recurrence"] and row["due_date"]:
                 next_date = _next_due(row["due_date"], row["recurrence"])
                 await conn.execute(

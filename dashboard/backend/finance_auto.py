@@ -96,6 +96,7 @@ async def ensure_schema(conn) -> None:
             costs_synced_at  TIMESTAMPTZ,
             costs_error      TEXT
         );
+        ALTER TABLE finance_settings ADD COLUMN IF NOT EXISTS bank_feed_snoozed_until TIMESTAMPTZ;
         INSERT INTO finance_settings (id) VALUES (1) ON CONFLICT DO NOTHING;
 
         -- fal.ai generations reported by content-agent/tools/generate_creative.py
@@ -955,6 +956,14 @@ async def monthly_summary_todo() -> None:
 
 
 BANK_FEED_STALE_DAYS = 7
+BANK_FEED_TODO_TEXT = "Bank feed stalled: no new Novo transactions in the OS"
+
+
+async def snooze_bank_feed_todo(conn, text: str) -> None:
+    """Called when a To-Do is ticked off: if it's the bank-feed one, stay quiet 7 days."""
+    if text == BANK_FEED_TODO_TEXT:
+        await conn.execute(
+            "UPDATE finance_settings SET bank_feed_snoozed_until = now() + interval '7 days' WHERE id = 1")
 
 
 async def bank_feed_watchdog() -> None:
@@ -971,13 +980,15 @@ async def bank_feed_watchdog() -> None:
         today = datetime.now(ET).date()
         if newest and (today - newest).days < BANK_FEED_STALE_DAYS:
             return
-        text = "Bank feed stalled: no new Novo transactions in the OS"
+        text = BANK_FEED_TODO_TEXT
         if await conn.fetchval("SELECT 1 FROM todos WHERE NOT done AND text = $1", text):
             return
         # Ticked off recently? Stay quiet for a week instead of re-adding it on
-        # the next hourly run while the feed is still down.
+        # the next hourly run while the feed is still down. Ticking a To-Do
+        # DELETES it, so the snooze is stored in finance_settings (see
+        # snooze_bank_feed_todo, called from the todos PATCH route).
         if await conn.fetchval(
-                "SELECT 1 FROM todos WHERE done AND text = $1 AND created_at > now() - interval '7 days'", text):
+                "SELECT 1 FROM finance_settings WHERE id = 1 AND bank_feed_snoozed_until > now()"):
             return
         since = newest.isoformat() if newest else "ever"
         await conn.execute(
