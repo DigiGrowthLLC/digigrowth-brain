@@ -48,10 +48,22 @@ from merge_fields import first_name_from_owner
 from timezone_lookup import clinic_timezone
 
 _SEQUENCE_KEY = "appointment_reminder"
-_WINDOW_HOURS_BY_TOUCH = [24, 6, 1]
+_WINDOW_HOURS_BY_TOUCH = [24, 6, 1]  # default; a client can override it (window_hours)
 _SKIPPED = "skipped"  # sent-map value for a window deliberately not sent
 _CONFIRM_KEY = "-2"  # step_order of the Booking Confirmation text
 _CONFIRM_FRESH = timedelta(minutes=30)
+
+
+async def window_hours(conn, client_id: int) -> list[int]:
+    """Hours-before-the-visit for each reminder touch (touch N = steps 2N, 2N+1).
+    Default [24, 6, 1]. A client can override it with
+    client_marketing_config.reminder_window_hours (Boulder, 2026-12-18: [72, 24],
+    so the clinic can refill a slot when a patient moves it)."""
+    custom = await conn.fetchval(
+        "SELECT reminder_window_hours FROM client_marketing_config WHERE client_id = $1", client_id)
+    if custom and all(isinstance(h, int) and h > 0 for h in custom):
+        return list(custom)
+    return list(_WINDOW_HOURS_BY_TOUCH)
 
 
 def _pretty_phone(phone: str) -> str:
@@ -214,6 +226,7 @@ async def send_due_reminders():
                 "SELECT twilio_number FROM client_marketing_config WHERE client_id = $1",
                 client_id,
             )
+            windows = await window_hours(conn, client_id)
             # The clinic's clock, never the patient's (Dylan, 2026-10-31):
             # both the {time} in the text and the quiet-hours check.
             row["prospect_timezone"] = await clinic_timezone(
@@ -234,7 +247,7 @@ async def send_due_reminders():
             if step["step_order"] < 0:
                 continue
             touch = step["step_order"] // 2
-            if touch >= len(_WINDOW_HOURS_BY_TOUCH):
+            if touch >= len(windows):
                 print(f"[client_appointment_reminders] client {client_id} step {step['step_order']} has no defined timing — skipping")
                 continue
             by_touch.setdefault(touch, []).append(step)
@@ -243,8 +256,8 @@ async def send_due_reminders():
         due = [
             t for t in sorted(by_touch)
             if not all(str(st["step_order"]) in sent_map for st in by_touch[t])
-            and lead_time >= timedelta(hours=_WINDOW_HOURS_BY_TOUCH[t])
-            and now >= row["appointment_at"] - timedelta(hours=_WINDOW_HOURS_BY_TOUCH[t])
+            and lead_time >= timedelta(hours=windows[t])
+            and now >= row["appointment_at"] - timedelta(hours=windows[t])
         ]
         if not due:
             continue
@@ -256,7 +269,7 @@ async def send_due_reminders():
             changed = True
 
         tz_name = row["prospect_timezone"]
-        is_last_window = latest == len(_WINDOW_HOURS_BY_TOUCH) - 1
+        is_last_window = latest == len(windows) - 1
         if not is_last_window and lead_flags.in_quiet_hours(tz_name, now):
             pass  # wait for 8am (or for the next window to supersede this one)
         else:
@@ -310,19 +323,20 @@ async def _send_step(client_id: int, config, step, row: dict, text: str) -> bool
     return False
 
 
-def _progress(row: dict, touch_count: int) -> dict:
+def _progress(row: dict, touch_count: int, windows: list[int] | None = None) -> dict:
+    windows = windows or _WINDOW_HOURS_BY_TOUCH
     raw_sent = row.get("reminder_steps_sent")
     sent_map = json.loads(raw_sent) if isinstance(raw_sent, str) else dict(raw_sent or {})
     appt_at = row["appointment_at"]
     lead_time = appt_at - row["reminders_armed_at"]
-    touches = range(min(touch_count, len(_WINDOW_HOURS_BY_TOUCH)))
+    touches = range(min(touch_count, len(windows)))
     sent = sum(1 for t in touches if any(
         sent_map.get(str(so)) not in (None, _SKIPPED) for so in (t * 2, t * 2 + 1)))
     next_due = None
     for t in touches:
         if str(t * 2) in sent_map or str(t * 2 + 1) in sent_map:
             continue
-        hours_before = _WINDOW_HOURS_BY_TOUCH[t]
+        hours_before = windows[t]
         if lead_time < timedelta(hours=hours_before):
             continue
         next_due = appt_at - timedelta(hours=hours_before)
@@ -356,8 +370,9 @@ async def list_active(client_id: int) -> list[dict]:
             "SELECT COUNT(DISTINCT step_order / 2) FROM client_sequence_steps WHERE client_id = $1 AND sequence_key = $2 AND step_order >= 0",
             client_id, _SEQUENCE_KEY,
         )
-    touch_count = min(touch_count or len(_WINDOW_HOURS_BY_TOUCH), len(_WINDOW_HOURS_BY_TOUCH))
-    return [{**dict(r), **_progress(dict(r), touch_count)} for r in rows]
+        windows = await window_hours(conn, client_id)
+    touch_count = min(touch_count or len(windows), len(windows))
+    return [{**dict(r), **_progress(dict(r), touch_count, windows)} for r in rows]
 
 
 async def remove(client_id: int, appointment_id: int) -> bool:
