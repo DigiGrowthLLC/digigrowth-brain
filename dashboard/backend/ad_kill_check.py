@@ -15,7 +15,7 @@ Booking rate: bookings / leads per ad, shown on the To-Do; only leads older than
 Stop condition: the check does nothing after STOP_DATE (30-day test window from 2026-12-09).
 """
 import os
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 
 import httpx
 from zoneinfo import ZoneInfo
