@@ -140,3 +140,10 @@ available — ranking/traffic notes. See `context/seo-keywords.md` for pillar de
   stale (dated 2026-10-16), own web search (Backlinko/Pitchbox study of ~12M outreach emails: 8.5%
   response rate, personalized bodies +32.7% replies) — 2026-12-16 — pending approval (draft pushed
   to `content-agent/pending_approvals/blog-2026-12-16.json` on `main`)
+- "Most Owners Use AI Now. Here's What the Busy Ones Do Differently" (slug:
+  what-busy-service-businesses-do-differently-with-ai) — pillar: Client Acquisition Systems — topic:
+  rotation #18 (what the winning service businesses have in common; #17 skipped, used 2026-08-26;
+  "winning businesses all use AI" claim dropped, no source found), research cache stale (dated
+  2026-10-16), own web search (Goldman Sachs 2026 small business survey: 76% use AI, 14% fully
+  integrated; taken from search results, source page blocked by sandbox) — 2026-12-23 — pending
+  approval (draft pushed to `content-agent/pending_approvals/blog-2026-12-23.json` on `main`)

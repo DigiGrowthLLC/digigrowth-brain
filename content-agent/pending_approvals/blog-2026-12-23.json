@@ -1,0 +1,57 @@
+{
+  "title": "Most Owners Use AI Now. Here's What the Busy Ones Do Differently",
+  "summary": "Most small businesses have tried AI, but few have built it into daily operations. A walkthrough of the difference, and how to put one follow-up job on autopilot first.",
+  "payload": {
+    "post": {
+      "slug": "what-busy-service-businesses-do-differently-with-ai",
+      "title": "Most Owners Use AI Now. Here's What the Busy Ones Do Differently",
+      "metaDescription": "76% of small businesses say they use AI, but only 14% have built it into how they run. Here's how to close that gap, starting with one follow-up job this week.",
+      "date": "2026-12-23",
+      "thumbnailIcon": "ai",
+      "intro": [
+        "It's Tuesday, 12:40pm. You have twenty minutes before your next client, so you open an AI chat window and ask it to write a follow-up text for the people who asked about your services last week. It gives you a good one. You copy it, your next client walks in early, and the text sits on your clipboard until you copy something else over it.",
+        "By Friday, three of those people have gone quiet. You had the tool and you had the message. Nothing was set up to send it.",
+        "That gap between having AI and having it do a job is what separates owners who feel busier with it from owners who get time back. You can close it without learning anything technical, as long as you start with one job."
+      ],
+      "sections": [
+        {
+          "heading": "Using AI and running on it are two different things",
+          "paragraphs": [
+            "In a 2026 Goldman Sachs survey of small business owners, 76% said they use AI. Only 14% said they had fully built it into their core operations.",
+            "If you're in the larger group, your week probably looks like this. You use AI to write a post, clean up an email or answer a question. Each time, you have to remember to open it, explain what you need, copy the result and send it yourself. It saves you a few minutes on the task, but the task still waits for you.",
+            "When AI is part of how you operate, something other than your memory starts the work. A new inquiry comes in and the reply goes out. A consultation is booked and the reminder is scheduled. You find out when the person answers, which is the point where you're actually needed."
+          ]
+        },
+        {
+          "heading": "Find the job that stops when you get busy",
+          "paragraphs": [
+            "Your first job to hand over is the one that disappears during a full week. For most service businesses that's follow-up, because it's never the most urgent thing in the room. The client in front of you always wins, and they should.",
+            "To find yours, look back at your last full week and answer three questions:",
+            "**Who contacted you and waited more than an hour for a reply?** Check your missed calls, form submissions and direct messages. If there are several, your first reply is the job to automate.",
+            "**Who got one reply and then nothing?** These people answered once, or asked about price, and the conversation ended with you meaning to get back to them. If that list is longer, start with the second and third message.",
+            "**Who booked and didn't show up?** If your calendar has gaps from people who said yes, start with reminders and rebooking.",
+            "Pick the question with the most names under it. You now have a starting point based on your own week, and a list of real people to test it on."
+          ]
+        },
+        {
+          "heading": "Set up that one job in four steps",
+          "paragraphs": [
+            "**1. Name the trigger.** Write down the exact event that should start the work, such as \"someone submits the contact form\" or \"a call is missed.\" If you can't point to the event, software can't either.",
+            "**2. Write the message the way you'd say it.** Pull up a few texts you've sent that got good replies and use those as the examples AI works from. Give it your real hours, your services and the questions people ask most, so it isn't guessing.",
+            "**3. Decide where it stops.** Choose what gets passed to you: a complaint, a question about someone's specific situation, or anything it doesn't have an answer for. Setting this limit is what lets you stop checking every message.",
+            "**4. Test it on yourself first.** Fill out your own form from your phone at 9pm. Read what comes back as if you were a stranger choosing between three businesses. Fix what sounds wrong, then turn it on for everyone.",
+            "If you're wondering how this would fit with the way you already book people, our [frequently asked questions](/faq) cover the common ones."
+          ]
+        },
+        {
+          "heading": "What changes in your week",
+          "paragraphs": [
+            "Go back to that Tuesday at 12:40pm. The people who asked about your services last week already heard from you, on the day they asked. Two of them replied with a question. You use your twenty minutes to answer those two, because everything before that point is done.",
+            "You can check whether it's working with two numbers. Count how many inquiries got a reply within an hour, and how many turned into a booked appointment. Write both down for the week before you start, then compare them after a month. If the first number goes up and the second doesn't, the speed is fixed and the message needs work.",
+            "Leave the second job alone until the first one has run for a few weeks without you touching it. Then go back to your three questions and pick the next longest list. You'll be adding to something that already works, and you'll know what it does for you before you ask it to do more."
+          ]
+        }
+      ]
+    }
+  }
+}
