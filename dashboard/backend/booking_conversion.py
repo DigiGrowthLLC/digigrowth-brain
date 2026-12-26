@@ -455,8 +455,21 @@ NO_MOVABLE_BOOKING = "NO_MOVABLE_BOOKING"
 MAX_AGENT_MOVES = 2  # the agent moves a paid visit at most twice; after that a human does
 
 
+def visit_note(reason: str | None, insurance: str | None = None) -> str | None:
+    """The calendar note an AI-made booking carries (Pinnacle, 2026-12-23): why
+    they're coming in (the area/pain point they told the AI), and for an
+    insurance evaluation which plan, so the clinic sees it on the event."""
+    lines = []
+    if (reason or "").strip() and (reason or "").strip().lower() != "visit":
+        lines.append(f"Reason for visit: {reason.strip()[:300]}")
+    if (insurance or "").strip():
+        lines.append(f"Insurance evaluation ({insurance.strip()[:80]}): nothing paid online")
+    return "\n".join(lines) or None
+
+
 async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, time_str: str,
-                  reschedule: bool = False, appointment_id: int | None = None, missed: bool = False) -> dict:
+                  reschedule: bool = False, appointment_id: int | None = None, missed: bool = False,
+                  note: str | None = None, insurance: str | None = None) -> dict:
     """Books the AI agent's agreed slot. Free visit: books it and returns
     {"booked": True}. Paid visit: holds the time and returns {"link": ...},
     a one-tap pay link straight into Stripe Checkout ("token" set); without
@@ -499,7 +512,7 @@ async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, t
         else:
             await be.reschedule_booking(cur["id"], start_iso, agent=True)
             return {"booked": True, "moved": True, "tz": tz_name}
-    if ev["price_cents"] > 0:
+    if ev["price_cents"] > 0 and not insurance:
         start_utc = local.astimezone(timezone.utc)
         pol = s.get("refund_policy") or "none"
         # The agents mention refundability only when it's still true: a
@@ -525,7 +538,7 @@ async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, t
                 be._busy_cache.clear()
             if same:
                 return {**out, "link": be.pay_url(same["manage_token"]), "token": same["manage_token"]}
-            res = await be.reserve(client_id, ev["id"], start_iso, name, phone, None, None, None, None,
+            res = await be.reserve(client_id, ev["id"], start_iso, name, phone, None, note, None, None,
                                    f"{be.public_base()}/book/{s['booking_slug']}", agent=True)
             return {**out, "link": be.pay_url(res["token"]), "token": res["token"]}
         await be._assert_slot_open(client_id, ev, start_utc, agent=True)
@@ -533,6 +546,6 @@ async def ai_book(client_id: int, phone: str, name: str | None, date_str: str, t
         return {**out, "link": f"{be.booking_page_url(s['booking_slug'])}?{urlencode(q)}"}
     if not name:
         raise be.BookingError("NEED_NAME")
-    await be.reserve(client_id, ev["id"], start_iso, name, phone, None, None, None, None, be.public_base(),
-                     agent=True)
-    return {"booked": True, "tz": tz_name}
+    await be.reserve(client_id, ev["id"], start_iso, name, phone, None, note, None, None, be.public_base(),
+                     agent=True, insurance=insurance)
+    return {"booked": True, "tz": tz_name, **({"insurance": insurance} if insurance else {})}

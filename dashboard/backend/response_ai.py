@@ -63,6 +63,7 @@ import anthropic
 from fastapi import HTTPException
 
 import calendly_integration
+import client_ai_flags
 import client_sms
 import ghl_integration
 import lead_flags
@@ -167,8 +168,10 @@ _TOOLS = [
             "properties": {
                 "date": {"type": "string", "description": "YYYY-MM-DD"},
                 "time": {"type": "string", "description": "HH:MM in 24h format"},
-                "reason": {"type": "string", "description": "One short line on why they're reaching out, from earlier in this conversation."},
+                "reason": {"type": "string", "description": "The area of the body / pain point they told you about, in a few words (e.g. 'right shoulder pain, can't reach overhead'). It is put on the calendar event for the clinic. Never just 'visit'."},
                 "notes": {"type": "string", "description": "Anything worth noting for the business, e.g. what the lead is coming in for."},
+                "insurance_visit": {"type": "boolean", "description": "ONLY for a returning patient at a clinic whose business info lets you book insurance evaluations: true once they've named an insurance plan the business info says it accepts. Books the evaluation with nothing to pay online. Never guess."},
+                "insurance": {"type": "string", "description": "With insurance_visit: the plan they named, e.g. 'Blue Cross Blue Shield' or 'Medicare'."},
                 "lead_name": {"type": "string", "description": "ONLY when a previous propose_appointment result said the name is missing — the name the lead just gave you."},
                 "lead_email": {"type": "string", "description": "ONLY when a previous propose_appointment result said the email is missing — the email the lead just gave you."},
                 "reschedule": {"type": "boolean", "description": "ONLY when they already have a visit and clearly said they want to MOVE it to this new time. Books the new time and cancels the old one."},
@@ -764,8 +767,13 @@ def _build_system_prompt(
     # weight than ones sandwiched in the middle, and repeating the "these
     # are mandatory" framing right here (on top of _SYSTEM_PREAMBLE's
     # opening mention) is deliberate reinforcement, not redundancy.
+    # Per-client switches live as [[markers]] in the client's own text and are
+    # hidden from the model (client_ai_flags.py).
+    flags = client_ai_flags.parse(context, rules)
+    context, rules = client_ai_flags.strip(context), client_ai_flags.strip(rules)
+    consult = client_ai_flags.is_consult(flags)
     if is_gentle(origin):
-        sequence = GENTLE_ARC
+        sequence = _gentle_arc(consult)
     parts = [
         _SYSTEM_PREAMBLE,
         f"\nToday is {today_str} (the lead's local date/day of week). Use this to resolve "
@@ -838,9 +846,13 @@ def _build_system_prompt(
     # Aaron", then the agent wrote "the $49 visit with Aaron" with no
     # intro, because the business info is written for an assistant ("Maya")
     # and names the owner in the third person all the way through.
-    parts.append(_OFFER_INTRO_RULE)
+    parts.append(_CONSULT_OFFER_INTRO_RULE if consult else _OFFER_INTRO_RULE)
+    if consult:
+        parts.append(_DISCOVERY_RULE)
     if is_returning(origin):
-        parts.append(_RETURNING_OFFER_RULE)
+        parts.append(_CONSULT_RETURNING_RULE if consult else _RETURNING_OFFER_RULE)
+        if client_ai_flags.insurance_eval(flags):
+            parts.append(_INSURANCE_EVAL_RULE)
     owner = (origin or {}).get("owner_name")
     if owner:
         parts.append(_owner_voice_rule(owner))
@@ -919,6 +931,81 @@ _RETURNING_OFFER_RULE = (
     "reply ends with exactly \"Is that something you want to get scheduled in?\". Don't call "
     "check_availability until they've said yes to it.\n"
 )
+
+# A clinic whose paid visit is a CONSULT, not treatment ([[visit: consult]],
+# Pinnacle, Chelsea Murphy 2026-12-23): the AI had promised "get right into
+# treatment" and "normally $150", and patients who came expecting hands-on care
+# would be let down. Same booking flow, honest description.
+_CONSULT_VISIT_RULE = (
+    "This clinic's visit is a CONSULT with the physical therapist, NOT a treatment session. It is a one-on-one "
+    "visit where the PT talks with them about what's going on, helps them decide whether the clinic can help with "
+    "their issue, and makes a plan for their care. The PT may watch them move a little. Describe it that way. "
+    "Never say or imply it includes treatment, hands-on care, manual therapy, dry needling, exercises or "
+    "\"getting started\" on treatment, never that they'll get relief at the visit, and never call it quick, "
+    "brief, short, low-pressure, an assessment or an evaluation. Never state its length in minutes.\n"
+)
+
+_CONSULT_PHRASE = "where we talk through what's going on, see whether we can help, and map out a plan for your care"
+
+_CONSULT_OFFER_INTRO_RULE = (
+    _OFFER_INTRO_RULE
+    .replace(_PAID_VISIT_RULE, _CONSULT_VISIT_RULE)
+    .replace("where we look at what's going on and get right into treatment", _CONSULT_PHRASE)
+)
+
+_DISCOVERY_RULE = (
+    "\n=== ASK BEFORE YOU OFFER ===\n"
+    "Do not invite them to the visit, name its price or call check_availability until you know all three: "
+    "(1) what's going on, (2) what it's stopping them from doing, (3) what they've already tried to feel "
+    "better. Ask one at a time, one question per text, in that order, skipping anything they've already told you "
+    "in this thread or on their form, and acknowledge each answer in a few casual words first. A lead who "
+    "asks to book, or asks what the offer is, gets answered right away instead. Once you know all three, "
+    "introduce the visit as described above.\n"
+)
+
+# Past patients at a consult clinic: no discount or scarcity framing (Chelsea: "That's not true").
+_CONSULT_RETURNING_RULE = (
+    "\n=== THIS PERSON MAY ALREADY BE A PATIENT ===\n"
+    "They have never seen the ads or the offer, so give it context. Never say \"new patient\", \"first visit\" "
+    "or \"first-timers\" (if the offer's name says \"New Patient\", drop those words). Say you were reaching out to "
+    "let them know about <offer name>, a visit with the PT to see where things are at and what a plan could look "
+    "like, then \"Is that something you want to get scheduled in?\". Never say it is discounted or usually a "
+    "higher price, and never mention limited spots. Don't call check_availability until they've said yes.\n"
+)
+
+_INSURANCE_EVAL_RULE = (
+    "\n=== INSURANCE EVALUATION FOR PAST PATIENTS ===\n"
+    "They already know the clinic and usually just need an evaluation, so skip the discovery visit pitch. Once "
+    "you know what's bothering them, ask ONE question: what insurance they have. Use the accepted plans in the "
+    "business info (include every plan under an accepted family, e.g. all Blue Cross Blue Shield plans, all "
+    "Medicare plans).\n"
+    "- Accepted plan: tell them you can get them in for an evaluation and there's nothing to pay now. Offer "
+    "times with check_availability; when they pick one, call propose_appointment with insurance_visit=true and "
+    "insurance=<their plan>. Never send a payment link for it.\n"
+    "- Any other plan or no insurance: the normal paid visit, with the pay link as usual. Say what's due at the "
+    "clinic after it exactly as the business info states, and nothing the business info doesn't say.\n"
+    "- Not sure whether their plan is accepted: never guess and never book it as insurance. Say the team will "
+    "confirm and call escalate_to_human.\n"
+)
+
+
+def _gentle_arc(consult: bool) -> list[str]:
+    """GENTLE_ARC, with the offer step in consult wording for a consult clinic."""
+    if not consult:
+        return GENTLE_ARC
+    arc = list(GENTLE_ARC)
+    step = arc[3]
+    step = step.replace("limited-time <the offer from the business info, e.g. $49 visit>", "<the offer from the business info, e.g. $49 visit>")
+    step = step.replace("It's a one-on-one visit where we talk about your injury, see what's going on, "
+                        "and get right into treatment.", f"It's a one-on-one visit {_CONSULT_PHRASE}.")
+    step = step.replace("For a priced offer it is a full treatment visit, never quick, low-pressure or an assessment "
+                        "(a free consult may be called quick and low-pressure). ",
+                        "It is a consult with the PT, never treatment, hands-on care, or quick, low-pressure or an "
+                        "assessment. Never call it discounted or limited. ")
+    assert "treatment" not in step.replace("never treatment", ""), step
+    arc[3] = step
+    return arc
+
 
 def _owner_voice_rule(owner: str) -> str:
     return (
@@ -1767,6 +1854,14 @@ async def _run_agent_turn(client_id: int, from_phone: str, system_prompt: str, m
     return last_text
 
 
+async def _client_flags(conn, client_id: int) -> dict[str, str]:
+    """The client's per-client AI switches ([[visit: consult]] etc.), from its own
+    rules/context text (client_ai_flags.py)."""
+    row = await conn.fetchrow(
+        "SELECT response_ai_context, response_ai_rules FROM client_marketing_config WHERE client_id = $1", client_id)
+    return client_ai_flags.parse(row["response_ai_context"], row["response_ai_rules"]) if row else {}
+
+
 async def _calendar_config(conn, client_id: int):
     """Booking-calendar settings: Calendly (token + event type) wins; a
     GHL token plus the GHL booking link in clients.calendly_url is the
@@ -1970,6 +2065,18 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
             name = (contact.get("owner") if contact else None) or (tool_input.get("lead_name") or "").strip() or None
             email = (contact.get("email") if contact else None) or (tool_input.get("lead_email") or "").strip() or None
             reason = (tool_input.get("reason") or "").strip() or "Visit"
+            insurance = None
+            if tool_input.get("insurance_visit"):
+                # Returning patients only, and only at a clinic that turned it on
+                # ([[insurance-eval]], client_ai_flags). Anyone else keeps the
+                # normal paid-visit flow (Pinnacle, 2026-12-23).
+                async with pool.acquire() as conn:
+                    flags = await _client_flags(conn, client_id)
+                if not (client_ai_flags.insurance_eval(flags)
+                        and (contact or {}).get("lead_source") in _RETURNING_SOURCES):
+                    return ("Insurance evaluations aren't available for this lead. Book the normal visit without "
+                            "insurance_visit.")
+                insurance = (tool_input.get("insurance") or "").strip() or "insurance"
             if contact_id and (tool_input.get("lead_name") or tool_input.get("lead_email")):
                 async with pool.acquire() as conn:
                     await conn.execute(
@@ -1989,6 +2096,9 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                         reschedule=bool(existing and tool_input.get("reschedule")),
                         appointment_id=existing["id"] if existing else None,
                         missed=missed,
+                        note=booking_conversion.visit_note(
+                            reason if reason != "Visit" else (tool_input.get("notes") or ""), insurance),
+                        insurance=insurance,
                     )
                 except booking_engine.BookingError as e:
                     if str(e) == booking_conversion.NO_MOVABLE_BOOKING:
@@ -2069,6 +2179,13 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                     )
                 await _release_old(cal_row)
                 await _mark_booked()
+                if res.get("insurance"):
+                    return (
+                        f"Confirmed on the calendar for {tool_input.get('date')} {tool_input.get('time')} "
+                        f"({res['tz']}) as an evaluation billed to their insurance ({res['insurance']}). Nothing "
+                        "to pay now and no payment link: never send one. They'll also get a confirmation text "
+                        "with a link to reschedule. Tell them they're all set, and to bring their insurance card."
+                    )
                 return (
                     f"Confirmed on the calendar for {tool_input.get('date')} {tool_input.get('time')} "
                     f"({res['tz']}). They'll also get a confirmation text with a link to reschedule. Tell them they're all set."

@@ -609,7 +609,7 @@ async def reserve(client_id: int, event_type_id: int, start_iso: str, name: str,
                   answer: str | None, utm_source: str | None, utm_content: str | None,
                   return_base: str, session_id: str | None = None, sms_consent: bool = False,
                   excluded: bool = False, agent: bool = False, pay_in_person: bool = False,
-                  signals: dict | None = None) -> dict:
+                  signals: dict | None = None, insurance: str | None = None) -> dict:
     # Name + mobile only (Dylan, 2026-11-06): texts are how patients are
     # reached; email is optional (Stripe collects one for paid receipts).
     name, phone, email = (name or "").strip(), (phone or "").strip(), (email or "").strip() or None
@@ -633,7 +633,10 @@ async def reserve(client_id: int, event_type_id: int, start_iso: str, name: str,
     ev, settings = dict(ev), dict(settings)
     # pay_in_person: the clinic approved paying at the visit, so book it
     # confirmed with no online payment (pay_in_person.py).
-    paid = ev["price_cents"] > 0 and not pay_in_person
+    # insurance: a returning patient's evaluation billed to their insurance
+    # (Pinnacle, 2026-12-23): confirmed with nothing to pay online and a $0 price.
+    insurance = (insurance or "").strip()[:80] or None
+    paid = ev["price_cents"] > 0 and not pay_in_person and not insurance
     if paid and not (settings["stripe_account_id"] and settings["stripe_charges_enabled"]
                      and await stripe_usable_for(client_id)):
         raise BookingError("Online payment isn't set up for this clinic yet. Please call the clinic to book.")
@@ -658,7 +661,8 @@ async def reserve(client_id: int, event_type_id: int, start_iso: str, name: str,
                        sms_consent, excluded, pay_in_person)
                    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *""",
                 client_id, event_type_id, "pending_payment" if paid else "confirmed", start, end, name, phone,
-                email, (answer or "").strip()[:1000] or None, utm_source, utm_content, token, ev["price_cents"],
+                email, (answer or "").strip()[:1000] or None, utm_source, utm_content, token,
+                0 if insurance else ev["price_cents"],
                 datetime.now(timezone.utc) + timedelta(minutes=HOLD_MINUTES) if paid else None, session_id,
                 sms_consent, excluded, pay_in_person,
             )
