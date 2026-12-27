@@ -25,7 +25,7 @@ from merge_fields import first_name_from_owner
 from timezone_lookup import clinic_timezone
 
 REMINDER_DAYS = 3
-STOP_LINE = "Reply STOP to opt out."
+# No "Reply STOP to opt out" line on review texts (Dylan, 2026-12-27): patients know the clinic and a STOP reply is still honored.
 
 MESSAGES = {
     # Never framed as the last visit: patients often keep coming after their plan ends.
@@ -269,8 +269,6 @@ async def _send(row: dict, kind: str, link: str) -> str:
         business = await conn.fetchval("SELECT name FROM clients WHERE id = $1", row["client_id"])
     text = fill(MESSAGES[kind], first_name_from_owner(row["patient_name"]) if row["patient_name"] else "",
                 business or "our clinic", link)
-    if kind == "ask":
-        text = f"{text} {STOP_LINE}"
     try:
         await client_sms.send_client_sms(row["client_id"], row["phone"], text, stage=f"google_review_{kind}")
     except Exception as e:

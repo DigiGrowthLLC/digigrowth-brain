@@ -28,3 +28,12 @@ def test_every_prompt_forbids_it_even_when_the_client_arc_asks_for_it():
     arc = ["End this first text with exactly: Reply STOP to opt out."]
     p = ra._build_system_prompt("Pinnacle", "ctx", arc, 30, "", "Monday")
     assert "NO OPT-OUT LINE" in p and p.index("NO OPT-OUT LINE") > p.index("Reply STOP to opt out.")
+
+
+def test_google_review_texts_have_no_opt_out_line():
+    import review_campaign as rc
+    assert not hasattr(rc, "STOP_LINE")
+    for kind, body in rc.MESSAGES.items():
+        assert "STOP" not in body, kind
+    src = (Path(__file__).resolve().parent.parent / "routers" / "client_portal.py").read_text()
+    assert "STOP_LINE" not in src

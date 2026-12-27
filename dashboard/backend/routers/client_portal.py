@@ -602,7 +602,7 @@ async def portal_review_campaign(token: str):
     link = s["link"] or "[your Google review link]"
     s["messages"] = [
         {"key": "ask", "title": "Review request", "timing": "The day their plan of care ends",
-         "body": rc.fill(rc.MESSAGES["ask"], "Sarah", client["name"], link) + " " + rc.STOP_LINE},
+         "body": rc.fill(rc.MESSAGES["ask"], "Sarah", client["name"], link)},
         {"key": "reminder", "title": "Reminder", "timing": f"{rc.REMINDER_DAYS} days later",
          "body": rc.fill(rc.MESSAGES["reminder"], "Sarah", client["name"], link), "enabled": s["reminder_enabled"]},
     ]
