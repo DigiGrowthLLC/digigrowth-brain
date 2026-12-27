@@ -71,7 +71,7 @@ import scheduler_registry
 from db import get_pool
 from routers.appointments import cancel_appointment, create_appointment_row
 from routers.calendly_webhooks import record_booking
-from sms_text import gsm7_safe
+from sms_text import gsm7_safe, strip_opt_out
 from timezone_lookup import clinic_timezone
 
 _MAX_TOOL_ITERATIONS = 4
@@ -846,6 +846,7 @@ def _build_system_prompt(
     # Aaron", then the agent wrote "the $49 visit with Aaron" with no
     # intro, because the business info is written for an assistant ("Maya")
     # and names the owner in the third person all the way through.
+    parts.append(_NO_OPT_OUT_RULE)
     parts.append(_CONSULT_OFFER_INTRO_RULE if consult else _OFFER_INTRO_RULE)
     if consult:
         parts.append(_DISCOVERY_RULE)
@@ -864,6 +865,14 @@ def _build_system_prompt(
 # the $49 visit was "a quick assessment"): a normal full-length session with a
 # bit more talking up front, then straight into treatment. Free consults keep
 # their own "quick, low-pressure" description.
+_NO_OPT_OUT_RULE = (
+    "\n=== NO OPT-OUT LINE ===\n"
+    "Never write \"Reply STOP to opt out\", \"Text STOP to unsubscribe\" or any opt-out or unsubscribe line in "
+    "any text, even if the business info, rules or conversation arc above tell you to. Leads already agreed to "
+    "texts, and a STOP reply is handled for you.\n"
+)
+
+
 _PAID_VISIT_RULE = (
     "When the offer has a price, the visit is a real, full-length one-on-one TREATMENT visit: a normal session, "
     "a bit more talking and explaining up front, then right into hands-on care. Describe it that way. For a "
@@ -1275,7 +1284,7 @@ async def handle_inbound_sms(client_id: int, from_phone: str, body: str) -> None
             # per-segment billing — this reuses it as a content guardrail
             # too) BEFORE the reply is stored, so client_sms_messages and
             # what the lead actually receives always match.
-            reply_text = gsm7_safe(reply_text)
+            reply_text = strip_opt_out(gsm7_safe(reply_text))
             reply_text = await _fix_owner_voice(reply_text, (origin or {}).get("owner_name"), client_id)
             # Belt-and-suspenders, same reasoning as the em-dash fix above —
             # the prompt already instructs the word limit, this guarantees
@@ -1525,7 +1534,9 @@ async def _send_initial_message(
         reply_text = await _run_agent_turn(client_id, phone, system_prompt, messages)
         if not reply_text:
             return "no_reply"
-        reply_text = gsm7_safe(reply_text)
+        reply_text = strip_opt_out(gsm7_safe(reply_text))
+        if not reply_text:
+            return "no_reply"
         segments = _split_into_sms_segments(reply_text, max_words)
         for i, segment in enumerate(segments):
             if i > 0:
@@ -1780,7 +1791,7 @@ async def _complete_followup(system_prompt: str, messages: list[dict], max_words
         )
         import ai_usage
         await ai_usage.record(response, "follow_up_text", client_id)
-        text = gsm7_safe("".join(b.text for b in response.content if b.type == "text").strip())
+        text = strip_opt_out(gsm7_safe("".join(b.text for b in response.content if b.type == "text").strip()))
         # One nudge is one text: a reply far past the word cap means the
         # model went off-script, so fall back to the template.
         if not text or (max_words and len(text.split()) > max_words + 10):

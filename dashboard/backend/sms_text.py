@@ -33,3 +33,26 @@ def gsm7_safe(text: str) -> str:
     for bad, good in _REPLACEMENTS.items():
         text = text.replace(bad, good)
     return text
+
+
+# The AI agents never add an opt-out line (Dylan, 2026-12-05 for reactivation,
+# extended to every AI-written text 2026-12-27): Meta leads agreed to texts on the
+# form (its consent text carries the STOP wording) and database leads already know
+# the clinic. A STOP reply is still honored (lead_flags + Twilio 21610).
+import re as _re
+
+_OPT_OUT = _re.compile(
+    r"[ \t]*(?:\(?\s*)?\b(?:reply|text|send)\s+(?:\"|')?stop(?:\"|')?\s+(?:to|2)\s+(?:opt[\s-]?out|unsubscribe|stop|end|cancel)"
+    r"(?:\s+(?:of\s+)?(?:these\s+|future\s+)?(?:texts|messages|sms))?\s*\)?[.!]?",
+    _re.I,
+)
+
+
+def strip_opt_out(text: str) -> str:
+    """Removes a 'Reply STOP to opt out.' style line from an AI-written text."""
+    if not text:
+        return text
+    out = _OPT_OUT.sub("", text)
+    out = _re.sub(r"[ \t]+\n", "\n", out)
+    out = _re.sub(r"\n{3,}", "\n\n", out)
+    return out.strip()
