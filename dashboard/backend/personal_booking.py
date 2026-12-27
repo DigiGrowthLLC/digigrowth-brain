@@ -699,7 +699,7 @@ async def reschedule(booking_id: int, new_start_iso: str) -> None:
                 # reminder windows for the new time.
                 await conn.execute(
                     "UPDATE appointment_reminders SET appointment_at = $2, status = 'scheduled', "
-                    "reminder_24h_sent_at = NULL, reminder_6h_sent_at = NULL, reminder_1h_sent_at = NULL, "
+                    "reminder_72h_sent_at = NULL, reminder_24h_sent_at = NULL, reminder_6h_sent_at = NULL, reminder_1h_sent_at = NULL, "
                     "reminder_steps_sent = '{}'::jsonb, reminders_armed_at = now() WHERE id = $1",
                     b["appointment_id"], start)
     _busy_cache["at"] = 0.0

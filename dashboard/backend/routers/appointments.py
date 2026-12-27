@@ -533,8 +533,8 @@ async def update_appointment(appointment_id: int, payload: dict):
     # never sends them — e.g. re-enrolling the day before a call to get only
     # the 1h touch, since a fresh re-arm still has lead time for the 6h one.
     skip_reminders = payload.get("skip_reminders") or []
-    if any(w not in ("24h", "6h", "1h") for w in skip_reminders):
-        raise HTTPException(400, "skip_reminders entries must be '24h', '6h' or '1h'")
+    if any(w not in ("72h", "24h", "6h", "1h") for w in skip_reminders):
+        raise HTTPException(400, "skip_reminders entries must be '72h', '24h', '6h' or '1h'")
 
     if not updates and not skip_reminders:
         return {"ok": True, "id": appointment_id}
@@ -545,7 +545,7 @@ async def update_appointment(appointment_id: int, payload: dict):
         set_clauses += [f"reminder_{w}_sent_at = now()" for w in dict.fromkeys(skip_reminders)]
     if time_changed:
         set_clauses += [
-            "reminder_24h_sent_at = NULL", "reminder_6h_sent_at = NULL", "reminder_1h_sent_at = NULL",
+            "reminder_72h_sent_at = NULL", "reminder_24h_sent_at = NULL", "reminder_6h_sent_at = NULL", "reminder_1h_sent_at = NULL",
             "status = 'scheduled'",
             # Re-arm at reschedule time — reminder_engine.send_due_reminders()
             # uses this to skip any window (24h/6h) there's no longer
@@ -1015,7 +1015,7 @@ async def add_to_sequence(appointment_id: int, sequence: str):
         async with pool.acquire() as conn:
             await conn.execute(
                 "UPDATE appointment_reminders SET status = 'scheduled', reminders_armed_at = now(), "
-                "reminder_24h_sent_at = NULL, reminder_6h_sent_at = NULL, reminder_1h_sent_at = NULL, "
+                "reminder_72h_sent_at = NULL, reminder_24h_sent_at = NULL, reminder_6h_sent_at = NULL, reminder_1h_sent_at = NULL, "
                 "reminders_stopped_at = NULL WHERE id = $1",
                 appointment_id,
             )

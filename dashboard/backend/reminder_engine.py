@@ -1,7 +1,7 @@
 """Appointment reminder sender — scheduled from main.py's APScheduler job.
 
 Sends SMS (via routers/sms.py's Twilio helper) + email (via integrations.gmail_send)
-at 24h/6h/1h before each scheduled appointment, in the prospect's own timezone,
+at 72h/24h/6h/1h before each scheduled appointment, in the prospect's own timezone,
 plus a reschedule notice (send_reschedule_confirmation(), called from
 routers/appointments.py's edit endpoint). There is no immediate booking-confirmation
 send — booking a call only schedules the 24h/6h/1h reminders.
@@ -30,6 +30,7 @@ import integrations
 
 # (window label, sent-at column, hours before appointment, template instance key)
 _WINDOWS = [
+    ("72h", "reminder_72h_sent_at", 72, "72h"),  # 3-day reminder (Dylan, 2026-12-27)
     ("24h", "reminder_24h_sent_at", 24, "24h"),
     ("6h",  "reminder_6h_sent_at", 6,  "6h"),
     ("1h",  "reminder_1h_sent_at", 1,  "1h"),
@@ -43,6 +44,7 @@ _CLIENT_WINDOWS = [
 def windows_for(call_type: str) -> list:
     return _WINDOWS if call_type == "discovery" else _CLIENT_WINDOWS
 
+_72H_SMS_DEFAULT = "Hey {first_name}, quick reminder, your call with DigiGrowth is coming up on {when}. Talk soon!"
 _24H_SMS_DEFAULT = "Hey {first_name}, quick reminder — your call with DigiGrowth is tomorrow ({when}). Talk soon!"
 _6H_SMS_DEFAULT  = "Hey {first_name}, quick reminder — your call with DigiGrowth is in a few hours ({when}). Talk soon!"
 _1H_SMS_DEFAULT  = "Hey {first_name}, quick reminder — your call with DigiGrowth is in about an hour ({when}). Talk soon!"
@@ -63,6 +65,7 @@ _RESCHEDULE_SUBJECT_DEFAULT = "Your visit has been rescheduled — DigiGrowth"
 # dialer.py's GET/PUT /dialer/reminder-template iterate this dict generically,
 # so adding/renaming an instance here is the only change needed on the backend.
 TEMPLATE_INSTANCES = {
+    "72h":          (_72H_SMS_DEFAULT, _REMINDER_SUBJECT_DEFAULT, _72H_SMS_DEFAULT),
     "24h":          (_24H_SMS_DEFAULT, _REMINDER_SUBJECT_DEFAULT, _24H_SMS_DEFAULT),
     "6h":           (_6H_SMS_DEFAULT, _REMINDER_SUBJECT_DEFAULT, _6H_SMS_DEFAULT),
     "1h":           (_1H_SMS_DEFAULT, _REMINDER_SUBJECT_DEFAULT, _1H_SMS_DEFAULT),
@@ -272,6 +275,8 @@ async def send_due_reminders():
                 continue
             if lead_time < timedelta(hours=hours_before):
                 continue
+            if hours_before >= 72 and row["appointment_at"] - now <= timedelta(hours=60):
+                continue  # the 3-day text is at most 12h late; never sent once the call is inside ~2.5 days
             if now >= row["appointment_at"] - timedelta(hours=hours_before):
                 sent_ok = await _send_instance(row, instance, templates, f"reminder_{window_label}")
                 if not sent_ok:

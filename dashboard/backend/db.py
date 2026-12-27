@@ -594,6 +594,7 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS pending_email_campaign_id INTEGER REFERENCES campaigns(id) ON DELETE SET NULL;
             ALTER TABLE watch_videos ADD COLUMN IF NOT EXISTS campaign_id INTEGER REFERENCES campaigns(id) ON DELETE SET NULL;
             ALTER TABLE content_view_events ADD COLUMN IF NOT EXISTS campaign_id INTEGER REFERENCES campaigns(id) ON DELETE SET NULL;
+            ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS reminder_72h_sent_at TIMESTAMPTZ;  -- 3-day reminder, 2026-12-27
             ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS outcome_show TEXT;
             ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS outcome_close TEXT;
             ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS outcome_show_at TIMESTAMPTZ;
@@ -2146,6 +2147,21 @@ async def _create_schema(pool: asyncpg.Pool):
             ) AS s(sequence_key, step_order, label, channel, subject, body)
             WHERE EXISTS (SELECT 1 FROM client_sequence_steps WHERE client_id = c.id AND sequence_key = s.sequence_key)
             AND NOT EXISTS (SELECT 1 FROM client_sequence_steps WHERE client_id = c.id AND sequence_key = s.sequence_key AND step_order = s.step_order)
+            """
+        )
+        # 3-day appointment reminder (Dylan, 2026-12-27): step_order 20 = 72h before,
+        # for every client that has appointment reminders and no 3-day window of its
+        # own (Boulder's [72, 24] override already reaches 3 days). Never overwrites.
+        await conn.execute(
+            """
+            INSERT INTO client_sequence_steps (client_id, sequence_key, step_order, label, channel, subject, body)
+            SELECT c.id, 'appointment_reminder', 20, '3 Day Reminder (SMS)', 'sms', NULL,
+                   'Hi {first_name}, a reminder that your visit with {business} is coming up on {date} at {time}. Reply CONFIRM to confirm, or let us know if you need to reschedule.'
+            FROM clients c
+            WHERE EXISTS (SELECT 1 FROM client_sequence_steps WHERE client_id = c.id AND sequence_key = 'appointment_reminder')
+            AND NOT EXISTS (SELECT 1 FROM client_sequence_steps WHERE client_id = c.id AND sequence_key = 'appointment_reminder' AND step_order = 20)
+            AND NOT EXISTS (SELECT 1 FROM client_marketing_config m WHERE m.client_id = c.id
+                            AND m.reminder_window_hours IS NOT NULL AND 72 <= ANY(m.reminder_window_hours))
             """
         )
         # Prospect follow-up gained a Touch 4 (+7 days, step_order 6-7) on

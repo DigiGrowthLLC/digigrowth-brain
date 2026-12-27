@@ -2080,6 +2080,7 @@ function NewCallScriptEditor({ title, setTitle, category, setCategory, categorie
 // send was removed (reminder_engine.send_booking_confirmation() is no longer called),
 // so that template instance is intentionally left out of this list.
 const REMINDER_FIELDS = [
+  { heading: "3-Day Reminder", hint: "Sent about 72 hours before. Skipped if the call was booked less than 3 days out.", instance: "72h" },
   { heading: "24-Hour Reminder", hint: null, instance: "24h" },
   { heading: "6-Hour Reminder", hint: null, instance: "6h" },
   { heading: "1-Hour Reminder", hint: null, instance: "1h" },

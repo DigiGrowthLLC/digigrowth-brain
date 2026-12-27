@@ -44,6 +44,9 @@ _DEFAULT_SEQUENCE_STEPS = [
      "Hi {first_name}, you're booked with {business} on {date} at {time}. {contact}"),
     ("appointment_reminder", 0, "24 Hour Reminder (SMS)", "sms", None,
      "Hi {first_name}, a friendly reminder about your visit with {business} tomorrow, {date} at {time}. It's a quick Google Meet video call, the link is in your calendar invite. Reply CONFIRM to confirm, or let us know if you need to reschedule."),
+    # step_order 20 = the 3-day reminder (72h before), whatever the clinic's other windows are.
+    ("appointment_reminder", 20, "3 Day Reminder (SMS)", "sms", None,
+     "Hi {first_name}, a reminder that your visit with {business} is coming up on {date} at {time}. Reply CONFIRM to confirm, or let us know if you need to reschedule."),
     ("appointment_reminder", 2, "6 Hour Reminder (SMS)", "sms", None,
      "Hi {first_name}, just a reminder, your visit with {business} is today at {time}. Just join with the Google Meet link in your calendar invite. Talk soon!"),
     ("no_show", 0, "Touch 1 (SMS)", "sms", None,
@@ -869,7 +872,7 @@ async def list_client_sequences(client_id: int):
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             "SELECT * FROM client_sequence_steps WHERE client_id = $1 AND channel = 'sms' "
-            "ORDER BY sequence_key, step_order, id",
+            "ORDER BY sequence_key, CASE WHEN step_order = 20 THEN -1 ELSE step_order END, id",
             client_id,
         )
     return [dict(r) for r in rows]

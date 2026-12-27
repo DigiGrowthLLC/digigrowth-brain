@@ -51,6 +51,17 @@ _SEQUENCE_KEY = "appointment_reminder"
 _WINDOW_HOURS_BY_TOUCH = [24, 6, 1]  # default; a client can override it (window_hours)
 _SKIPPED = "skipped"  # sent-map value for a window deliberately not sent
 _CONFIRM_KEY = "-2"  # step_order of the Booking Confirmation text
+# The 3-day reminder (Dylan, 2026-12-27) is a step of its own, not a new touch
+# index: touches are numbered by step_order // 2, so slotting a 72h touch in front
+# would have shifted every clinic's existing 24h/6h/1h copy. step_order 20 always
+# means 72h before, for every clinic whose windows don't already reach 3 days
+# (Boulder's [72, 24] has its own). It is only sent while more than
+# _ADVANCE_MIN_REMAINING (60h) is left, i.e. at most 12h late (quiet hours), so
+# rolling it out never texts someone whose visit is already inside ~2.5 days.
+_ADVANCE_STEP = 20
+_ADVANCE_HOURS = 72
+_ADVANCE_MIN_REMAINING = timedelta(hours=60)
+_ADVANCE_TOUCH = 100  # internal group key for that step
 _CONFIRM_FRESH = timedelta(minutes=30)
 
 
@@ -243,8 +254,15 @@ async def send_due_reminders():
                 sent_map[_CONFIRM_KEY] = _SKIPPED
 
         by_touch: dict[int, list] = {}
+        hours_of = dict(enumerate(windows))
         for step in steps:
             if step["step_order"] < 0:
+                continue
+            if step["step_order"] == _ADVANCE_STEP:
+                if max(windows) >= _ADVANCE_HOURS:
+                    continue  # this clinic already has a 3-day (or longer) window of its own
+                by_touch.setdefault(_ADVANCE_TOUCH, []).append(step)
+                hours_of[_ADVANCE_TOUCH] = _ADVANCE_HOURS
                 continue
             touch = step["step_order"] // 2
             if touch >= len(windows):
@@ -252,24 +270,36 @@ async def send_due_reminders():
                 continue
             by_touch.setdefault(touch, []).append(step)
 
-        # Unsent windows that are due now (and had genuine lead time).
+        changed = False
+        # A 3-day text only makes sense with real runway: skip it for good once less than 60h are left.
+        if _ADVANCE_TOUCH in by_touch and row["appointment_at"] - now <= _ADVANCE_MIN_REMAINING:
+            for st in by_touch.pop(_ADVANCE_TOUCH):
+                if str(st["step_order"]) not in sent_map:
+                    sent_map[str(st["step_order"])] = _SKIPPED
+                    changed = True
+
+        # Unsent windows that are due now (and had genuine lead time), longest lead first.
         due = [
-            t for t in sorted(by_touch)
+            t for t in sorted(by_touch, key=lambda k: -hours_of[k])
             if not all(str(st["step_order"]) in sent_map for st in by_touch[t])
-            and lead_time >= timedelta(hours=windows[t])
-            and now >= row["appointment_at"] - timedelta(hours=windows[t])
+            and lead_time >= timedelta(hours=hours_of[t])
+            and now >= row["appointment_at"] - timedelta(hours=hours_of[t])
         ]
         if not due:
+            if changed:
+                async with pool.acquire() as conn:
+                    await conn.execute(
+                        "UPDATE appointment_reminders SET reminder_steps_sent = reminder_steps_sent || $2::jsonb WHERE id = $1",
+                        row["id"], json.dumps(sent_map))
             continue
         latest = due[-1]
-        changed = False
         for t in due[:-1]:  # superseded by a later window that's also due
             for st in by_touch[t]:
                 sent_map.setdefault(str(st["step_order"]), _SKIPPED)
             changed = True
 
         tz_name = row["prospect_timezone"]
-        is_last_window = latest == len(windows) - 1
+        is_last_window = hours_of[latest] == min(windows)
         if not is_last_window and lead_flags.in_quiet_hours(tz_name, now):
             pass  # wait for 8am (or for the next window to supersede this one)
         else:

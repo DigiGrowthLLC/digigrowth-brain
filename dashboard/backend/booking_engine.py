@@ -1223,7 +1223,7 @@ async def reschedule_booking(booking_id: int, new_start_iso: str, agent: bool = 
                 # fresh reminder windows for the new time.
                 await conn.execute(
                     "UPDATE appointment_reminders SET appointment_at = $2, status = 'scheduled', "
-                    "reminder_24h_sent_at = NULL, reminder_6h_sent_at = NULL, reminder_1h_sent_at = NULL, "
+                    "reminder_72h_sent_at = NULL, reminder_24h_sent_at = NULL, reminder_6h_sent_at = NULL, reminder_1h_sent_at = NULL, "
                     "reminder_steps_sent = '{}'::jsonb, reminders_armed_at = now(), "
                     # A moved visit is neither pending a move nor a no-show any more.
                     "reschedule_requested_at = NULL, outcome_show = NULL, outcome_show_at = NULL, "

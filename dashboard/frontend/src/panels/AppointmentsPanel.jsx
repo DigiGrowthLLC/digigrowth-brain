@@ -255,14 +255,14 @@ It stays on the calendar, but it's left out of analytics and no reminders or fol
         <table style={{ width: "100%", minWidth: 720, borderCollapse: "collapse" }}>
           <thead>
             <tr style={{ borderBottom: "1px solid #1a2540" }}>
-              {["Prospect", "Business", "Appointment (local time)", "24h", "6h", "1h", "Outcome", ""].map(h => (
+              {["Prospect", "Business", "Appointment (local time)", "3d", "24h", "6h", "1h", "Outcome", ""].map(h => (
                 <th key={h} style={{ textAlign: "left", padding: "10px 14px", fontSize: 10, color: "#5a6f8f", fontFamily: "'Share Tech Mono', monospace", letterSpacing: "0.05em" }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {!loading && displayRows.length === 0 && (
-              <tr><td colSpan={8} style={{ padding: 20, textAlign: "center", color: "#3a5a80", fontSize: 12 }}>No appointments in this view.</td></tr>
+              <tr><td colSpan={9} style={{ padding: 20, textAlign: "center", color: "#3a5a80", fontSize: 12 }}>No appointments in this view.</td></tr>
             )}
             {displayRows.map(row => (
               <tr key={row.id} style={{ borderBottom: "1px solid #131f38" }}>
@@ -272,6 +272,7 @@ It stays on the calendar, but it's left out of analytics and no reminders or fol
                 </td>
                 <td style={{ padding: "10px 14px", fontSize: 12, color: "#8a9cc0" }}>{row.business || "—"}</td>
                 <td style={{ padding: "10px 14px", fontSize: 12, color: "#8a9cc0" }}>{fmtLocal(row.appointment_at, row.prospect_timezone)}</td>
+                <td style={{ padding: "10px 14px" }}><Check sentAt={row.reminder_72h_sent_at} /></td>
                 <td style={{ padding: "10px 14px" }}><Check sentAt={row.reminder_24h_sent_at} /></td>
                 <td style={{ padding: "10px 14px" }}><Check sentAt={row.reminder_6h_sent_at} /></td>
                 <td style={{ padding: "10px 14px" }}><Check sentAt={row.reminder_1h_sent_at} /></td>

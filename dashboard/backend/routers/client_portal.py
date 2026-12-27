@@ -669,7 +669,7 @@ async def portal_sequences(token: str):
         rows = await conn.fetch(
             "SELECT id, sequence_key, step_order, label, channel, subject, body, enabled "
             "FROM client_sequence_steps WHERE client_id = $1 AND channel = 'sms' "
-            "ORDER BY sequence_key, step_order, id",
+            "ORDER BY sequence_key, CASE WHEN step_order = 20 THEN -1 ELSE step_order END, id",
             client["id"],
         )
     return [dict(r) for r in rows]
