@@ -4,13 +4,13 @@
     "contacted": 0,
     "replied": 2,
     "reply_rate": 0.0,
-    "dm_reached": 4,
+    "dm_reached": 5,
     "dm_reached_rate": 0.0,
-    "primed": 3,
+    "primed": 4,
     "primed_rate": 0.0,
-    "engaged": 2,
+    "engaged": 3,
     "engaged_rate": 0.0,
-    "interested": 2,
+    "interested": 3,
     "interested_rate": 0.0,
     "booked": 0,
     "abr": 0.0,
@@ -53,5 +53,5 @@
     "not_interested": 347,
     "not_interested_rate": 9.1
   },
-  "exported_at": "2026-12-28"
+  "exported_at": "2026-12-29"
 }
