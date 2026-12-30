@@ -241,6 +241,8 @@ class ClientMarketingConfigUpdate(BaseModel):
     voice_agent_enabled: Optional[bool] = None
     react_voice_enabled: Optional[bool] = None
     react_call_without_consent: Optional[bool] = None
+    remind_voice_enabled: Optional[bool] = None            # reminder confirm-call agent (2026-12-30)
+    remind_call_without_consent: Optional[bool] = None
     voice_style: Optional[str] = None            # client_voice_agent.VOICE_STYLES key   # database reactivation voice agent (separate Retell agent)
     voice_id: Optional[str] = None
     voice_agent_name: Optional[str] = None

@@ -234,7 +234,7 @@ async def send_due_reminders():
                 client_id, _SEQUENCE_KEY,
             )
             config = await conn.fetchrow(
-                "SELECT twilio_number FROM client_marketing_config WHERE client_id = $1",
+                "SELECT twilio_number, remind_voice_enabled FROM client_marketing_config WHERE client_id = $1",
                 client_id,
             )
             windows = await window_hours(conn, client_id)
@@ -312,7 +312,13 @@ async def send_due_reminders():
                 if "{video_line}" in body:
                     async with pool.acquire() as conn:
                         vline = await previsit_video.video_line(conn, row, "reminder")
-                if body and await _send_step(client_id, config, step, row, _fill(body, row, row["client_name"], "", vline)):
+                text_out = _fill(body, row, row["client_name"], "", vline)
+                # The 24h text asks for a reply: a "C" confirms the visit and cancels the confirm call.
+                if (step["channel"] == "sms" and hours_of[latest] == 24 and text_out
+                        and config and dict(config).get("remind_voice_enabled") and row["id"] % 5 != 0
+                        and "confirm" not in text_out.lower()):
+                    text_out = f"{text_out} Reply C to confirm."
+                if body and await _send_step(client_id, config, step, row, text_out):
                     sent_map[str(idx)] = now.isoformat()
                 else:
                     # Nothing to send on this channel (email step, no copy, no
@@ -434,7 +440,8 @@ async def add(client_id: int, appointment_id: int) -> bool:
         row = await conn.fetchrow(
             """
             UPDATE appointment_reminders ar SET status = 'scheduled', reminders_armed_at = now(), reschedule_requested_at = NULL,
-                reminder_steps_sent = '{}', reminders_stopped_at = NULL
+                reminder_steps_sent = '{}', reminders_stopped_at = NULL,
+                confirmed_at = NULL, confirm_source = NULL, confirm_call_queued_at = NULL, at_risk_at = NULL, at_risk_note = NULL
             FROM contacts c
             WHERE ar.id = $1 AND c.id = ar.contact_id AND c.client_id = $2 AND NOT c.is_client_anchor
             AND ar.appointment_at > now()

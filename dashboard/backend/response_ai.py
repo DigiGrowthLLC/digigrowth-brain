@@ -1198,6 +1198,12 @@ async def handle_inbound_sms(client_id: int, from_phone: str, body: str) -> None
                 # (Advantage Therapy, 2026-10-31).
                 await _mark_handled(conn, conversation["id"])
                 return
+            # "C" / "yes" to a reminder text confirms the visit (reminder_calls.py):
+            # stamped + one-line thanks, no AI reply, and the confirm call is cancelled.
+            import reminder_calls
+            if await reminder_calls.try_confirm_by_text(conn, client_id, from_phone, body):
+                await _mark_handled(conn, conversation["id"])
+                return
             if await lead_flags.is_unqualified(client_id, phone=from_phone):
                 # Tagged Unqualified — no automated replies (the client can
                 # still reply by hand). Checks the tag, not the 'unqualified'

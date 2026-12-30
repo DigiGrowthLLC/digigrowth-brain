@@ -2466,6 +2466,21 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS react_retell_agent_id TEXT;
             ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS react_voice_synced_at TIMESTAMPTZ;
             ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS react_voice_sync_error TEXT;
+            -- Reminder system v2 (2026-12-30): confirm-or-call. Third Retell agent
+            -- kind 'remind' calls patients who haven't confirmed their visit.
+            ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS voice_script_remind TEXT;
+            ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS remind_voice_enabled BOOLEAN NOT NULL DEFAULT false;
+            ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS remind_call_without_consent BOOLEAN NOT NULL DEFAULT false;
+            ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS remind_retell_llm_id TEXT;
+            ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS remind_retell_agent_id TEXT;
+            ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS remind_voice_synced_at TIMESTAMPTZ;
+            ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS remind_voice_sync_error TEXT;
+            ALTER TABLE client_voice_calls ADD COLUMN IF NOT EXISTS appointment_id INTEGER;
+            ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ;
+            ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS confirm_source TEXT;  -- text | call
+            ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS confirm_call_queued_at TIMESTAMPTZ;
+            ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS at_risk_at TIMESTAMPTZ;
+            ALTER TABLE appointment_reminders ADD COLUMN IF NOT EXISTS at_risk_note TEXT;
             CREATE INDEX IF NOT EXISTS idx_client_voice_calls_client ON client_voice_calls(client_id, phone);
         """)
 

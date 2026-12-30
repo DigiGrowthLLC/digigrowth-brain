@@ -553,6 +553,7 @@ async def update_appointment(appointment_id: int, payload: dict):
             # next poll just because "now" is already past that threshold.
             "reminders_armed_at = now()",
             "reschedule_requested_at = NULL",
+            "confirmed_at = NULL, confirm_source = NULL, confirm_call_queued_at = NULL, at_risk_at = NULL, at_risk_note = NULL",
         ]
     # No Show sequence bookkeeping: entering 'no_show' stamps outcome_show_at
     # (the clock no_show_sequence.py's 3-touch drip counts its 0h/24h/72h

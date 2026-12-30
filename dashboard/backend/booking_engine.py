@@ -1227,6 +1227,7 @@ async def reschedule_booking(booking_id: int, new_start_iso: str, agent: bool = 
                     "reminder_steps_sent = '{}'::jsonb, reminders_armed_at = now(), "
                     # A moved visit is neither pending a move nor a no-show any more.
                     "reschedule_requested_at = NULL, outcome_show = NULL, outcome_show_at = NULL, "
+                    "confirmed_at = NULL, confirm_source = NULL, confirm_call_queued_at = NULL, at_risk_at = NULL, at_risk_note = NULL, "
                     "client_no_show_steps_sent = '{}'::jsonb WHERE id = $1",
                     b["appointment_id"], start,
                 )

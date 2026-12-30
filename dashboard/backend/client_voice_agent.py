@@ -301,16 +301,20 @@ async def _config(conn, client_id: int):
     )
 
 
+_PREFIX = {"ads": "", "react": "react_", "remind": "remind_"}
+
+
 def _agent_id(cfg, kind: str = "ads") -> str | None:
-    return cfg["react_retell_agent_id"] if kind == "react" else cfg["retell_agent_id"]
+    return cfg[f"{_PREFIX.get(kind, '')}retell_agent_id"]
 
 
 def _ready(cfg, kind: str = "ads") -> str | None:
     """None if this client's voice agent ('ads' or 'react') can place calls, else why not."""
     if not cfg:
         return "no marketing config"
-    if not (cfg["react_voice_enabled"] if kind == "react" else cfg["voice_agent_enabled"]):
-        return "reactivation voice agent off" if kind == "react" else "voice agent off"
+    enabled = {"react": "react_voice_enabled", "remind": "remind_voice_enabled"}.get(kind, "voice_agent_enabled")
+    if not cfg[enabled]:
+        return {"react": "reactivation voice agent off", "remind": "reminder voice agent off"}.get(kind, "voice agent off")
     if not _api_key():
         return "RETELL_API_KEY not set"
     if not _agent_id(cfg, kind):
@@ -335,13 +339,15 @@ async def _insert_attempt(conn, *, client_id: int, phone: str, run_at: datetime,
                           lead_name: str | None = None, lead_email: str | None = None,
                           partial_id: int | None = None, texted_first: bool = False,
                           note: str | None = None, agent_kind: str = "ads",
-                          lead_since: datetime | None = None, form_info: str | None = None) -> int:
+                          lead_since: datetime | None = None, form_info: str | None = None,
+                          appointment_id: int | None = None) -> int:
     row_id = await conn.fetchval(
         """INSERT INTO client_voice_calls (client_id, phone, lead_name, lead_email, source, partial_id,
-               seq_id, attempt, double_dial, texted_first, run_at, token, note, agent_kind, lead_since, form_info)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id""",
+               seq_id, attempt, double_dial, texted_first, run_at, token, note, agent_kind, lead_since, form_info,
+               appointment_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id""",
         client_id, phone, lead_name, lead_email, source, partial_id, seq_id, attempt, double_dial,
-        texted_first, run_at, secrets.token_urlsafe(16), note, agent_kind, lead_since, form_info,
+        texted_first, run_at, secrets.token_urlsafe(16), note, agent_kind, lead_since, form_info, appointment_id,
     )
     if seq_id is None:
         await conn.execute("UPDATE client_voice_calls SET seq_id = id WHERE id = $1", row_id)
@@ -515,6 +521,7 @@ async def queue_test_call(client_id: int, phone: str, lead_name: str | None, kin
         return await _insert_attempt(conn, client_id=client_id, phone=to, run_at=datetime.now(timezone.utc),
                                      source="test", attempt=1, lead_name=lead_name or "Test Lead", agent_kind=kind,
                                      lead_since=(datetime.now(timezone.utc) - timedelta(days=21)) if kind == "react" else None,
+                                     note="tomorrow at 10:00 AM" if kind == "remind" else None,
                                      # A sample answer so the test opener sounds like a real lead's.
                                      form_info="Filled out on: Facebook; What are you dealing with?: Back pain")
 
@@ -526,6 +533,9 @@ async def _stop_reason(conn, row) -> str | None:
     if row["source"] == "test":
         return None
     phone, client_id = row["phone"], row["client_id"]
+    if (row["agent_kind"] or "ads") == "remind":
+        import reminder_calls
+        return await reminder_calls.stop_reason(conn, row)
     d10 = _digits10(phone)
     seq_start = await conn.fetchval("SELECT created_at FROM client_voice_calls WHERE id = $1", row["seq_id"]) or row["created_at"]
 
@@ -691,7 +701,18 @@ def _dynamic_vars(row, cfg, tz: ZoneInfo) -> dict:
                   + ("; they asked to be called back at this time" if row["source"] == "callback" else ""))
     since = row["lead_since"]
     form_date = since.astimezone(tz).strftime("%B ") + _ordinal(since.astimezone(tz).day) if since else ""
+    appt_when = "their upcoming visit"
+    if (row["agent_kind"] or "ads") == "remind":
+        source = "they have a visit booked with the clinic and you're calling to confirm they can make it"
+        if row["lead_since"]:  # the visit time this call was queued for, said relative to NOW (clinic time)
+            at = row["lead_since"].astimezone(tz)
+            days = (at.date() - now.date()).days
+            day = {0: "today", 1: "tomorrow"}.get(days, at.strftime("%A, %B ") + _ordinal(at.day))
+            appt_when = f"{day} at {at.strftime('%I:%M %p').lstrip('0')}"
+        elif row["note"]:
+            appt_when = row["note"]
     return {
+        "appt_when": appt_when,
         "form_date": form_date or "a few weeks back",
         "form_answers": row["form_info"] or "none on file",
         "lead_first_name": _first(row["lead_name"]) or "there",
@@ -714,9 +735,9 @@ async def answer_twiml(row) -> str:
     # synthetic). Every attempt that reaches a machine just hangs up; the
     # text opener after the double-dial does the work.
     vm = {"action": {"type": "hangup"}}
-    react = (row["agent_kind"] or "ads") == "react"
+    kind = row["agent_kind"] or "ads"
     body = {
-        "agent_id": _agent_id(cfg, "react" if react else "ads"),
+        "agent_id": _agent_id(cfg, kind),
         "from_number": (_caller(cfg, row) or (None, None))[1], "to_number": row["phone"], "direction": "outbound",
         "metadata": {"row_id": row["id"], "client_id": row["client_id"], "phone": row["phone"], "token": row["token"]},
         "retell_llm_dynamic_variables": {**_dynamic_vars(row, cfg, tz),
@@ -832,7 +853,8 @@ async def retell_event(event: str, call: dict) -> None:
             import response_ai
             if row["not_interested"]:
                 outcome = "not_interested"
-            elif await response_ai._upcoming_booking(conn, row["phone"], row["lead_email"], row["client_id"]):
+            elif (row["agent_kind"] or "ads") != "remind" and await response_ai._upcoming_booking(
+                    conn, row["phone"], row["lead_email"], row["client_id"]):
                 outcome = "booked"
         if call.get("disconnection_reason") == "user_requested_dnc" and row["source"] != "test":
             await _tag_dnc(conn, row["client_id"], row["phone"])
@@ -844,6 +866,10 @@ async def retell_event(event: str, call: dict) -> None:
 
 
 async def _after_attempt(row, outcome: str) -> None:
+    if (row["agent_kind"] or "ads") == "remind":
+        import reminder_calls
+        await reminder_calls.after_attempt(row, outcome)
+        return
     pool = await get_pool()
     async with pool.acquire() as conn:
         if row["source"] == "test":
@@ -1036,6 +1062,12 @@ async def run_function(name: str, args: dict, call: dict) -> str:
         if row["source"] == "test":
             return "(Test call: no escalation sent.) Tell them someone from the clinic will reach out."
         return await response_ai._execute_tool(client_id, phone, "escalate_to_human", args)
+    if name == "confirm_visit":
+        import reminder_calls
+        return await reminder_calls.confirm_from_call(row)
+    if name == "cannot_make_it":
+        import reminder_calls
+        return await reminder_calls.cannot_make_it(row, args)
     if name == "schedule_callback":
         return await _schedule_callback(row, args)
     if name == "transfer_to_clinic":
@@ -1334,8 +1366,39 @@ def _react_rules() -> str:
             + _VOICE_RULES[i:].replace("following up on their form", "following up on their request"))
 
 
+_REMIND_RULES = """
+You are on a live PHONE CALL, not texting. Your name is {{agent_name}} and you work at {{clinic_name}}.
+You're calling {{lead_full_name}} because they have a visit booked: {{appt_when}}. Right now it's {{today}}.
+This is a quick courtesy call to make sure they can make it. You are NOT selling anything.
+
+How you sound: calm, warm and matter-of-fact, like a front desk person making a quick check-in. Even tone,
+never salesy, no exclamation marks. Short sentences. Everyday words only.
+
+How the call goes:
+- Open: "Hi, is this {{lead_first_name}}?" Wait. Then: "Hey, it's {{agent_name}} over at {{clinic_name}}. I'm just
+  calling to make sure you're all set for your visit {{appt_when}}. Are you still able to make it?"
+- They say yes / confirm: call confirm_visit, then one short line ("Great, we'll see you then.") and end the call.
+  If they ask where to go or what to bring, answer from the business info below. Never invent anything not in it.
+  Don't mention price or how long the visit is unless they ask.
+- They can't make it or want to move it: stay calm, no guilt. Offer to find a new time: call check_availability,
+  offer the two options, and once they pick call book_appointment with reschedule set to true. Then say the new
+  time once and end the call. If they don't want to rebook right now, call cannot_make_it with a short reason,
+  say someone from the clinic will reach out, and end the call.
+- They want to cancel entirely or aren't interested anymore: call cannot_make_it (reason: their words), say
+  "No problem, thanks for letting us know," and end the call. Don't push or try to save the visit.
+- They ask not to be called again: call mark_not_interested with do_not_call true, apologise once, end the call.
+- Questions you can't answer from the business info: call escalate_to_human and say someone from the clinic will follow up.
+- Call screener / voicemail greeting: say nothing and let the call end; never leave a message.
+- If they sincerely ask whether you're a real person or an AI, never claim to be human: say lightly that you're
+  the clinic's AI assistant and carry on.
+- Keep the whole call under about a minute.
+"""
+
+
 def default_script(kind: str = "ads") -> str:
     """The built-in call script (what the Agents tab shows until it's edited)."""
+    if kind == "remind":
+        return _REMIND_RULES.strip() + "\n"
     return (_react_rules() if kind == "react" else _VOICE_RULES).strip() + "\n"
 
 
@@ -1393,6 +1456,13 @@ def _llm_body(cfg, kind: str = "ads") -> dict:
         custom("escalate_to_human", "Flag this lead for the clinic's team to follow up by phone.",
                {"reason": {"type": "string"}, "urgent": {"type": "boolean"}}, required=("reason",)),
     ]
+    if kind == "remind":
+        keep = {"end_call", "check_availability", "book_appointment", "mark_not_interested", "escalate_to_human"}
+        tools = [t for t in tools if t["name"] in keep] + [
+            custom("confirm_visit", "The patient confirmed they are coming to their booked visit.", {}),
+            custom("cannot_make_it", "The patient can't make the visit or wants to cancel and did not rebook.",
+                   {"reason": {"type": "string", "description": "Their reason, in a few words"}}, required=("reason",)),
+        ]
     business = (cfg["response_ai_context"] or "").strip()
     rules = (cfg["response_ai_rules"] or "").strip()
     prompt = (script_for(cfg, kind).replace("__AGENT_NAME__", "{{agent_name}}")
@@ -1407,6 +1477,7 @@ def _llm_body(cfg, kind: str = "ads") -> dict:
                                       "lead_context": "they reached out to the clinic",
                                       "clinic_name": cfg["client_name"] or "the clinic", "today": "",
                                       "visit_info": "use the business info", "form_date": "a few weeks back",
+                                      "appt_when": "their upcoming visit",
                                       "form_answers": "none on file"},
     }
 
@@ -1437,7 +1508,7 @@ def _voice_fields(cfg) -> dict:
 
 def _agent_body(cfg, llm_id: str, kind: str = "ads") -> dict:
     return {
-        "agent_name": f"{cfg['client_name']} - DigiGrowth " + ("reactivation voice agent" if kind == "react" else "voice agent"),
+        "agent_name": f"{cfg['client_name']} - DigiGrowth " + {"react": "reactivation voice agent", "remind": "reminder voice agent"}.get(kind, "voice agent"),
         "response_engine": {"type": "retell-llm", "llm_id": llm_id},
         **_voice_fields(cfg),
         "boosted_keywords": _keywords(cfg),
@@ -1477,6 +1548,14 @@ async def sync_all_agents() -> None:
             await sync_agent(cid, "react")
         except Exception as e:
             print(f"[voice_agent] startup reactivation sync failed for client {cid}: {e}", flush=True)
+    async with pool.acquire() as conn:
+        remind_ids = [r["client_id"] for r in await conn.fetch(
+            "SELECT client_id FROM client_marketing_config WHERE coalesce(remind_retell_agent_id, '') != ''")]
+    for cid in remind_ids:
+        try:
+            await sync_agent(cid, "remind")
+        except Exception as e:
+            print(f"[voice_agent] startup reminder sync failed for client {cid}: {e}", flush=True)
     print(f"[voice_agent] startup sync done for {len(ids)} agent(s)", flush=True)
 
 
@@ -1484,7 +1563,7 @@ async def sync_agent(client_id: int, kind: str = "ads") -> dict:
     """Create or update this client's Retell LLM + agent ('ads' or the
     separate 'react' reactivation agent) from the text agent's current
     context/rules. Safe to re-run (do it after editing the context)."""
-    p = "react_" if kind == "react" else ""
+    p = _PREFIX.get(kind, "")
     pool = await get_pool()
     async with pool.acquire() as conn:
         cfg = await _config(conn, client_id)
@@ -1516,11 +1595,13 @@ async def sync_agent(client_id: int, kind: str = "ads") -> dict:
             client_id, llm_id, agent_id, DEFAULT_VOICE_ID)
     # The reactivation agent shares the Facebook ads agent's voice settings:
     # re-syncing the ads agent re-syncs it too, so they never drift apart.
-    if kind == "ads" and cfg["react_retell_agent_id"]:
-        try:
-            await sync_agent(client_id, "react")
-        except Exception as e:
-            print(f"[voice_agent] reactivation agent re-sync failed for client {client_id}: {e}", flush=True)
+    if kind == "ads":
+        for other, col in (("react", "react_retell_agent_id"), ("remind", "remind_retell_agent_id")):
+            if cfg[col]:
+                try:
+                    await sync_agent(client_id, other)
+                except Exception as e:
+                    print(f"[voice_agent] {other} agent re-sync failed for client {client_id}: {e}", flush=True)
     return {"ok": True, "llm_id": llm_id, "agent_id": agent_id}
 
 

@@ -107,9 +107,11 @@ INTAKE_QUESTIONS = [
     # picked on the sales call / Blueprint (client-context.md "## Offer").
     {"key": "offers_ok", "type": "multi", "services": None,
      "label": "Which of these offers are you okay with running?",
-     "options": ["$49 visit", "$49 injury screen", "Free discovery call (phone)",
+     # $49 options removed 2026-12-30 (Dylan): paid pre-visit offers haven't
+     # worked for clients, so new clients are only offered free ones.
+     "options": ["Free discovery call (phone)",
                  "Free discovery visit (in clinic)", "Free visit", "Free evaluation",
-                 "Free injury screen", "Discounted first visit", "Free workshop or class",
+                 "Free injury screen", "Free workshop or class",
                  "Free second opinion"]},
     {"key": "offers_notes", "type": "text", "services": None, "optional": True, "multiline": True,
      "label": "Any other offer you'd be open to, or anything that's off-limits? (optional)",

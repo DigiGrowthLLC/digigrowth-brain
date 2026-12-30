@@ -5,6 +5,7 @@
 >   (the clinic still funds the ad budget, so "free" isn't accurate).
 > - There is **no default patient offer**. If asked what offer we run: "we use a series of offers,
 >   based on what we feel is best for your clinic." Never present the $49 visit as the default.
+> - **2026-12-30:** paid ($49) pre-visit offers are no longer offered in client intake; new clients run free offers only (clients pick what they're okay with in the portal, Dylan picks the best).
 > - Never say "prepaid" or "paid" visits. They are just **visits** ("new patient
 >   visits"), because some clinics get a free-visit offer.
 

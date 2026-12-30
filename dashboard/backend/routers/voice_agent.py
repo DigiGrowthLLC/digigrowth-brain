@@ -151,6 +151,29 @@ async def react_test_call(client_id: int, body: TestCallBody):
     return {"ok": True, "row_id": row_id}
 
 
+# Reminder confirm-call agent (2026-12-30): its own Retell agent, same endpoints shape.
+@admin_router.get("/clients/{client_id}/reminder-voice")
+async def remind_status(client_id: int):
+    return await va.status(client_id, "remind")
+
+
+@admin_router.post("/clients/{client_id}/reminder-voice/sync")
+async def remind_sync(client_id: int):
+    try:
+        return await va.sync_agent(client_id, "remind")
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@admin_router.post("/clients/{client_id}/reminder-voice/test-call")
+async def remind_test_call(client_id: int, body: TestCallBody):
+    try:
+        row_id = await va.queue_test_call(client_id, body.phone, body.name, "remind")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True, "row_id": row_id}
+
+
 class RetryBody(BaseModel):
     dry_run: bool = True
     days: int = 3
@@ -172,7 +195,7 @@ class ScriptBody(BaseModel):
 
 @admin_router.get("/clients/{client_id}/voice-script/{kind}")
 async def get_script(client_id: int, kind: str):
-    if kind not in ("ads", "react"):
+    if kind not in ("ads", "react", "remind"):
         raise HTTPException(404, "Unknown agent")
     pool = await get_pool()
     async with pool.acquire() as conn:
@@ -184,7 +207,7 @@ async def get_script(client_id: int, kind: str):
 @admin_router.put("/clients/{client_id}/voice-script/{kind}")
 async def save_script(client_id: int, kind: str, body: ScriptBody):
     """Save the script and push it to the live Retell agent right away."""
-    if kind not in ("ads", "react"):
+    if kind not in ("ads", "react", "remind"):
         raise HTTPException(404, "Unknown agent")
     text = (body.script or "").strip()
     if text == va.default_script(kind).strip():
@@ -196,7 +219,7 @@ async def save_script(client_id: int, kind: str, body: ScriptBody):
         await conn.execute(f"UPDATE client_marketing_config SET voice_script_{kind} = $2 WHERE client_id = $1",
                            client_id, text or None)
         agent = await conn.fetchval(
-            f"SELECT {'react_retell_agent_id' if kind == 'react' else 'retell_agent_id'} FROM client_marketing_config WHERE client_id = $1",
+            f"SELECT {va._PREFIX[kind]}retell_agent_id FROM client_marketing_config WHERE client_id = $1",
             client_id)
     synced = False
     if agent:
