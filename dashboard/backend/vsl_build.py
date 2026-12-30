@@ -53,7 +53,7 @@ async def get_state(client_id: int) -> dict:
     pool = await get_pool()
     async with pool.acquire() as conn:
         row = await conn.fetchrow("SELECT * FROM funnel_vsl_builds WHERE client_id = $1", client_id)
-        slug = await conn.fetchval("SELECT slug FROM landing_pages WHERE client_id = $1 ORDER BY id DESC LIMIT 1", client_id)
+        slug = await conn.fetchval("SELECT slug FROM landing_pages WHERE client_id = $1 ORDER BY created_at LIMIT 1", client_id)
     live = await funnel_vsl.get(client_id)
     st = dict(row) if row else {"stage": "none", "spec": None, "preview_key": None, "error": None, "workdir": None}
     if st["stage"] in ("drafting", "building"):
@@ -135,7 +135,7 @@ async def attach(client_id: int) -> dict:
     pool = await get_pool()
     async with pool.acquire() as conn:
         row = await conn.fetchrow("SELECT stage, preview_key FROM funnel_vsl_builds WHERE client_id = $1", client_id)
-        slug = await conn.fetchval("SELECT slug FROM landing_pages WHERE client_id = $1 ORDER BY id DESC LIMIT 1", client_id)
+        slug = await conn.fetchval("SELECT slug FROM landing_pages WHERE client_id = $1 ORDER BY created_at LIMIT 1", client_id)
         if not row or not row["preview_key"] or row["stage"] not in ("preview_ready", "attached"):
             raise ValueError("Build and watch the video first")
         if not slug:

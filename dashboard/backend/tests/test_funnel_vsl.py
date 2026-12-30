@@ -56,3 +56,9 @@ def test_phone_layout_moves_video_under_headline():
     page = '<html><body><div class="hero"><h1>H</h1><p>sub</p><div class="pic"><img src="x"></div></div></body></html>'
     out = fv.inject_page(page, "x")
     assert "max-width: 899px" in out and 'insertAdjacentElement("afterend", pic)' in out and 'document.querySelector(".hero h1")' in out
+
+
+def test_landing_pages_query_uses_real_columns():
+    """landing_pages has no id column (the first deploy 500'd on ORDER BY id); keep to created_at like client_autosetup."""
+    src = open("vsl_build.py", encoding="utf-8").read()
+    assert "FROM landing_pages WHERE client_id = $1 ORDER BY id" not in src

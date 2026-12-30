@@ -46,8 +46,14 @@ def funnels() -> dict[str, str]:
         cfg = api("GET", f"/api/clients/{client['id']}/marketing-config") or {}
         host = bare_host(cfg.get("funnel_domain") or "")
         m = re.search(r"/lp/([^/?#]+)", cfg.get("landing_page_url") or "")
-        if host and m:
-            hosts[host] = m.group(1)
+        slug = m.group(1) if m else None
+        if host and not slug:
+            # landing_page_url can be just the client's own host (Pinnacle: https://go.pinnacledpt.com), so fall
+            # back to the client's real funnel page: its landing_pages row (funnel-vsl-build reports its slug).
+            # Without this a re-deploy would drop the host's rewrite and take the live funnel down (2026-12-30).
+            slug = (api("GET", f"/api/clients/{client['id']}/funnel-vsl-build") or {}).get("funnel_slug")
+        if host and slug:
+            hosts[host] = slug
         elif host:
             print(f"! {client['name']}: funnel_domain {host} set but landing_page_url has no /lp/<slug>, skipped")
     return hosts
