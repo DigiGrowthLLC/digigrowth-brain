@@ -316,7 +316,7 @@ async def send_due_reminders():
                 # The 24h text asks for a reply: a "C" confirms the visit and cancels the confirm call.
                 if (step["channel"] == "sms" and hours_of[latest] == 24 and text_out
                         and config and dict(config).get("remind_voice_enabled") and row["id"] % 5 != 0
-                        and "confirm" not in text_out.lower()):
+                        and not __import__("reminder_calls").ASKED_RE.search(text_out)):
                     text_out = f"{text_out} Reply C to confirm."
                 if body and await _send_step(client_id, config, step, row, text_out):
                     sent_map[str(idx)] = now.isoformat()

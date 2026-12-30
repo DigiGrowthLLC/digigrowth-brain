@@ -24,8 +24,15 @@ REMIND_AT = timedelta(hours=12)
 FINAL_AT = timedelta(hours=20)
 
 
+def _gsm(s: str) -> str:
+    """Names with accents or curly quotes would flip the text to UCS-2 (double cost)."""
+    import unicodedata
+    s = s.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
+
+
 def _names(rows, n: int = 3) -> str:
-    names = [(r["owner"] or r["phone"] or "lead").strip() for r in rows]
+    names = [_gsm((r["owner"] or r["phone"] or "lead").strip()) for r in rows]
     out = ", ".join(names[:n])
     return out + (f" +{len(names) - n} more" if len(names) > n else "")
 
@@ -33,7 +40,7 @@ def _names(rows, n: int = 3) -> str:
 def new_text(rows, url: str) -> str:
     if len(rows) == 1:
         r = rows[0]
-        return f"New lead: {r['owner'] or 'No name'}, {r['phone']}. Tap to call them within 24 hours: {url}"
+        return f"New lead: {_gsm(r['owner'] or 'No name')}, {r['phone']}. Tap to call them within 24 hours: {url}"
     return f"{len(rows)} new leads: {_names(rows)}. Tap to call them within 24 hours: {url}"
 
 
@@ -51,7 +58,7 @@ async def _clients(conn):
     return await conn.fetch(
         """SELECT c.id, c.name, c.phone AS client_phone, c.lead_call_mode_since, cmc.call_forward_number
            FROM clients c JOIN client_marketing_config cmc ON cmc.client_id = c.id
-           WHERE c.lead_call_mode = 'self' AND c.lead_call_mode_since IS NOT NULL AND c.guarantee_forfeited_at IS NULL""")
+           WHERE c.lead_call_mode = 'self' AND c.lead_call_mode_since IS NOT NULL""")
 
 
 async def _send(client_id: int, to: str | None, body: str, stage: str) -> bool:

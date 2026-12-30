@@ -28,13 +28,18 @@ def _decode(v):
     return v or {}
 
 
+def _safe(t: str) -> str:
+    """Clinic text can't close or open the fenced block (no angle brackets survive)."""
+    return t.replace("<", "(").replace(">", ")")
+
+
 def from_answers(answers: dict | None) -> dict:
     a = _decode(answers)
-    desc = (a.get("visit_description") or "").strip()
+    desc = _safe((a.get("visit_description") or "").strip())
     return {
         "description": desc if len(desc) >= MIN_USEFUL else "",
-        "offers_ok": [o for o in (a.get("offers_ok") or []) if isinstance(o, str)],
-        "notes": (a.get("offers_notes") or "").strip(),
+        "offers_ok": [_safe(o) for o in (a.get("offers_ok") or []) if isinstance(o, str)],
+        "notes": _safe((a.get("offers_notes") or "").strip()),
     }
 
 

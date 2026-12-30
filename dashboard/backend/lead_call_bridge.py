@@ -44,9 +44,10 @@ def parse_token(t: str) -> int | None:
     try:
         cid, exp, sig = t.split(".")
         cid, exp = int(cid), int(exp)
-    except Exception:
+        good = _sig(cid, exp)
+    except Exception:  # malformed token, or LEAD_CALL_SECRET missing (make_token still raises loudly)
         return None
-    if exp < time.time() or not hmac.compare_digest(sig.encode(), _sig(cid, exp).encode()):
+    if exp < time.time() or not hmac.compare_digest(sig.encode(), good.encode()):
         return None
     return cid
 
@@ -109,9 +110,9 @@ async def start_call(client_id: int, contact_id: str) -> dict:
         clinic = clinic_phone(cfg)
         if not clinic:
             raise ValueError("No clinic phone on file")
-        lead = await conn.fetchrow(
-            "SELECT id, owner, phone FROM contacts WHERE id = $1 AND client_id = $2 AND NOT is_client_anchor "
-            "AND lead_source = ANY($3::text[])", contact_id, client_id, list(self_call.SOURCES))
+        since = await conn.fetchval("SELECT lead_call_mode_since FROM clients WHERE id = $1", client_id)
+        # Same predicates as the portal list: only a tracked lead (not DNC / Unqualified / test / older than self mode).
+        lead = (await conn.fetch(self_call._LEADS_SQL + " AND c.id = $4", client_id, list(self_call.SOURCES), since, contact_id) or [None])[0]
         lead_phone = e164(lead["phone"]) if lead else None
         if not lead_phone:
             raise ValueError("That lead has no callable phone")
@@ -195,10 +196,11 @@ async def leg1_status(row, call_status: str) -> None:
             await conn.execute("UPDATE lead_call_sessions SET status = 'clinic_missed', updated_at = now() "
                                "WHERE id = $1 AND status = 'ringing_clinic'", row["id"])
     elif call_status == "completed":
+        # Leave dialing_lead alone: the Dial action webhook (dial_done) may arrive after this one and must still log the call.
         pool = await get_pool()
-        async with pool.acquire() as conn:  # clinic hung up before the lead leg finished
+        async with pool.acquire() as conn:
             await conn.execute("UPDATE lead_call_sessions SET status = 'ended', updated_at = now() "
-                               "WHERE id = $1 AND status IN ('ringing_clinic','dialing_lead')", row["id"])
+                               "WHERE id = $1 AND status = 'ringing_clinic'", row["id"])
 
 
 async def session_view(client_id: int, sid: int) -> dict | None:

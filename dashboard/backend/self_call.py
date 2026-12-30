@@ -58,6 +58,9 @@ async def apply_intake_choice(conn, client_id: int, answer: str | None, had_voic
     """Set clients.lead_call_mode from the intake answer. Returns the mode. A submit that
     doesn't carry the answer (question hidden, or an old client) never changes it."""
     if answer is None:
+        if not had_voice:  # AI call agent un-ticked: the "who calls" choice no longer applies
+            await conn.execute("UPDATE clients SET lead_call_mode = 'ai', lead_call_mode_since = NULL WHERE id = $1", client_id)
+            return "ai"
         return await conn.fetchval("SELECT lead_call_mode FROM clients WHERE id = $1", client_id) or "ai"
     mode = "self" if (had_voice and is_self_answer(answer)) else "ai"
     await conn.execute(
@@ -122,6 +125,10 @@ async def mark_called(client_id: int, contact_id: str, outcome: str, *, auto: bo
         return False
     pool = await get_pool()
     async with pool.acquire() as conn:
+        if not auto and await conn.fetchval(  # a self-reported tap can't stack attempts: one every 2h at most
+                "SELECT 1 FROM lead_call_attempts WHERE client_id = $1 AND contact_id = $2 AND called_at > now() - interval '2 hours'",
+                client_id, contact_id):
+            return False
         async with conn.transaction():
             got = await conn.fetchval(
                 """UPDATE contacts SET first_called_at = coalesce(first_called_at, now()),
