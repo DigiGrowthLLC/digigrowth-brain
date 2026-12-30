@@ -30,6 +30,8 @@ _TEST_DIGITS = ",".join(f"'{d}'" for d in TEST_PHONE_DIGITS)
 DEADLINE = timedelta(hours=24)      # first call
 SEQUENCE_DEADLINE = timedelta(days=7)  # all attempts
 MIN_ATTEMPTS = 3
+ATTEMPT_2_AFTER = timedelta(hours=30)  # spread the 3 calls over the 7 days: day 1, day 2-3, day 4+
+ATTEMPT_3_AFTER = timedelta(hours=96)
 WARN_AT = timedelta(hours=20)  # To-Do for Dylan when 4h are left
 SOURCES = ("meta_form", "funnel")
 OUTCOMES = ("spoke", "voicemail", "no_answer")
@@ -84,6 +86,8 @@ def _state(row, now: datetime) -> dict:
             "arrived_at": row["created_at"].isoformat(), "due_at": due.isoformat(),
             "sequence_due_at": seq_due.isoformat(), "status": status, "attempts": attempts,
             "spoke": bool(row["call_spoke_at"]),
+            "due_now": (not _complete(row)) and (attempts == 0 or (attempts == 1 and now - row["created_at"] >= ATTEMPT_2_AFTER)
+                                                 or (attempts == 2 and now - row["created_at"] >= ATTEMPT_3_AFTER)),
             "called_at": row["first_called_at"].isoformat() if row["first_called_at"] else None,
             "outcome": row["first_call_outcome"],
             "hours_left": round(((seq_due if row["first_called_at"] else due) - now).total_seconds() / 3600, 1)
@@ -111,7 +115,8 @@ async def summary(client_id: int) -> dict:
             "guarantee_forfeit_reason": cl["guarantee_forfeit_reason"]}
 
 
-async def mark_called(client_id: int, contact_id: str, outcome: str) -> bool:
+async def mark_called(client_id: int, contact_id: str, outcome: str, *, auto: bool = False,
+                      session_id: int | None = None, duration_s: int | None = None) -> bool:
     """Log one call attempt. every outcome (spoke / voicemail / no_answer) is one attempt toward the 3."""
     if outcome not in OUTCOMES:
         return False
@@ -129,8 +134,9 @@ async def mark_called(client_id: int, contact_id: str, outcome: str) -> bool:
                 contact_id, client_id, outcome, list(SOURCES))
             if got:
                 await conn.execute(
-                    "INSERT INTO lead_call_attempts (client_id, contact_id, outcome) VALUES ($1, $2, $3)",
-                    client_id, contact_id, outcome)
+                    "INSERT INTO lead_call_attempts (client_id, contact_id, outcome, session_id, duration_s, auto) "
+                    "VALUES ($1, $2, $3, $4, $5, $6)",
+                    client_id, contact_id, outcome, session_id, duration_s, auto)
     return got is not None
 
 
@@ -189,3 +195,62 @@ async def process_due() -> None:
                                     f"(then 3 attempts in 7 days) or {cl['name']} forfeits the guarantee. Nudge the clinic if needed.")
     except Exception as e:
         print(f"[self_call] process_due failed: {e}", flush=True)
+
+
+async def refine_last_attempt(client_id: int, contact_id: str, outcome: str) -> bool:
+    """After a bridge call the clinic says how it really went. A changed outcome stops counting as
+    verified (auto=false): it is the clinic's word now, not the phone log."""
+    if outcome not in OUTCOMES:
+        return False
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            got = await conn.fetchval(
+                """UPDATE lead_call_attempts SET auto = (auto AND outcome = $3), outcome = $3 WHERE id = (
+                       SELECT id FROM lead_call_attempts WHERE client_id = $1 AND contact_id = $2
+                       ORDER BY called_at DESC LIMIT 1) RETURNING id""", client_id, contact_id, outcome)
+            if got:
+                await conn.execute(
+                    """UPDATE contacts SET
+                           call_spoke_at = (SELECT min(called_at) FROM lead_call_attempts
+                                            WHERE client_id = $2 AND contact_id = $1 AND outcome = 'spoke'),
+                           first_call_outcome = (SELECT outcome FROM lead_call_attempts
+                                                 WHERE client_id = $2 AND contact_id = $1 ORDER BY called_at ASC LIMIT 1)
+                       WHERE id = $1 AND client_id = $2""", contact_id, client_id)
+    return got is not None
+
+
+async def board() -> list[dict]:
+    """Dylan's OS view: every client that calls its own leads, with how well they're keeping the rule."""
+    pool = await get_pool()
+    now = datetime.now(timezone.utc)
+    out = []
+    async with pool.acquire() as conn:
+        clients = await conn.fetch(
+            "SELECT id, name, lead_call_mode_since, guarantee_forfeited_at, guarantee_forfeit_reason FROM clients "
+            "WHERE lead_call_mode = 'self' AND lead_call_mode_since IS NOT NULL ORDER BY name")
+        for cl in clients:
+            rows = await conn.fetch(_LEADS_SQL, cl["id"], list(SOURCES), cl["lead_call_mode_since"])
+            att = await conn.fetch(
+                "SELECT auto, count(*) AS n FROM lead_call_attempts WHERE client_id = $1 AND called_at >= $2 GROUP BY auto",
+                cl["id"], cl["lead_call_mode_since"])
+            states = [_state(r, now) for r in rows]
+            called = [r for r in rows if r["first_called_at"]]
+            on_time = [r for r in called if r["first_called_at"] <= r["created_at"] + DEADLINE]
+            hours = [(r["first_called_at"] - r["created_at"]).total_seconds() / 3600 for r in called]
+            bad = [s for s in states if s["status"] in ("overdue", "incomplete")]
+            warn = [s for s in states if s["status"] in ("pending", "in_progress") and s["hours_left"] is not None and s["hours_left"] <= 6]
+            n = {bool(a["auto"]): a["n"] for a in att}
+            out.append({
+                "client_id": cl["id"], "name": cl["name"], "since": cl["lead_call_mode_since"].isoformat(),
+                "leads": len(rows), "first_called": len(called), "on_time": len(on_time),
+                "on_time_pct": round(100 * len(on_time) / len(called)) if called else None,
+                "avg_hours_to_first_call": round(sum(hours) / len(hours), 1) if hours else None,
+                "complete": sum(1 for r in rows if _complete(r)),
+                "attempts_verified": n.get(True, 0), "attempts_self_reported": n.get(False, 0),
+                "overdue": [{"id": s["id"], "name": s["name"], "status": s["status"], "attempts": s["attempts"]} for s in bad],
+                "at_risk": [{"id": s["id"], "name": s["name"], "hours_left": s["hours_left"]} for s in warn],
+                "health": "red" if cl["guarantee_forfeited_at"] or bad else ("amber" if warn else "green"),
+                "guarantee_forfeited_at": cl["guarantee_forfeited_at"].isoformat() if cl["guarantee_forfeited_at"] else None,
+                "guarantee_forfeit_reason": cl["guarantee_forfeit_reason"]})
+    return out

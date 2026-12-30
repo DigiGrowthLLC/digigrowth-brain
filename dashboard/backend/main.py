@@ -556,6 +556,15 @@ async def lifespan(app: FastAPI):
         replace_existing=True,
         next_run_time=datetime.now(timezone.utc) + timedelta(seconds=30),
     )
+    import lead_call_alerts
+    scheduler.add_job(
+        lead_call_alerts.process_due,
+        IntervalTrigger(minutes=2),
+        id="lead-call-alerts",
+        replace_existing=True,
+        max_instances=1,
+        next_run_time=datetime.now(timezone.utc) + timedelta(seconds=90),
+    )
     scheduler.add_job(
         client_voice_agent.process_due,
         IntervalTrigger(seconds=20),
@@ -914,6 +923,8 @@ app.include_router(legal.router)        # no auth — Twilio campaign registrati
 app.include_router(newsletter.router, prefix="/api")  # no auth — clicked from an email link
 app.include_router(email_tracking.router, prefix="/api")  # no auth — pixel + unsubscribe links, clicked from outreach emails
 app.include_router(portal_auth.router)  # no auth: portal email-code login (portal_links.py)
+from routers import lead_call as lead_call_router
+app.include_router(lead_call_router.router)  # no auth: scoped signed link + Twilio webhooks (id + token); before client_portal so /portal-api/lc/... wins
 app.include_router(client_portal.router)  # no auth — client-facing, scoped by unguessable token
 app.include_router(client_marketing.router, prefix="/api", dependencies=[Depends(require_auth)])
 app.include_router(capi.router, prefix="/api", dependencies=[Depends(require_auth)])

@@ -10,7 +10,7 @@ from datetime import datetime
 from db import get_pool
 
 # Stages sent through send_client_sms whose recipient is the client, not a lead.
-CLIENT_DIRECTED_STAGES = ("escalation_alert",)
+CLIENT_DIRECTED_STAGES = ("escalation_alert", "lead_call_new", "lead_call_reminder", "lead_call_final", "lead_call_digest")
 
 
 async def thread_phone(conn, client_id: int, fallback: str | None = None) -> str | None:
@@ -51,13 +51,13 @@ async def backfill_escalation_alerts() -> None:
     pool = await get_pool()
     async with pool.acquire() as conn:
         rows = await conn.fetch(
-            "SELECT client_id, to_number, body, created_at AS sent_at FROM client_sms_messages "
-            "WHERE stage = 'escalation_alert' AND direction = 'outbound' ORDER BY created_at")
+            "SELECT client_id, to_number, body, stage, created_at AS sent_at FROM client_sms_messages "
+            "WHERE stage = ANY($1::text[]) AND direction = 'outbound' ORDER BY created_at", list(CLIENT_DIRECTED_STAGES))
         for r in rows:
             try:
                 phone = await thread_phone(conn, r["client_id"], r["to_number"])
-                if phone and not await _already_logged(conn, phone, "escalation_alert", r["sent_at"], r["body"]):
-                    await log_to_thread(conn, r["client_id"], r["body"], "escalation_alert",
+                if phone and not await _already_logged(conn, phone, r["stage"], r["sent_at"], r["body"]):
+                    await log_to_thread(conn, r["client_id"], r["body"], r["stage"],
                                         sent_at=r["sent_at"], fallback_phone=r["to_number"])
             except Exception as e:
                 print(f"[client_thread_log] escalation backfill failed for client {r['client_id']}: {e}")

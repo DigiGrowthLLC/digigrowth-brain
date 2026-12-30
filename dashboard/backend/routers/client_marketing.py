@@ -303,6 +303,12 @@ async def visit_facts_get(client_id: int):
     return {**facts, "prompt_block": visit_facts.prompt_block(facts)}
 
 
+@router.get("/lead-call-board")
+async def lead_call_board():
+    import self_call
+    return await self_call.board()
+
+
 @router.get("/clients/{client_id}/self-call")
 async def self_call_status(client_id: int):
     import self_call

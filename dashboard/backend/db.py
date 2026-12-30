@@ -536,6 +536,23 @@ async def _create_schema(pool: asyncpg.Pool):
                 id SERIAL PRIMARY KEY, client_id INTEGER NOT NULL, contact_id TEXT NOT NULL,
                 outcome TEXT NOT NULL, called_at TIMESTAMPTZ NOT NULL DEFAULT now());
             CREATE INDEX IF NOT EXISTS idx_lead_call_attempts_contact ON lead_call_attempts(contact_id);
+            ALTER TABLE lead_call_attempts ADD COLUMN IF NOT EXISTS session_id INTEGER;
+            ALTER TABLE lead_call_attempts ADD COLUMN IF NOT EXISTS duration_s INTEGER;
+            ALTER TABLE lead_call_attempts ADD COLUMN IF NOT EXISTS auto BOOLEAN NOT NULL DEFAULT false;  -- placed through the bridge = verified
+            -- Bridge calls (lead_call_bridge.py): clinic's phone rings first, then the lead
+            CREATE TABLE IF NOT EXISTS lead_call_sessions (
+                id SERIAL PRIMARY KEY, client_id INTEGER NOT NULL, contact_id TEXT NOT NULL,
+                lead_phone TEXT NOT NULL, clinic_phone TEXT NOT NULL, caller_id TEXT, token TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'ringing_clinic', outcome TEXT, duration_s INTEGER, twilio_sid TEXT,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+            CREATE INDEX IF NOT EXISTS idx_lead_call_sessions_contact ON lead_call_sessions(contact_id, created_at DESC);
+            ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS caller_id_number TEXT;
+            ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS caller_id_verified_at TIMESTAMPTZ;
+            -- Texts to the clinic about leads to call (lead_call_alerts.py)
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS lc_alert_new_at TIMESTAMPTZ;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS lc_alert_4h_at TIMESTAMPTZ;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS lc_alert_final_at TIMESTAMPTZ;
+            ALTER TABLE clients ADD COLUMN IF NOT EXISTS lead_call_digest_on DATE;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS follow_up_at TIMESTAMPTZ;
             ALTER TABLE sops ADD COLUMN IF NOT EXISTS file_name TEXT;
             ALTER TABLE sops ADD COLUMN IF NOT EXISTS file_type TEXT;

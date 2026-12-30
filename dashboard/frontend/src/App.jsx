@@ -12,6 +12,7 @@ import TodoPanel      from "./panels/TodoPanel.jsx";
 import WebsitePanel  from "./panels/WebsitePanel.jsx";
 import ClientsPanel  from "./panels/ClientsPanel.jsx";
 import BookingPanel  from "./panels/BookingPanel.jsx";
+import LeadCallsPanel from "./panels/LeadCallsPanel.jsx";
 import IncomingCallWidget from "./IncomingCallWidget.jsx";
 import { ContactCardHost } from "./ContactLink.jsx";
 import CallScreen     from "./CallScreen.jsx";
@@ -36,6 +37,7 @@ const NAV_GROUPS = [
   { label: "Clients", items: [
     { id: "clients",   label: "Clients" },
     { id: "booking",   label: "Booking Links" },
+    { id: "leadcalls", label: "Lead calls" },
   ] },
   { label: "Business", items: [
     { id: "analytics", label: "Analytics" },
@@ -80,6 +82,11 @@ const NAV_ICONS = {
       <rect x="9" y="1" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.4"/>
       <rect x="1" y="9" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.4"/>
       <rect x="9" y="9" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.4"/>
+    </svg>
+  ),
+  leadcalls: (
+    <svg viewBox="0 0 16 16" fill="none" width={15} height={15}>
+      <path d="M3 2h3l1.2 3-1.6 1.1a8 8 0 003.3 3.3L10 7.8l3 1.2v3a1.5 1.5 0 01-1.6 1.5A10.5 10.5 0 011.5 3.6 1.5 1.5 0 013 2z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
     </svg>
   ),
   booking: (
@@ -177,7 +184,7 @@ const VALID_PANELS = new Set(NAV.map(n => n.id));
 // Each tab has its own address, os.digigrowthllc.com/<path> (2026-11-21).
 // Old ?panel=<id> links (to-do notes, backend-generated links) still work:
 // they're rewritten to the path form on load.
-const PANEL_PATHS = { home: "dashboard", todos: "todo", booking: "booking-links", sops: "resources" };
+const PANEL_PATHS = { home: "dashboard", todos: "todo", booking: "booking-links", sops: "resources", leadcalls: "lead-calls" };
 export const panelPath = (id) => "/" + (PANEL_PATHS[id] || id);
 const PATH_PANELS = Object.fromEntries(NAV.map(n => [(PANEL_PATHS[n.id] || n.id), n.id]));
 
@@ -394,6 +401,7 @@ export default function App() {
         {active === "appointments" && <AppointmentsPanel />}
         {active === "clients"   && <ClientsPanel key={navContext?.clientId || "list"} />}
         {active === "booking"   && <BookingPanel />}
+        {active === "leadcalls" && <LeadCallsPanel />}
         {active === "agents"    && <AgentsPanel initialAgentId={navContext} />}
         {active === "analytics" && <AnalyticsPanel />}
         {active === "finances"  && <FinancesPanel />}

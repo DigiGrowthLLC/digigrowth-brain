@@ -112,3 +112,12 @@ Intake (`client_services.py`) changes of 2026-12-30: the services list has **AI 
 ## Funnel VSL (SPEC, not built, 2026-12-30)
 
 60-90s AI VSL above the form, optional play (not gated), built on the pre-visit pipeline (`previsit_build.py`, Kate narration, real photos/reviews only, two approval gates). A/B against the current funnel on booked and show rate (evidence on video vs forms is mixed: Brightcove +, Unbounce -). Free consult offer, no prices.
+
+## Lead-call bridge (clinics that call their own leads, built 2026-12-30, NOT deployed)
+Files: `lead_call_bridge.py`, `lead_call_alerts.py`, `routers/lead_call.py`, `LeadCallsCard` in `ClientPortal.jsx`, `pages/LeadCallPage.jsx` (`portal.*/call/<token>`), `panels/LeadCallsPanel.jsx` (OS nav Clients, Lead calls), `self_call.board()`.
+- **Bridge call**: Call button -> Twilio rings the clinic's phone (`call_forward_number`, else `clients.phone`) from the client's Twilio number; on pickup it says "Connecting you to <first name>" and dials the lead. Lead sees the clinic's own number if verified (`caller_id_number` + `caller_id_verified_at`, via Twilio validation request in the portal), else the client's Twilio number. Lead leg ends -> attempt logged by itself (`lead_call_attempts.auto = true`; spoke if connected 30s+, voicemail if shorter, else no answer). Clinic leg unanswered = `clinic_missed`, not an attempt. Clinic can refine the outcome after. "Called another way" buttons stay (self-reported).
+- **Texts to the clinic (Dylan approved this exception 2026-12-30)**: new lead (not in quiet hours), 12h reminder, 20h final (also to the main line, even at night), 8am digest of follow-up calls (attempt 2 due 30h after arrival, attempt 3 after 96h). Stages `lead_call_new/reminder/final/digest` are in `CLIENT_DIRECTED_STAGES` (OS thread + backfill via `backfill_escalation_alerts`). Job `lead-call-alerts` every 2 min.
+- Links in texts use a scoped HMAC token (14 days, signed with the dedicated env var `LEAD_CALL_SECRET`: set it in Railway AND Doppler before deploy, or links fail closed), never the permanent portal token.
+- Webhooks `/webhooks/lead-call/{clinic-answered,done,status}` (session id + token, no Twilio signature check, same as the voice agent webhooks).
+- OS board: on-time %, avg hours to first call, verified vs self-reported attempts, missed + at-risk leads, green/amber/red.
+- Go-live: deploy, then with a test clinic in self mode (+17542485326) do one Call end to end and check the log row + texts, before any real client.

@@ -1812,15 +1812,48 @@ function CampaignReportsCard({ token }) {
   );
 }
 
-function LeadCallsCard({ token }) {
+// base: `/portal-api/${token}` inside the portal, `/portal-api/lc/${t}` on the texted call link.
+export function LeadCallsCard({ token, base: baseProp }) {
+  const base = baseProp || `/portal-api/${token}`;
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(null);
-  const load = () => fetch(`/portal-api/${token}/lead-calls`).then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => {});
-  useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [token]); // eslint-disable-line
+  const [sess, setSess] = useState(null);   // { id, lead, status, outcome }
+  const [callErr, setCallErr] = useState("");
+  const [cid, setCid] = useState(null);
+  const [cidCode, setCidCode] = useState("");
+  const loadCid = () => fetch(`${base}/caller-id`).then((r) => (r.ok ? r.json() : null)).then(setCid).catch(() => {});
+  useEffect(() => { if (data?.mode === "self") loadCid(); }, [base, data?.mode]); // eslint-disable-line
+  useEffect(() => {
+    if (!sess || ["done", "clinic_missed", "failed", "ended"].includes(sess.status)) return undefined;
+    const i = setInterval(async () => {
+      const r = await fetch(`${base}/call-sessions/${sess.id}`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+      if (r) { setSess((c) => (c && c.id === r.id ? { ...c, ...r } : c)); if (r.status === "done") load(); }
+    }, 2000);
+    return () => clearInterval(i);
+  }, [sess?.id, sess?.status]); // eslint-disable-line
+  const call = async (l) => {
+    setCallErr(""); setBusy(l.id);
+    const r = await fetch(`${base}/lead-calls/${l.id}/call`, { method: "POST" });
+    const j = await r.json().catch(() => ({}));
+    setBusy(null);
+    if (!r.ok) { setCallErr(j.detail || "Couldn't start the call"); return; }
+    setSess({ id: j.session_id, lead: l, status: j.status, outcome: null });
+  };
+  const refine = async (outcome) => {
+    await fetch(`${base}/lead-calls/${sess.lead.id}/outcome`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outcome }) }).catch(() => {});
+    setSess(null); load();
+  };
+  const verifyCid = async () => {
+    const r = await fetch(`${base}/caller-id/verify`, { method: "POST" });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) setCidCode(j.code); else setCallErr(j.detail || "Couldn't start verification");
+  };
+  const load = () => fetch(`${base}/lead-calls`).then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => {});
+  useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [base]); // eslint-disable-line
   if (!data || data.mode !== "self") return null;
   const mark = async (id, outcome) => {
     setBusy(id);
-    await fetch(`/portal-api/${token}/lead-calls/${id}/called`, {
+    await fetch(`${base}/lead-calls/${id}/called`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outcome }),
     }).catch(() => {});
     setBusy(null);
@@ -1837,8 +1870,36 @@ function LeadCallsCard({ token }) {
       </div>
       <div style={{ fontSize: 12, color: "#7f9cc4", marginBottom: 10 }}>
         You chose to make the calls yourself. Call each new lead within 24 hours of when they come in, and make at least 3 calls to
-        every lead within 7 days. After each call, tap what happened.
+        every lead within 7 days. Tap Call: we ring your phone first, then connect the lead, and the call is logged for you.
       </div>
+      {callErr && <div style={{ fontSize: 12.5, color: "#e05c5c", marginBottom: 8 }}>{callErr}</div>}
+      {sess && (
+        <div style={{ fontSize: 13, color: "#e8f0ff", background: "rgba(58,123,213,0.14)", border: "1px solid rgba(58,123,213,0.35)", borderRadius: 10, padding: "10px 12px", marginBottom: 10 }}>
+          {sess.status === "ringing_clinic" && `Calling your phone now. Pick up and we'll connect you to ${sess.lead.name}.`}
+          {sess.status === "dialing_lead" && `Connecting you to ${sess.lead.name}...`}
+          {sess.status === "clinic_missed" && "We couldn't reach your phone, so nothing was logged. Try again."}
+          {sess.status === "failed" && "The call didn't go through. Try again."}
+          {sess.status === "ended" && "The call ended before the lead was connected. Nothing was logged."}
+          {sess.status === "done" && (
+            <div>
+              <div style={{ marginBottom: 6 }}>Call logged. How did it go with {sess.lead.name}?</div>
+              {["spoke", "voicemail", "no_answer"].map((o) => (
+                <button key={o} style={{ ...{ fontSize: 11.5, padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(58,123,213,0.35)", background: o === sess.outcome ? "rgba(58,123,213,0.35)" : "rgba(58,123,213,0.12)", color: "#9cc4f5", cursor: "pointer", marginRight: 6 } }} onClick={() => refine(o)}>
+                  {o === "spoke" ? "Spoke with them" : o === "voicemail" ? "Left voicemail" : "No answer"}
+                </button>
+              ))}
+            </div>
+          )}
+          {["clinic_missed", "failed", "ended"].includes(sess.status) && <button onClick={() => setSess(null)} style={{ marginLeft: 10, fontSize: 11.5, cursor: "pointer", background: "transparent", border: "none", color: "#9cc4f5" }}>Dismiss</button>}
+        </div>
+      )}
+      {cid && !cid.verified && (
+        <div style={{ fontSize: 12, color: "#7f9cc4", marginBottom: 10 }}>
+          Leads currently see {cid.shown_to_leads || "our number"}. Want them to see your clinic's number ({cid.number})?{" "}
+          {cidCode ? <b style={{ color: "#e8f0ff" }}>Answer the call we're placing to you and enter {cidCode}. Then reload this page.</b>
+            : <button onClick={verifyCid} style={{ fontSize: 11.5, cursor: "pointer", background: "transparent", border: "none", color: "#9cc4f5", textDecoration: "underline" }}>Verify it</button>}
+        </div>
+      )}
       {data.guarantee_forfeited_at && (
         <div style={{ fontSize: 12.5, color: "#f0b429", background: "rgba(240,180,41,0.1)", border: "1px solid rgba(240,180,41,0.3)", borderRadius: 10, padding: "8px 12px", marginBottom: 10 }}>
           A lead missed the call rule (first call within 24 hours, 3 attempts in 7 days), so the guarantee no longer applies. Keep calling new leads quickly; it still helps your results.
@@ -1854,13 +1915,19 @@ function LeadCallsCard({ token }) {
             <div style={{ fontSize: 11, color: ["overdue", "incomplete"].includes(l.status) ? "#e05c5c" : "#7f9cc4", marginTop: 2 }}>
               {l.status === "overdue" ? "Past the 24-hour window"
                 : l.status === "incomplete" ? `Past the 7-day window, ${l.attempts} of 3 attempts`
-                : l.attempts ? `${l.attempts} of 3 attempts made, ${Math.max(0, l.hours_left)}h left to finish`
+                : l.attempts ? `${l.attempts} of 3 attempts made${l.due_now ? ", call again today" : ""}, ${Math.max(0, l.hours_left)}h left to finish`
                 : `${Math.max(0, l.hours_left)}h left for the first call`} · came in {when(l.arrived_at)}
             </div>
           </div>
-          <button style={btn} disabled={busy === l.id} onClick={() => mark(l.id, "spoke")}>Spoke with them</button>
-          <button style={btn} disabled={busy === l.id} onClick={() => mark(l.id, "voicemail")}>Left voicemail</button>
-          <button style={btn} disabled={busy === l.id} onClick={() => mark(l.id, "no_answer")}>No answer</button>
+          <button style={{ ...btn, background: "#3a7bd5", color: "#fff", fontWeight: 600 }} disabled={busy === l.id || (sess && ["ringing_clinic", "dialing_lead"].includes(sess.status))} onClick={() => call(l)}>Call</button>
+          <details style={{ fontSize: 11, color: "#7f9cc4" }}>
+            <summary style={{ cursor: "pointer" }}>Called another way</summary>
+            <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+              <button style={btn} disabled={busy === l.id} onClick={() => mark(l.id, "spoke")}>Spoke with them</button>
+              <button style={btn} disabled={busy === l.id} onClick={() => mark(l.id, "voicemail")}>Left voicemail</button>
+              <button style={btn} disabled={busy === l.id} onClick={() => mark(l.id, "no_answer")}>No answer</button>
+            </div>
+          </details>
         </div>
       ))}
       {done.length > 0 && (

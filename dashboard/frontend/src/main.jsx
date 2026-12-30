@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import App from "./App.jsx";
 import TeamSOPs from "./pages/TeamSOPs.jsx";
+import LeadCallPage from "./pages/LeadCallPage.jsx";
 import PortalEntry, { PortalHome, LegacyPortalRedirect } from "./pages/PortalEntry.jsx";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import AuthGate from "./AuthGate.jsx";
@@ -25,6 +26,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Routes>
           <Route path="/" element={<PortalHome />} />
           <Route path="/portal/:token" element={<LegacyPortalRedirect />} />
+          <Route path="/call/:t" element={<LeadCallPage />} />
           <Route path="/:slug" element={<PortalEntry />} />
           <Route path="*" element={<PortalHome />} />
         </Routes>
