@@ -21,6 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import compose as cmp  # noqa: E402
+import compose_vsl as vsl  # noqa: E402
 
 HF = "hyperframes@0.10.29"
 CHROME = os.environ.get("CHROME_EXE") or r"C:\Program Files\Google\Chrome\Application\chrome.exe"
@@ -35,9 +36,22 @@ def run(cmd, cwd=None, check=True, **kw):
     return r
 
 
+def _mod(spec: dict):
+    """Pre-visit video (scenes) or funnel VSL (spec.kind == "vsl", generic beats)."""
+    return vsl if spec.get("kind") == "vsl" else cmp
+
+
+def _names(spec: dict) -> list[str]:
+    return vsl.scene_names(spec) if spec.get("kind") == "vsl" else cmp.SCENES
+
+
+def _say(spec: dict, name: str) -> list[str]:
+    return vsl.say_lines(spec, name) if spec.get("kind") == "vsl" else spec["scenes"][name]["say"]
+
+
 def lines_of(spec: dict) -> list[dict]:
     return [{"id": f"{name}_{i}", "text": t.strip()}
-            for name in cmp.SCENES for i, t in enumerate(spec["scenes"][name]["say"])]
+            for name in _names(spec) for i, t in enumerate(_say(spec, name))]
 
 
 def stage_voice(wd: Path, spec: dict) -> None:
@@ -56,7 +70,7 @@ def stage_voice(wd: Path, spec: dict) -> None:
         sys.stdout.write(r.stdout[-1500:])
         if r.returncode != 0:
             raise RuntimeError(f"recording failed: {(r.stderr or r.stdout)[-600:]}")
-    timings: dict[str, list[float]] = {n: [] for n in cmp.SCENES}
+    timings: dict[str, list[float]] = {n: [] for n in _names(spec)}
     for l in lines:
         dst = out / f"{l['id']}.wav"
         if not dst.exists():
@@ -70,8 +84,8 @@ def stage_voice(wd: Path, spec: dict) -> None:
     (wd / "timings.json").write_text(json.dumps(timings), encoding="utf-8")
 
 
-def stage_compose(wd: Path) -> dict:
-    lay = cmp.compose(wd)
+def stage_compose(wd: Path, spec: dict) -> dict:
+    lay = _mod(spec).compose(wd)
     (wd / "package.json").write_text(json.dumps({"name": wd.name, "private": True, "type": "module"}), encoding="utf-8")
     return lay
 
@@ -84,7 +98,7 @@ def stage_render(wd: Path) -> dict:
     r = run(["npx", "--yes", HF, "inspect"], cwd=wd, check=False)
     if r.returncode != 0:
         raise RuntimeError(f"hyperframes inspect found layout problems (text overflow?): {(r.stdout + r.stderr)[-800:]}")
-    full, web = wd / "full.mp4", wd / "preview.mp4"
+    full, web = wd / "full.mp4", wd / "preview.mp4"  # VSL: same 1080x1920 render, 720x1280 web copy
     run(["npx", "--yes", HF, "render", "-q", "standard", "-o", str(full), "--quiet"], cwd=wd)
     run(["ffmpeg", "-y", "-i", str(full), "-vf", "scale=720:1280", "-c:v", "libx264", "-crf", "24", "-preset", "slow",
          "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(web)])
@@ -99,15 +113,16 @@ def main() -> None:
     a = ap.parse_args()
     wd = Path(a.workdir).resolve()
     spec = json.loads((wd / "spec.json").read_text(encoding="utf-8"))
-    cmp._check(spec)  # fail fast, before any paid/slow step
-    for f in set(v for k, v in spec["assets"].items() if not k.endswith("_pos") and v) | {spec["assets"]["logo"]}:
+    _mod(spec)._check(spec)  # fail fast, before any paid/slow step
+    beat_files = {bt["photo"] for bt in spec.get("beats", []) if bt.get("photo")}
+    for f in set(v for k, v in spec["assets"].items() if not k.endswith("_pos") and v) | {spec["assets"]["logo"]} | beat_files:
         if not (wd / "assets" / f).exists():
             raise RuntimeError(f"asset missing: assets/{f}")
     result: dict = {}
     if a.stage in ("all", "voice"):
         stage_voice(wd, spec)
     if a.stage in ("all", "compose", "render"):
-        result["layout_seconds"] = stage_compose(wd)["total"]
+        result["layout_seconds"] = stage_compose(wd, spec)["total"]
     if a.stage in ("all", "render"):
         result.update(stage_render(wd))
     print("RESULT " + json.dumps(result))

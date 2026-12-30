@@ -109,9 +109,14 @@ Intake (`client_services.py`) changes of 2026-12-30: the services list has **AI 
 - Self-reported: we can't see the clinic's own calls. Tests: `tests/test_self_call.py`.
 - **Visit description -> marketing (2026-12-30):** `visit_facts.py` turns `visit_description` + `offers_ok` + `offers_notes` into one "Visit details (verified)" block with rules (describe the visit only with what it says, nothing invented, nothing off-limits, only OK offers). Used by: the landing page generator and the offer-copy rewrite (`client_autosetup._generate_page_html`, `_offer_copy`; `_PAGE_SYSTEM` tells Claude it is the source of truth), the text + voice agents' context (`context_gen.generate_context`), and the ad skills via `GET /clients/{id}/visit-facts` + `media-buying-agent/tools/pull_visit_facts.py <client id> <slug>`, which writes "## Visit details (client's own words)" into `clients/<slug>/client-context.md` (build-offer, build-campaign-plan and generate-ad run it first). No answer (clients from before the intake) = no block, behavior unchanged. An already-written agent context or already-built funnel is NOT regenerated: re-run Generate context / the funnel step after a client updates the description. Tests: `tests/test_visit_facts.py`.
 
-## Funnel VSL (SPEC, not built, 2026-12-30)
+## Funnel VSL (built 2026-12-30; Pinnacle pilot, NOT attached)
 
-60-90s AI VSL above the form, optional play (not gated), built on the pre-visit pipeline (`previsit_build.py`, Kate narration, real photos/reviews only, two approval gates). A/B against the current funnel on booked and show rate (evidence on video vs forms is mixed: Brightcove +, Unbounce -). Free consult offer, no prices.
+Decisions (Dylan, 2026-12-30): Pinnacle first; the VSL sits in the funnel HERO (the funnel has no form, the CTA is the book button below); no A/B (clients have no VSL today). Script approved the same day; format: muted autoplay with controls, tap for sound.
+- Builder: `onboarding-agent/previsit-video/compose_vsl.py` (generic beats photo / steps / review / cta, same look as the pre-visit video) selected by `spec.kind == "vsl"` in `build.py`; skill `onboarding-agent/.claude/skills/funnel-vsl/`. Pinnacle's first render (8 beats, 45s, 149 words) was built on the Mac in the session scratchpad.
+- Serving: `funnel_vsl.py`; `routers/landing_pages.landing_page()` injects the player after the first `</h1>` only when `funnel_vsls.enabled`. Video at `/lp/<slug>/vsl.mp4` (redirect to a presigned R2 URL). Plays logged as `landing_page` events under content_key `<slug>:vsl`.
+- Gate: `POST /clients/{id}/funnel-vsl/presign`, `PUT /clients/{id}/funnel-vsl {"r2_key"}` (turns it on), `DELETE` (off). Nothing is live until Dylan has watched the render and approved.
+- Not built: OS card for it (API only), PC-worker job kinds (this ran by hand), auto-drafting the spec for other clients. Check whether the hero heading exists on a client's page before attaching (injection falls back to the top of the body).
+- Tests: `tests/test_funnel_vsl.py`.
 
 ## Lead-call bridge (clinics that call their own leads, built 2026-12-30, NOT deployed)
 Files: `lead_call_bridge.py`, `lead_call_alerts.py`, `routers/lead_call.py`, `LeadCallsCard` in `ClientPortal.jsx`, `pages/LeadCallPage.jsx` (`portal.*/call/<token>`), `panels/LeadCallsPanel.jsx` (OS nav Clients, Lead calls), `self_call.board()`.

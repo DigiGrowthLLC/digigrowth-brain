@@ -309,12 +309,24 @@ async def landing_page(slug: str, request: Request):
         pixel = pixel_snippet(await client_pixel(row["client_id"], request))
         if pixel:
             page_html = page_html.replace("</head>", f"{pixel}\n</head>", 1)
+    import funnel_vsl
+    page_html = await funnel_vsl.inject(page_html, slug, row["client_id"])  # only when Dylan attached one
     if "<head>" in page_html:
         page_html = page_html.replace("<head>", f"<head>\n{og_head}", 1)
     if "</body>" in page_html:
         page_html = page_html.replace("</body>", f"{_TRACKING_SNIPPET % slug}\n</body>", 1)
 
     return HTMLResponse(page_html)
+
+
+@router.get("/lp/{slug}/vsl.mp4", include_in_schema=False)
+async def landing_vsl(slug: str):
+    import funnel_vsl
+    from fastapi.responses import RedirectResponse
+    url = await funnel_vsl.video_redirect_url(slug)
+    if not url:
+        raise HTTPException(status_code=404)
+    return RedirectResponse(url, status_code=302)
 
 
 @router.get("/lp/{slug}/hero-image", include_in_schema=False)

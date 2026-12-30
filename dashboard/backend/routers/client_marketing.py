@@ -303,6 +303,39 @@ async def visit_facts_get(client_id: int):
     return {**facts, "prompt_block": visit_facts.prompt_block(facts)}
 
 
+@router.post("/clients/{client_id}/funnel-vsl/presign")
+async def funnel_vsl_presign(client_id: int):
+    import r2_storage
+    if not r2_storage.is_configured():
+        raise HTTPException(503, "R2 is not configured")
+    key = r2_storage.make_key(client_id, "funnel-vsl.mp4")
+    return {"r2_key": key, "upload_url": r2_storage.presign_put(key, "video/mp4")}
+
+
+@router.get("/clients/{client_id}/funnel-vsl")
+async def funnel_vsl_state(client_id: int):
+    import funnel_vsl
+    return await funnel_vsl.get(client_id) or {"enabled": False}
+
+
+@router.put("/clients/{client_id}/funnel-vsl")
+async def funnel_vsl_attach(client_id: int, body: dict):
+    """The approval gate: Dylan watched the render, this puts it live in the funnel hero."""
+    import funnel_vsl
+    try:
+        await funnel_vsl.attach(client_id, (body.get("r2_key") or "").strip())
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+@router.delete("/clients/{client_id}/funnel-vsl")
+async def funnel_vsl_detach(client_id: int):
+    import funnel_vsl
+    await funnel_vsl.detach(client_id)
+    return {"ok": True}
+
+
 @router.get("/lead-call-board")
 async def lead_call_board():
     import self_call
