@@ -139,10 +139,10 @@ INTAKE_QUESTIONS = [
      "placeholder": "e.g. Fine with a free screen, but no discounts on packages"},
     # Who makes the calls to new leads (Dylan, 2026-12-30). Only asked when the AI call agent is ticked.
     # Picking the second option turns the AI calls off and starts the call log in the portal
-    # (self_call.py): first call within 24h, at least 3 tries within 3 days if they don't pick up,
+    # (self_call.py): first call within 24h, at least 3 attempts within 7 days (picking up doesn't shorten it),
     # else the guarantee is forfeited.
     {"key": "lead_calls", "type": "choice", "services": ["ai_voice"],
-     "label": "Every new lead must be called within 24 hours, and at least 3 times (within 3 days) if they don't pick up. Who makes the calls?",
+     "label": "Every new lead must be called within 24 hours, and at least 3 times within 7 days. Who makes the calls?",
      "options": [LEAD_CALL_AI, LEAD_CALL_SELF]},
     {"key": "meta_assets", "type": "multi", "services": META,
      "label": "Which of these do you already have?",

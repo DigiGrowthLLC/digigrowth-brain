@@ -1836,12 +1836,12 @@ function LeadCallsCard({ token }) {
         New leads to call
       </div>
       <div style={{ fontSize: 12, color: "#7f9cc4", marginBottom: 10 }}>
-        You chose to make the calls yourself. Call each new lead within 24 hours of when they come in. If they don't pick up, call
-        again until you've made 3 attempts (within 3 days). After each call, tap what happened.
+        You chose to make the calls yourself. Call each new lead within 24 hours of when they come in, and make at least 3 calls to
+        every lead within 7 days. After each call, tap what happened.
       </div>
       {data.guarantee_forfeited_at && (
         <div style={{ fontSize: 12.5, color: "#f0b429", background: "rgba(240,180,41,0.1)", border: "1px solid rgba(240,180,41,0.3)", borderRadius: 10, padding: "8px 12px", marginBottom: 10 }}>
-          A lead missed the call rule (first call within 24 hours, 3 attempts in 3 days), so the guarantee no longer applies. Keep calling new leads quickly; it still helps your results.
+          A lead missed the call rule (first call within 24 hours, 3 attempts in 7 days), so the guarantee no longer applies. Keep calling new leads quickly; it still helps your results.
         </div>
       )}
       {open.length === 0 && <div style={{ fontSize: 12.5, color: "#14c882" }}>You're all caught up. No leads waiting for a call.</div>}
@@ -1853,7 +1853,7 @@ function LeadCallsCard({ token }) {
             <a href={`tel:${l.phone}`} style={{ fontSize: 12.5, color: "#9cc4f5" }}>{l.phone}</a>
             <div style={{ fontSize: 11, color: ["overdue", "incomplete"].includes(l.status) ? "#e05c5c" : "#7f9cc4", marginTop: 2 }}>
               {l.status === "overdue" ? "Past the 24-hour window"
-                : l.status === "incomplete" ? `Past the 3-day window, ${l.attempts} of 3 attempts`
+                : l.status === "incomplete" ? `Past the 7-day window, ${l.attempts} of 3 attempts`
                 : l.attempts ? `${l.attempts} of 3 attempts made, ${Math.max(0, l.hours_left)}h left to finish`
                 : `${Math.max(0, l.hours_left)}h left for the first call`} · came in {when(l.arrived_at)}
             </div>

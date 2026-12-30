@@ -1,8 +1,8 @@
 """Clinic calls its own new leads (Dylan, 2026-12-30). Spec: docs/systems.md.
 
 The rule the clinic agrees to at intake: every new lead gets a first call within 24 hours,
-and at least 3 call attempts (all within 3 days of the lead arriving) unless they pick up
-sooner. The sequence is done when they spoke with the lead or 3 attempts are logged.
+and at least 3 call attempts (all within 7 days of the lead arriving), whether or not they pick up.
+The sequence is done when 3 attempts are logged (reaching them counts as an attempt).
 
 At first portal login a client that ticked the AI booking agent picks how new leads
 are called: the AI voice agent (default), or "I'll call every new lead myself within
@@ -10,7 +10,7 @@ are called: the AI voice agent (default), or "I'll call every new lead myself wi
 (client_voice_agent._ready reads clients.lead_call_mode) and the portal lists every
 new lead with a 24h deadline. The clinic marks each lead called (spoke / voicemail /
 no answer each log one attempt). A lead whose first attempt is later than 24h, or that is
-still short of 3 attempts (and unspoken) after 3 days, forfeits the guarantee for the client (clients.guarantee_forfeited_at) and lands on
+still short of 3 attempts after 7 days, forfeits the guarantee for the client (clients.guarantee_forfeited_at) and lands on
 Dylan's To-Do; he clears it from the OS if he decides to honor it anyway.
 
 "New lead" = a Meta form or funnel lead (contacts.lead_source) that arrived after the
@@ -28,7 +28,7 @@ from tracking_exclusion import TEST_PHONE_DIGITS
 _TEST_DIGITS = ",".join(f"'{d}'" for d in TEST_PHONE_DIGITS)
 
 DEADLINE = timedelta(hours=24)      # first call
-SEQUENCE_DEADLINE = timedelta(days=3)  # all attempts
+SEQUENCE_DEADLINE = timedelta(days=7)  # all attempts
 MIN_ATTEMPTS = 3
 WARN_AT = timedelta(hours=20)  # To-Do for Dylan when 4h are left
 SOURCES = ("meta_form", "funnel")
@@ -67,7 +67,7 @@ async def apply_intake_choice(conn, client_id: int, answer: str | None, had_voic
 
 
 def _complete(row) -> bool:
-    return bool(row["call_spoke_at"]) or (row["call_attempts"] or 0) >= MIN_ATTEMPTS
+    return (row["call_attempts"] or 0) >= MIN_ATTEMPTS
 
 
 def _state(row, now: datetime) -> dict:
@@ -99,8 +99,8 @@ async def summary(client_id: int) -> dict:
         if not cl or cl["lead_call_mode"] != "self" or not cl["lead_call_mode_since"]:
             return {"mode": "ai", "leads": []}
         # Unfinished leads first (oldest first, nearest the deadline), so a long history never hides one.
-        rows = await conn.fetch(_LEADS_SQL + " ORDER BY (c.call_spoke_at IS NULL AND coalesce(c.call_attempts, 0) < 3) DESC, "
-                                "CASE WHEN c.call_spoke_at IS NULL AND coalesce(c.call_attempts, 0) < 3 THEN c.created_at END ASC, "
+        rows = await conn.fetch(_LEADS_SQL + " ORDER BY (coalesce(c.call_attempts, 0) < 3) DESC, "
+                                "CASE WHEN coalesce(c.call_attempts, 0) < 3 THEN c.created_at END ASC, "
                                 "c.created_at DESC LIMIT 100",
                                 client_id, list(SOURCES), cl["lead_call_mode_since"])
     now = datetime.now(timezone.utc)
@@ -112,8 +112,7 @@ async def summary(client_id: int) -> dict:
 
 
 async def mark_called(client_id: int, contact_id: str, outcome: str) -> bool:
-    """Log one call attempt. spoke = reached them (sequence done); voicemail / no_answer = one more
-    attempt toward the 3."""
+    """Log one call attempt. every outcome (spoke / voicemail / no_answer) is one attempt toward the 3."""
     if outcome not in OUTCOMES:
         return False
     pool = await get_pool()
@@ -143,7 +142,7 @@ async def _todo(conn, title: str, body: str) -> None:
 
 async def process_due() -> None:
     """Scheduler (every 15 min): warn Dylan 4h before the first-call deadline. A lead whose first call
-    came after 24h, or that is still short of 3 attempts (and unspoken) after 3 days, forfeits the
+    came after 24h, or that is still short of 3 attempts after 7 days, forfeits the
     guarantee, once per lead (contacts.forfeit_counted_at) so Dylan clearing a forfeit sticks. Never raises."""
     try:
         from zoneinfo import ZoneInfo
@@ -163,7 +162,7 @@ async def process_due() -> None:
                     if (first or now) - r["created_at"] > DEADLINE:
                         missed.append((r, "was called late (after 24 hours)" if first else "wasn't called within 24 hours"))
                     elif not _complete(r) and now - r["created_at"] > SEQUENCE_DEADLINE:
-                        missed.append((r, f"only got {r['call_attempts'] or 0} of {MIN_ATTEMPTS} call attempts within 3 days"))
+                        missed.append((r, f"only got {r['call_attempts'] or 0} of {MIN_ATTEMPTS} call attempts within 7 days"))
                 if missed:
                     r, why = min(missed, key=lambda x: x[0]["created_at"])
                     try:
@@ -179,7 +178,7 @@ async def process_due() -> None:
                         "WHERE id = $1 AND guarantee_forfeited_at IS NULL RETURNING id", cl["id"], reason)
                     if newly:
                         await _todo(conn, f"{cl['name']} missed the lead call rule: guarantee forfeited",
-                                    reason + ".\nThey chose to make the lead calls themselves (24h first call, 3 attempts in 3 days). "
+                                    reason + ".\nThey chose to make the lead calls themselves (24h first call, 3 attempts in 7 days). "
                                     "Clear it in the OS if you decide to honor the guarantee anyway.")
                 for r in rows:
                     age = now - r["created_at"]
@@ -187,6 +186,6 @@ async def process_due() -> None:
                         await conn.execute("UPDATE contacts SET self_call_warned_at = now() WHERE id = $1", r["id"])
                         await _todo(conn, f"{cl['name']}: lead {r['owner'] or r['phone']} not called yet, under 4h left",
                                     f"{r['owner'] or r['phone']} ({r['phone']}) must get a first call within 24h of arriving "
-                                    f"(then 3 attempts in 3 days) or {cl['name']} forfeits the guarantee. Nudge the clinic if needed.")
+                                    f"(then 3 attempts in 7 days) or {cl['name']} forfeits the guarantee. Nudge the clinic if needed.")
     except Exception as e:
         print(f"[self_call] process_due failed: {e}", flush=True)

@@ -27,7 +27,7 @@ def test_self_answer_is_recognised_and_ai_answer_is_not():
 
 def test_question_states_the_rule_short_and_the_penalty():
     q = next(q for q in cs.INTAKE_QUESTIONS if q["key"] == "lead_calls")
-    assert "within 24 hours" in q["label"] and "at least 3 times" in q["label"]
+    assert "within 24 hours" in q["label"] and "at least 3 times within 7 days" in q["label"] and "pick up" not in q["label"]
     assert "guarantee no longer applies" in cs.LEAD_CALL_SELF
 
 
@@ -61,9 +61,10 @@ def test_lead_status_covers_the_whole_sequence():
     assert st(row(5)) == "pending" and sc._state(row(5), NOW)["hours_left"] == 19.0
     assert st(row(25)) == "overdue"
     assert st(row(30, attempts=1, first_after=2)) == "in_progress"
-    assert st(row(80, attempts=2, first_after=2)) == "incomplete"      # 3 days passed, only 2 tries
+    assert st(row(80, attempts=2, first_after=2)) == "in_progress"     # 3.3 days in: still inside the 7 days
+    assert st(row(180, attempts=2, first_after=2)) == "incomplete"     # 7 days passed, only 2 calls
     assert st(row(80, attempts=3, first_after=2)) == "called"          # 3 attempts done
-    assert st(row(30, attempts=1, first_after=2, spoke=True)) == "called"  # reached them: done early
+    assert st(row(30, attempts=1, first_after=2, spoke=True)) == "in_progress"  # reaching them doesn't end it: 3 calls needed
     assert st(row(60, attempts=3, first_after=30)) == "late"           # first call came after 24h
 
 
