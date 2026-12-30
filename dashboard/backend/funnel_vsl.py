@@ -50,6 +50,7 @@ _CSS = """<style>
 .dg-vsl-pic{aspect-ratio:9/16!important;width:100%;max-width:340px;max-height:620px;margin:0 auto;background:#000}
 .dg-vsl-pic video{width:100%;height:100%;object-fit:cover;display:block}
 .dg-vsl-pic .badge,.dg-vsl-pic .badge2{display:none!important}
+@media(max-width:899px){.dg-vsl-pic{max-width:300px;max-height:533px;margin:4px auto 10px}}
 #dg-vsl{max-width:340px;margin:18px auto}
 #dg-vsl video{width:100%;aspect-ratio:9/16;max-height:620px;border-radius:18px;background:#000;display:block}
 </style>"""
@@ -68,6 +69,18 @@ def _script(slug: str) -> str:
   function beacon(e) {{
     if (sent[e]) return; sent[e] = 1;
     try {{ navigator.sendBeacon("/track/view-event", new Blob([JSON.stringify({{source: "landing_page", content_key: "{key}", event_type: e}})], {{type: "application/json"}})); }} catch (x) {{}}
+  }}
+  // Phones: the video goes right under the headline (before the sub-heading and the book button); desktop keeps the photo's column.
+  var pic = v.closest ? v.closest(".pic") : null, h1 = document.querySelector(".hero h1");
+  if (pic && h1 && window.matchMedia) {{
+    var home = pic.parentNode, mq = window.matchMedia("(max-width: 899px)");
+    var place = function () {{
+      if (mq.matches) {{ if (h1.nextElementSibling !== pic) h1.insertAdjacentElement("afterend", pic); }}
+      else if (pic.parentNode !== home) home.appendChild(pic);
+      var pr = v.play(); if (pr && pr.catch) pr.catch(function () {{}});
+    }};
+    place();
+    if (mq.addEventListener) mq.addEventListener("change", place);
   }}
   v.addEventListener("play", function () {{ beacon("play"); }});
   v.addEventListener("timeupdate", function () {{

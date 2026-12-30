@@ -50,3 +50,9 @@ def test_vsl_step_and_job_wiring():
 def test_worker_routes_vsl_jobs():
     src = open("../../apptset-agent/sms_setter_worker.py", encoding="utf-8").read()
     assert '"vsl_build"' in src and '"vsl_draft"' in src and "funnel-vsl" in src
+
+
+def test_phone_layout_moves_video_under_headline():
+    page = '<html><body><div class="hero"><h1>H</h1><p>sub</p><div class="pic"><img src="x"></div></div></body></html>'
+    out = fv.inject_page(page, "x")
+    assert "max-width: 899px" in out and 'insertAdjacentElement("afterend", pic)' in out and 'document.querySelector(".hero h1")' in out
