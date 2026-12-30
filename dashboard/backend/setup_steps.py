@@ -140,6 +140,13 @@ STEPS = [
             "write it from the client's context and real photos; you approve the script, then the video, and only "
             "then it goes into their texts. Needs the PC on (Chrome, ffmpeg, Hyperframes).",
      "action": "previsit_video"},
+    {"id": "funnel_vsl", "services": ["paid_ads"], "phase": "connect", "package": "growth",
+     "title": "Funnel VSL (video at the top of the funnel)",
+     "how": "A ~45 second video in the phone agent's voice at the top of their funnel page: the problem, who they'll "
+            "see, what the visit looks like (from the clinic's own portal answers), two real reviews, the book button. "
+            "The PC drafts the script by itself once the clinic finishes portal intake. You approve the script, then "
+            "the video, and only then it goes on the live funnel. Needs the PC on (Chrome, ffmpeg, Hyperframes).",
+     "action": "funnel_vsl"},
     {"id": "lead_form", "long_lead": "A2P's Campaign can't be submitted until this form is published", "services": ["paid_ads"], "phase": "connect", "package": "growth", "title": "Instant Form + lead relay",
      "how": "CREATE FORM builds the Instant Form on their Page (full name, phone, email; the text + AI-call consent "
             "line; thank-you button to their booking link). The lead relay builds itself when the Page ID is saved; "
@@ -316,6 +323,9 @@ async def signals(conn, client_id: int) -> dict[str, str]:
             "WHERE pv.client_id = $1 AND s.sequence_key = 'appointment_reminder' AND s.channel = 'sms' "
             "AND s.step_order < 0 AND s.enabled AND s.body LIKE '%{video_line}%' LIMIT 1", client_id):
         out["previsit_video"] = "Video attached and the confirmation text carries its link"
+
+    if await conn.fetchval("SELECT 1 FROM funnel_vsls WHERE client_id = $1 AND enabled", client_id):
+        out["funnel_vsl"] = "Video attached to the funnel hero"
 
     if cfg.get("make_scenario_id") and not cfg.get("lead_ads_error") and cfg.get("meta_form_id"):
         out["lead_form"] = "Form built and relay connected"

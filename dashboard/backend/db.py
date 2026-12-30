@@ -549,6 +549,12 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS caller_id_number TEXT;
             ALTER TABLE client_marketing_config ADD COLUMN IF NOT EXISTS caller_id_verified_at TIMESTAMPTZ;
             -- Texts to the clinic about leads to call (lead_call_alerts.py)
+            CREATE TABLE IF NOT EXISTS funnel_vsl_builds (
+                client_id   INTEGER PRIMARY KEY REFERENCES clients(id) ON DELETE CASCADE,
+                stage       TEXT NOT NULL DEFAULT 'none',
+                spec        JSONB, workdir TEXT, preview_key TEXT, error TEXT,
+                updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
             CREATE TABLE IF NOT EXISTS funnel_vsls (
                 client_id INTEGER PRIMARY KEY, r2_key TEXT NOT NULL, enabled BOOLEAN NOT NULL DEFAULT false,
                 attached_at TIMESTAMPTZ);

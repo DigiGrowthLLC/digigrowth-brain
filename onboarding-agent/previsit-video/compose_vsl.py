@@ -6,6 +6,7 @@ made of generic beats, each timed to its own narration clips:
   photo   headline + one real photo + optional chip
   steps   headline + three cards (label, title, plain line)
   review  one real review as a card (verbatim, first name only)
+  statement  big headline + optional chip, no photo (generic/sample VSLs)
   cta     clinic, address, big booking button
 
 spec = {"kind": "vsl", "brand": {...as previsit}, "assets": {"logo": "logo.png", ...},
@@ -22,7 +23,7 @@ from pathlib import Path
 from compose import _br, _e, SpecError  # same escaping + error type as the pre-visit composer
 
 LEAD, SEG_GAP, BEAT_GAP, TAIL, OVERLAP = 0.3, 0.35, 0.25, 1.6, 0.3
-TYPES = ("photo", "steps", "review", "cta")
+TYPES = ("photo", "steps", "review", "cta", "statement")
 LIMITS = {"title": 44, "chip": 40, "step.title": 24, "step.plain": 56, "step.label": 14, "quote": 170,
           "name": 20, "button": 22, "tag": 34}
 
@@ -64,6 +65,8 @@ def _check(spec: dict) -> None:
             lim("chip", b["chip"], w)
         if b["type"] == "photo":
             need(b.get("photo"), f"{w}: photo missing")
+        if b["type"] == "statement":
+            need(b.get("title"), f"{w}: title missing")
         if b["type"] == "steps":
             need(len(b.get("steps") or []) == 3, f"{w}: steps needs exactly 3")
             for s in b["steps"]:
@@ -129,6 +132,12 @@ def build_html(spec: dict, lay: dict) -> str:
                      f'tl.fromTo("{p}img",{{scale:1.0}},{{scale:1.14,duration:{round(dur - 1.0, 2)},ease:"none"}},{t0 + 1.0:.2f});']
             if bt.get("chip"):
                 anim.append(f'tl.fromTo("{p}chip",{{x:-60,opacity:0}},{{x:0,opacity:1,duration:0.6,ease:"back.out(1.6)"}},{seg(bid, min(1, len(L[bid]["clips"]) - 1)) + 0.3:.2f});')
+        elif typ == "statement":
+            body = (f'<h2 id="b{idx}h" style="position:absolute;left:0;top:300px;width:920px;font-size:120px;line-height:1.0">{_br(bt["title"])}</h2>'
+                    + (f'<div class="chip" id="b{idx}chip" style="left:0;top:1100px;font-size:30px">{_e(bt["chip"])}</div>' if bt.get("chip") else ""))
+            anim.append(f'tl.fromTo("{p}h",{{y:70,opacity:0}},{{y:0,opacity:1,duration:0.9,ease:"power4.out"}},{t0 + 0.5:.2f});')
+            if bt.get("chip"):
+                anim.append(f'tl.fromTo("{p}chip",{{y:40,opacity:0}},{{y:0,opacity:1,duration:0.5,ease:"back.out(1.6)"}},{seg(bid, 0) + 0.8:.2f});')
         elif typ == "steps":
             cards = ""
             for j, s in enumerate(bt["steps"]):

@@ -416,6 +416,25 @@ def main():
     funnel_d = (d.get("funnel") or {}) if has_funnel else {}
     funnel_doc = (base / funnel_d["html_file"]).read_text(encoding="utf-8") if has_funnel else ""
 
+    # Generic funnel VSL (Dylan, 2026-12-30): the video REPLACES the funnel's hero photo (the `.pic` block), the
+    # way a client's live funnel works (dashboard/backend/funnel_vsl.py). One sample video for every prospect,
+    # clearly labelled; `"vsl": false` in the funnel block turns it off. Served from /lp/<slug>/a/generic-vsl.mp4.
+    vsl_demo = False
+    if growth and has_funnel and funnel_d.get("vsl", True) and re.search(r'<div class="pic">\s*<img[^>]*>', funnel_doc):
+        vsrc = pathlib.Path(__file__).resolve().parent.parent / "references" / "default-assets" / "generic-vsl.mp4"
+        assets.mkdir(exist_ok=True)
+        shutil.copyfile(vsrc, assets / "generic-vsl.mp4")
+        poster_jpg = out / "_vsl_poster.jpg"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "1.5", "-i", str(vsrc), "-frames:v", "1", str(poster_jpg)], check=True)
+        vposter = image_data_uri(poster_jpg, width=480, quality=70)
+        poster_jpg.unlink()
+        vtag = (f'<div class="pic dg-vsl-pic"><video src="/lp/{d["slug"]}/a/generic-vsl.mp4" poster="{vposter}" muted autoplay loop playsinline controls preload="metadata"></video>'
+                '<span style="position:absolute;left:10px;bottom:10px;z-index:2;background:rgba(0,0,0,.65);color:#fff;font:600 11px Inter,sans-serif;padding:4px 9px;border-radius:99px">Sample VSL</span>')
+        funnel_doc = re.sub(r'<div class="pic">\s*<img[^>]*>', lambda m: vtag, funnel_doc, count=1)
+        funnel_doc = funnel_doc.replace("</body>", """<style>.dg-vsl-pic{aspect-ratio:9/16!important;width:100%;max-width:340px;max-height:620px;margin:0 auto;background:#000}
+.dg-vsl-pic video{width:100%;height:100%;object-fit:cover;display:block}.dg-vsl-pic .badge,.dg-vsl-pic .badge2{display:none!important}</style></body>""", 1)
+        vsl_demo = True
+
     rec_defaults = ["phone", "clock", "calendarx"]
     rec_html = []
     for n, item in enumerate(d["recovery"]["items"]):
@@ -833,7 +852,7 @@ def main():
     if kb > 2500:
         warnings.append(f"page is {kb:.0f} KB, heavy for a texted link; shrink the funnel's embedded photos")
     print(f"Built {out / 'page.html'} ({kb:.0f} KB), {len(videos_html)} own-video ads, {len(ads_html)} AI ads ({video_count[0] - len(videos_html)} video), {len(rec_html)} recovery cards")
-    if video_count[0]:
+    if video_count[0] or vsl_demo:
         print(f"Video assets: {assets} (publish with --assets {assets})")
     print(f"Chat context: {out / 'chat_context.txt'} ({len(d['chat_context'])} chars)")
     for w in warnings:

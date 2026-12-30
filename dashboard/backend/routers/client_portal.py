@@ -165,11 +165,15 @@ async def portal_intake_submit(token: str, body: dict):
         )
         import self_call
         mode = await self_call.apply_intake_choice(conn, client["id"], answers.get("lead_calls"), "ai_voice" in services)
+        import vsl_build  # queues the funnel VSL script draft from their answers (a script for Dylan to read; nothing publishes)
+        vsl_draft_queued = await vsl_build.maybe_auto_draft(client["id"])
         # Dylan hears about it on his To-Do list (never a text to him or the client).
         lines = [f"Services: {', '.join(client_services.labels(choices))}"]
         if mode == "self":
             lines.append("They will call every new lead themselves within 24h (AI first call is OFF for them; "
                          "a missed 24h window forfeits the guarantee).")
+        if vsl_draft_queued:
+            lines.append("Funnel VSL: script draft queued on your PC from their answers. Review it in Marketing Setup, Funnel VSL.")
         by_key = {q["key"]: q["label"] for q in client_services.INTAKE_QUESTIONS}
         for k, v in answers.items():
             lines.append(f"{by_key.get(k, k)} {', '.join(v) if isinstance(v, list) else v}")

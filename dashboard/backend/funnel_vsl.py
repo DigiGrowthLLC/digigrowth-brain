@@ -4,8 +4,9 @@ Built like the pre-visit video (onboarding-agent/previsit-video/, `compose_vsl.p
 photos and reviews only; skill `funnel-vsl`). One human gate before it is live: Dylan watches the render,
 then `attach` turns it on. `detach` removes it instantly. Nothing here is on until attached.
 
-Serving: routers/landing_pages.landing_page() calls `inject(html, slug, client_id)`, which puts the player
-right after the first </h1> (the hero headline); no hero heading = right after <body>. Autoplay is muted
+Serving: routers/landing_pages.landing_page() calls `inject(html, slug, client_id)`: the video REPLACES the hero photo
+(`<div class="pic">` of the generated funnels, 9:16 capped at 340px wide); no hero photo = a standalone player after the
+hero headline, else the top of the body. Autoplay is muted
 with controls (tap for sound); the page's own book buttons stay where they are. Plays are logged with
 source landing_page, content_key "<slug>:vsl" (play / progress_25/50/75 / complete).
 """
@@ -45,14 +46,22 @@ def file_url(slug: str) -> str:
     return f"/lp/{slug}/vsl.mp4"
 
 
-def player_html(slug: str) -> str:
+_CSS = """<style>
+.dg-vsl-pic{aspect-ratio:9/16!important;width:100%;max-width:340px;max-height:620px;margin:0 auto;background:#000}
+.dg-vsl-pic video{width:100%;height:100%;object-fit:cover;display:block}
+.dg-vsl-pic .badge,.dg-vsl-pic .badge2{display:none!important}
+#dg-vsl{max-width:340px;margin:18px auto}
+#dg-vsl video{width:100%;aspect-ratio:9/16;max-height:620px;border-radius:18px;background:#000;display:block}
+</style>"""
+
+
+def _video_tag(slug: str) -> str:
+    return (f'<video id="dg-vsl-v" src="{file_url(slug)}" muted autoplay playsinline controls preload="auto"></video>')
+
+
+def _script(slug: str) -> str:
     key = _html.escape(f"{slug}:vsl", quote=True)
-    return f"""
-<div id="dg-vsl" style="max-width:420px;margin:20px auto;padding:0 16px">
-  <video id="dg-vsl-v" src="{file_url(slug)}" muted autoplay playsinline controls preload="auto"
-         style="width:100%;aspect-ratio:9/16;border-radius:18px;background:#000;display:block"></video>
-</div>
-<script>
+    return f"""<script>
 (function () {{
   var v = document.getElementById("dg-vsl-v"); if (!v) return;
   var sent = {{}};
@@ -67,10 +76,33 @@ def player_html(slug: str) -> str:
     if (p >= 0.25) beacon("progress_25"); if (p >= 0.5) beacon("progress_50"); if (p >= 0.75) beacon("progress_75");
   }});
   v.addEventListener("ended", function () {{ beacon("complete"); }});
-  v.addEventListener("volumechange", function () {{ if (!v.muted && v.paused) v.play(); }});
 }})();
-</script>
-"""
+</script>"""
+
+
+def player_html(slug: str) -> str:
+    """Standalone block (used when the page has no hero photo to replace)."""
+    return f'<div id="dg-vsl">{_video_tag(slug)}</div>'
+
+
+_PIC_RE = re.compile(r'<div class="pic">\s*<img[^>]*>')
+
+
+def inject_page(page_html: str, slug: str) -> str:
+    """The video REPLACES the hero photo (the `.pic` block of the generated funnels, rating badges hidden so
+    nothing covers the video). A page with no `.pic` gets a standalone player after the hero headline (else the
+    top of the body)."""
+    if "dg-vsl-v" in page_html:
+        return page_html
+    if _PIC_RE.search(page_html):
+        page_html = _PIC_RE.sub(lambda m: f'<div class="pic dg-vsl-pic">{_video_tag(slug)}', page_html, count=1)
+        block = _CSS + _script(slug)
+    else:
+        page_html = inject_block(page_html, player_html(slug))
+        block = _CSS + _script(slug)
+    if "</body>" in page_html:
+        return page_html.replace("</body>", block + "</body>", 1)
+    return page_html + block
 
 
 def inject_block(page_html: str, block: str) -> str:
@@ -89,7 +121,7 @@ async def inject(page_html: str, slug: str, client_id: int | None) -> str:
     row = await get(client_id)
     if not row or not row["enabled"]:
         return page_html
-    return inject_block(page_html, player_html(slug))
+    return inject_page(page_html, slug)
 
 
 async def video_redirect_url(slug: str) -> str | None:

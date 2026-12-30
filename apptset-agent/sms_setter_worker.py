@@ -356,6 +356,7 @@ def blueprint_loop() -> None:
 
 
 PREVISIT_SKILL = "onboarding-agent/.claude/skills/previsit-video/SKILL.md"
+VSL_SKILL = "onboarding-agent/.claude/skills/funnel-vsl/SKILL.md"
 PREVISIT_BUILD = REPO_ROOT / "onboarding-agent" / "previsit-video" / "build.py"
 
 
@@ -364,7 +365,8 @@ def run_previsit_build(job: dict) -> dict:
     preview to R2. The video is NOT attached to any text here; Dylan's second approval does that."""
     cid = job["client_id"]
     pl = job.get("payload") or {}
-    wd = Path(pl.get("workdir") or Path(tempfile.gettempdir()) / "previsit" / str(cid))
+    vsl = job["kind"] == "vsl_build"  # funnel VSL: same builder (spec kind "vsl"), other presign route
+    wd = Path(pl.get("workdir") or Path(tempfile.gettempdir()) / ("vsl" if vsl else "previsit") / str(cid))
     if not (wd / "assets").is_dir():
         return {"status": "failed", "error": f"work folder {wd} has no assets/ (the PC that drafted the script must build it)"}
     (wd / "spec.json").write_text(json.dumps(pl["spec"], indent=2), encoding="utf-8")
@@ -386,7 +388,7 @@ def run_previsit_build(job: dict) -> dict:
         return {"status": "failed", "error": "build printed no RESULT line"}
     built = json.loads(line[7:])
     try:
-        ps = _api("POST", f"/api/clients/{cid}/previsit-video/presign")
+        ps = _api("POST", f"/api/clients/{cid}/{'funnel-vsl' if vsl else 'previsit-video'}/presign")
         data = Path(built["preview"]).read_bytes()
         req = urllib.request.Request(ps["upload_url"], data=data, method="PUT", headers={"Content-Type": "video/mp4"})
         urllib.request.urlopen(req, timeout=300).close()
@@ -398,10 +400,10 @@ def run_previsit_build(job: dict) -> dict:
 def run_setup_job(job: dict) -> dict:
     """One setup browser job: `claude -p --chrome` from the repo root, following
     the setup-browser-jobs skill for job['kind']. Returns {status, result, error}."""
-    if job["kind"] == "previsit_build":
+    if job["kind"] in ("previsit_build", "vsl_build"):
         return run_previsit_build(job)
-    draft = job["kind"] == "previsit_draft"
-    skill_path = PREVISIT_SKILL if draft else SETUP_SKILL
+    draft = job["kind"] in ("previsit_draft", "vsl_draft")
+    skill_path = (VSL_SKILL if job["kind"] == "vsl_draft" else PREVISIT_SKILL) if draft else SETUP_SKILL
     section = "its drafting section" if draft else f"the section for kind '{job['kind']}'"
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
     prompt = (

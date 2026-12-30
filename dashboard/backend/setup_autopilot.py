@@ -236,6 +236,10 @@ async def finish_browser_job(job_id: int, status: str, result: dict | None, erro
         import previsit_build
         await previsit_build.on_job_finished(dict(row), status, result, error)
         return dict(row)  # the video builder has its own gates; it doesn't feed the launch autopilot
+    if row["kind"].startswith("vsl_"):
+        import vsl_build
+        await vsl_build.on_job_finished(dict(row), status, result, error)
+        return dict(row)  # gated by Dylan like the pre-visit video; not part of the launch autopilot
     kick(row["client_id"], delay=5)
     return dict(row)
 

@@ -336,6 +336,36 @@ async def funnel_vsl_detach(client_id: int):
     return {"ok": True}
 
 
+@router.get("/clients/{client_id}/funnel-vsl-build")
+async def funnel_vsl_build_state(client_id: int):
+    import vsl_build
+    return await vsl_build.get_state(client_id)
+
+
+@router.post("/clients/{client_id}/funnel-vsl-build/{action}")
+async def funnel_vsl_build_action(client_id: int, action: str, body: dict | None = None):
+    """draft | save-script | approve-script (gate 1) | attach (gate 2) | detach | reset."""
+    import vsl_build as vb
+    try:
+        if action == "draft":
+            await vb.start_draft(client_id)
+        elif action == "save-script":
+            await vb.save_spec(client_id, (body or {}).get("spec"))
+        elif action == "approve-script":
+            await vb.approve_script(client_id)
+        elif action == "attach":
+            return {"ok": True, **await vb.attach(client_id)}
+        elif action == "detach":
+            await vb.detach(client_id)
+        elif action == "reset":
+            await vb.reset(client_id)
+        else:
+            raise HTTPException(404, "unknown action")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
 @router.get("/lead-call-board")
 async def lead_call_board():
     import self_call
