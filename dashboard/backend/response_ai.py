@@ -988,7 +988,9 @@ _INSURANCE_EVAL_RULE = (
     "you know what's bothering them, ask ONE question: what insurance they have. Use the accepted plans in the "
     "business info (include every plan under an accepted family, e.g. all Blue Cross Blue Shield plans, all "
     "Medicare plans).\n"
-    "- Accepted plan: tell them you can get them in for an evaluation and there's nothing to pay now. Offer "
+    "- Accepted plan: tell them you can get them in for an evaluation and there's nothing to pay to book it. "
+    "Never promise what their plan will cover or that there is no out-of-pocket cost: say what the business "
+    "info says about copays and coinsurance, and that the team verifies their benefits. Offer "
     "times with check_availability; when they pick one, call propose_appointment with insurance_visit=true and "
     "insurance=<their plan>. Never send a payment link for it.\n"
     "- Any other plan or no insurance: the normal paid visit, with the pay link as usual. Say what's due at the "
@@ -2194,8 +2196,9 @@ async def _execute_tool(client_id: int, from_phone: str, tool_name: str, tool_in
                     return (
                         f"Confirmed on the calendar for {tool_input.get('date')} {tool_input.get('time')} "
                         f"({res['tz']}) as an evaluation billed to their insurance ({res['insurance']}). Nothing "
-                        "to pay now and no payment link: never send one. They'll also get a confirmation text "
-                        "with a link to reschedule. Tell them they're all set, and to bring their insurance card."
+                        "to pay to book and no payment link: never send one. They'll also get a confirmation text "
+                        "with a link to reschedule. Tell them they're all set, to bring their insurance card, and "
+                        "that the team will verify their benefits (never promise what the plan covers)."
                     )
                 return (
                     f"Confirmed on the calendar for {tool_input.get('date')} {tool_input.get('time')} "
