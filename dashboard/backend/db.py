@@ -530,6 +530,12 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS first_call_outcome TEXT;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS self_call_warned_at TIMESTAMPTZ;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS forfeit_counted_at TIMESTAMPTZ;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS call_attempts INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS call_spoke_at TIMESTAMPTZ;
+            CREATE TABLE IF NOT EXISTS lead_call_attempts (
+                id SERIAL PRIMARY KEY, client_id INTEGER NOT NULL, contact_id TEXT NOT NULL,
+                outcome TEXT NOT NULL, called_at TIMESTAMPTZ NOT NULL DEFAULT now());
+            CREATE INDEX IF NOT EXISTS idx_lead_call_attempts_contact ON lead_call_attempts(contact_id);
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS follow_up_at TIMESTAMPTZ;
             ALTER TABLE sops ADD COLUMN IF NOT EXISTS file_name TEXT;
             ALTER TABLE sops ADD COLUMN IF NOT EXISTS file_type TEXT;
@@ -3002,7 +3008,7 @@ async def _create_schema(pool: asyncpg.Pool):
                 "Week 1 — Let Meta Collect Data": ["paid_ads"],
                 "Week 2 — Analyze Data & Find Areas of Improvement": ["paid_ads"],
                 "Weeks 3-4 — Implement Finalized Campaign & Drive Conversions": ["paid_ads"],
-                "Set up SMS marketing": ["ai_text", "ai_voice", "reactivation", "followup"],
+                "Set up SMS marketing": ["ai_text", "ai_voice", "reactivation", "followup", "ai_reminders"],
                 "Set up response AI": ["ai_text"],
                 "Create landing page": ["funnel"],
                 "Create paid ad creatives": ["paid_ads"],

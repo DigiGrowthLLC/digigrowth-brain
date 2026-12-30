@@ -12,37 +12,59 @@ import self_call as sc  # noqa: E402
 NOW = datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc)
 
 
-def row(hours_ago, called_after=None):
+def row(hours_ago, attempts=0, first_after=None, spoke=False):
     created = NOW - timedelta(hours=hours_ago)
-    return {"id": 1, "owner": "Sam", "phone": "+15551230000", "created_at": created, "self_call_warned_at": None,
-            "first_called_at": created + timedelta(hours=called_after) if called_after is not None else None,
-            "first_call_outcome": "spoke" if called_after is not None else None}
+    first = created + timedelta(hours=first_after) if first_after is not None else None
+    return {"id": "abc", "owner": "Sam", "phone": "+15551230000", "created_at": created, "self_call_warned_at": None,
+            "first_called_at": first, "first_call_outcome": "no_answer" if first else None,
+            "call_attempts": attempts, "call_spoke_at": first if spoke else None}
 
 
 def test_self_answer_is_recognised_and_ai_answer_is_not():
     assert sc.is_self_answer(cs.LEAD_CALL_SELF) and not sc.is_self_answer(cs.LEAD_CALL_AI) and not sc.is_self_answer(None)
+    assert "recommended" not in cs.LEAD_CALL_AI.lower()
 
 
-def test_self_option_tells_them_the_guarantee_is_lost_if_they_miss():
-    assert "24 hours" in cs.LEAD_CALL_SELF and "guarantee no longer applies" in cs.LEAD_CALL_SELF
-
-
-def test_intake_asks_only_when_the_ai_agent_is_ticked_and_requires_an_answer():
+def test_question_states_the_rule_short_and_the_penalty():
     q = next(q for q in cs.INTAKE_QUESTIONS if q["key"] == "lead_calls")
-    assert set(q["services"]) == {"ai_agent", "ai_voice"} and not q.get("optional") and q["type"] == "choice"
-    # The portal form tests the TICKED choice ids; the backend tests the expanded services. Both must show it.
-    assert cs.applies(q["services"], cs.expand(["ai_agent"])) and cs.applies(q["services"], ["ai_agent"])
-    assert not cs.applies(q["services"], cs.expand(["followup"]))
+    assert "within 24 hours" in q["label"] and "at least 3 times" in q["label"]
+    assert "guarantee no longer applies" in cs.LEAD_CALL_SELF
+
+
+def test_text_and_call_agents_are_separate_boxes_and_reminders_is_its_own():
+    by = {c["id"]: c for c in cs.CHOICES}
+    assert by["ai_text"]["services"] == ["ai_text"] and by["ai_voice"]["services"] == ["ai_voice"]
+    assert by["ai_reminders"]["services"] == ["ai_reminders"] and "ai_agent" not in by
+    assert "ai_reminders" in cs.SERVICE_IDS
+    assert cs.expand(["ai_text"]) == ["funnel", "online_booking", "ai_text"]  # text-only client gets no call service
+
+
+def test_call_question_shows_only_for_the_call_agent_and_requires_an_answer():
+    q = next(q for q in cs.INTAKE_QUESTIONS if q["key"] == "lead_calls")
+    assert q["services"] == ["ai_voice"] and not q.get("optional") and q["type"] == "choice"
+    assert cs.applies(q["services"], cs.expand(["ai_voice"])) and not cs.applies(q["services"], cs.expand(["ai_text"]))
     assert cs.clean_answers(["ai_voice"], {"lead_calls": cs.LEAD_CALL_SELF}) == {"lead_calls": cs.LEAD_CALL_SELF}
     assert cs.clean_answers(["ai_voice"], {"lead_calls": "something else"}) == {}
-    assert cs.clean_answers(["followup"], {"lead_calls": cs.LEAD_CALL_SELF}) == {}
 
 
-def test_lead_status_pending_overdue_called_late():
-    assert sc._state(row(5), NOW)["status"] == "pending" and sc._state(row(5), NOW)["hours_left"] == 19.0
-    assert sc._state(row(25), NOW)["status"] == "overdue"
-    assert sc._state(row(30, called_after=2), NOW)["status"] == "called"
-    assert sc._state(row(40, called_after=30), NOW)["status"] == "late"
+def test_visit_description_is_required_long_and_right_after_the_offers():
+    keys = [q["key"] for q in cs.INTAKE_QUESTIONS]
+    assert keys.index("visit_description") == keys.index("offers_ok") + 1
+    q = next(q for q in cs.INTAKE_QUESTIONS if q["key"] == "visit_description")
+    assert q["label"] == "What will this visit look like for your patients?" and not q.get("optional") and q["min_chars"] >= 80
+    long = "x" * 5000
+    assert len(cs.clean_answers(["followup"], {"visit_description": long})["visit_description"]) == 5000
+
+
+def test_lead_status_covers_the_whole_sequence():
+    st = lambda r: sc._state(r, NOW)["status"]  # noqa: E731
+    assert st(row(5)) == "pending" and sc._state(row(5), NOW)["hours_left"] == 19.0
+    assert st(row(25)) == "overdue"
+    assert st(row(30, attempts=1, first_after=2)) == "in_progress"
+    assert st(row(80, attempts=2, first_after=2)) == "incomplete"      # 3 days passed, only 2 tries
+    assert st(row(80, attempts=3, first_after=2)) == "called"          # 3 attempts done
+    assert st(row(30, attempts=1, first_after=2, spoke=True)) == "called"  # reached them: done early
+    assert st(row(60, attempts=3, first_after=30)) == "late"           # first call came after 24h
 
 
 def test_ai_first_call_is_off_for_self_call_clients():

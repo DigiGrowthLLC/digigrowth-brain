@@ -1826,7 +1826,7 @@ function LeadCallsCard({ token }) {
     setBusy(null);
     load();
   };
-  const open = data.leads.filter((l) => l.status === "pending" || l.status === "overdue");
+  const open = data.leads.filter((l) => ["pending", "overdue", "in_progress", "incomplete"].includes(l.status));
   const done = data.leads.filter((l) => l.status === "called" || l.status === "late").slice(0, 5);
   const when = (iso) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const btn = { fontSize: 11.5, padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(58,123,213,0.35)", background: "rgba(58,123,213,0.12)", color: "#9cc4f5", cursor: "pointer" };
@@ -1836,23 +1836,26 @@ function LeadCallsCard({ token }) {
         New leads to call
       </div>
       <div style={{ fontSize: 12, color: "#7f9cc4", marginBottom: 10 }}>
-        You chose to call every new lead yourself. Call each one within 24 hours of when they come in, then tap what happened.
-        A voicemail or no answer still counts as a call placed.
+        You chose to make the calls yourself. Call each new lead within 24 hours of when they come in. If they don't pick up, call
+        again until you've made 3 attempts (within 3 days). After each call, tap what happened.
       </div>
       {data.guarantee_forfeited_at && (
         <div style={{ fontSize: 12.5, color: "#f0b429", background: "rgba(240,180,41,0.1)", border: "1px solid rgba(240,180,41,0.3)", borderRadius: 10, padding: "8px 12px", marginBottom: 10 }}>
-          A lead went past the 24-hour window, so the guarantee no longer applies. Keep calling new leads quickly; it still helps your results.
+          A lead missed the call rule (first call within 24 hours, 3 attempts in 3 days), so the guarantee no longer applies. Keep calling new leads quickly; it still helps your results.
         </div>
       )}
       {open.length === 0 && <div style={{ fontSize: 12.5, color: "#14c882" }}>You're all caught up. No leads waiting for a call.</div>}
       {open.map((l) => (
         <div key={l.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "10px 12px", marginTop: 6, borderRadius: 10,
-          background: l.status === "overdue" ? "rgba(224,92,92,0.1)" : "rgba(58,123,213,0.08)", border: `1px solid ${l.status === "overdue" ? "rgba(224,92,92,0.35)" : "rgba(58,123,213,0.18)"}` }}>
+          background: ["overdue", "incomplete"].includes(l.status) ? "rgba(224,92,92,0.1)" : "rgba(58,123,213,0.08)", border: `1px solid ${["overdue", "incomplete"].includes(l.status) ? "rgba(224,92,92,0.35)" : "rgba(58,123,213,0.18)"}` }}>
           <div style={{ flex: 1, minWidth: 160 }}>
             <div style={{ fontSize: 13, color: "#e8f0ff", fontWeight: 600 }}>{l.name}</div>
             <a href={`tel:${l.phone}`} style={{ fontSize: 12.5, color: "#9cc4f5" }}>{l.phone}</a>
-            <div style={{ fontSize: 11, color: l.status === "overdue" ? "#e05c5c" : "#7f9cc4", marginTop: 2 }}>
-              {l.status === "overdue" ? "Past the 24-hour window" : `${Math.max(0, l.hours_left)}h left`} · came in {when(l.arrived_at)}
+            <div style={{ fontSize: 11, color: ["overdue", "incomplete"].includes(l.status) ? "#e05c5c" : "#7f9cc4", marginTop: 2 }}>
+              {l.status === "overdue" ? "Past the 24-hour window"
+                : l.status === "incomplete" ? `Past the 3-day window, ${l.attempts} of 3 attempts`
+                : l.attempts ? `${l.attempts} of 3 attempts made, ${Math.max(0, l.hours_left)}h left to finish`
+                : `${Math.max(0, l.hours_left)}h left for the first call`} · came in {when(l.arrived_at)}
             </div>
           </div>
           <button style={btn} disabled={busy === l.id} onClick={() => mark(l.id, "spoke")}>Spoke with them</button>
@@ -4867,7 +4870,7 @@ function IntakeGate({ token, onDone }) {
           <div key={q.key} style={card}>
             <div style={qLabel}>{q.label}</div>
             {q.type === "text" ? (
-              <textarea className="dg-input" rows={q.multiline ? 3 : 1} placeholder={q.placeholder || ""}
+              <textarea className="dg-input" rows={q.rows || (q.multiline ? 3 : 1)} placeholder={q.placeholder || ""}
                 value={answers[q.key] || ""} onChange={(e) => setAns(q.key, e.target.value)}
                 style={{ width: "100%", resize: "vertical", fontFamily: "inherit", fontSize: 14 }} />
             ) : (

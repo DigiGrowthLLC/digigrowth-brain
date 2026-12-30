@@ -41,8 +41,10 @@ ALL_SERVICES = [
      "hint": "Answers your DMs and books the people who message you."},
     {"id": "reactivation", "label": "Past patient reactivation",
      "hint": "We text the past patients and old inquiries you upload into your portal to bring them back in. Only the people you submit are contacted."},
-    {"id": "followup", "label": "Automatic reminders & follow-up texts",
-     "hint": "Booking confirmations, reminders, and no-show / cancellation follow-ups."},
+    {"id": "followup", "label": "Booking confirmations & follow-up texts",
+     "hint": "Booking confirmations and no-show / cancellation follow-ups."},
+    {"id": "ai_reminders", "label": "AI appointment reminders",
+     "hint": "Reminder texts, a reply-to-confirm, and an AI confirmation call to anyone who hasn't confirmed."},
 ]
 SERVICE_IDS = [s["id"] for s in ALL_SERVICES]
 
@@ -55,15 +57,21 @@ CHOICES = [
      "hint": "We run ads that bring you new patient leads.", "services": ["paid_ads"]},
     {"id": "social_media", "label": "Social media management",
      "hint": "We post to your Facebook and Instagram for you.", "services": ["social_media"]},
-    {"id": "ai_agent", "label": "AI booking agent (texts + calls)",
-     "hint": "Reaches new leads within minutes by text and phone, answers questions and books them.",
-     "services": ["ai_text", "ai_voice"]},
+    {"id": "ai_text", "label": "AI text booking agent",
+     "hint": "Texts new leads within minutes, answers questions and books them.",
+     "services": ["ai_text"]},
+    {"id": "ai_voice", "label": "AI call booking agent",
+     "hint": "Calls new leads within minutes and books them on the phone.",
+     "services": ["ai_voice"]},
     {"id": "dm_agent", "label": "AI replies to Facebook & Instagram DMs",
      "hint": "Answers your DMs and books the people who message you.", "services": ["dm_agent"]},
     {"id": "reactivation", "label": "Past patient reactivation",
      "hint": "We text the past patients and old inquiries you upload into your portal to bring them back in. Only the people you submit are contacted.", "services": ["reactivation"]},
-    {"id": "followup", "label": "Automatic reminders & follow-up texts",
-     "hint": "Booking confirmations, reminders, and no-show / cancellation follow-ups.", "services": ["followup"]},
+    {"id": "followup", "label": "Booking confirmations & follow-up texts",
+     "hint": "Booking confirmations and no-show / cancellation follow-ups.", "services": ["followup"]},
+    {"id": "ai_reminders", "label": "AI appointment reminders",
+     "hint": "Reminder texts, a reply-to-confirm, and an AI confirmation call to anyone who hasn't confirmed.",
+     "services": ["ai_reminders"]},
 ]
 SERVICES = CHOICES  # what the intake shows
 
@@ -87,7 +95,7 @@ PACKAGE_DEFAULTS = {
 
 # Anything that texts from the client's number needs A2P registration (the
 # questionnaire's Legal section); anything that books needs their calendar.
-TEXTING = ["ai_text", "ai_voice", "reactivation", "followup"]
+TEXTING = ["ai_text", "ai_voice", "reactivation", "followup", "ai_reminders"]
 BOOKING = ["online_booking", "funnel", "ai_text", "ai_voice"]
 META = ["paid_ads", "social_media", "dm_agent"]
 
@@ -98,9 +106,8 @@ SECTION_SERVICES = {
     "current_marketing": ["paid_ads", "social_media", "funnel"],
 }
 
-LEAD_CALL_AI = "Our AI calls new leads for us (recommended)"
-LEAD_CALL_SELF = ("I'll call every new lead myself within 24 hours. I understand that if I miss a call "
-                  "window, the guarantee no longer applies")
+LEAD_CALL_AI = "Our AI makes the calls"
+LEAD_CALL_SELF = ("I'll make the calls myself. If I miss one of those windows, the guarantee no longer applies")
 
 # Extra intake questions (not already in the Get Started questionnaire).
 # `services`: shown only when one of these is checked. `type`: choice
@@ -117,14 +124,25 @@ INTAKE_QUESTIONS = [
                  "Free discovery visit (in clinic)", "Free visit", "Free evaluation",
                  "Free injury screen", "Free workshop or class",
                  "Free second opinion"]},
+    # In-depth description of the visit (Dylan, 2026-12-30), used in marketing copy so it never
+    # promises more (or less) than the clinic really delivers.
+    {"key": "visit_description", "type": "text", "services": None, "multiline": True, "rows": 9, "long": True,
+     "label": "What will this visit look like for your patients?",
+     "placeholder": ("Walk us through it, step by step, in as much detail as you can. Things like: how long it is, "
+                     "who they see, what you ask them, whether there's a movement screen or physical exam, what tests or "
+                     "equipment you use, whether any hands-on treatment happens or it's an assessment only, what they "
+                     "leave with (a plan, exercises, a recommendation), what's free and what costs money, and anything "
+                     "you are NOT willing to offer. The more detail, the more accurate your marketing."),
+     "min_chars": 80},
     {"key": "offers_notes", "type": "text", "services": None, "optional": True, "multiline": True,
      "label": "Any other offer you'd be open to, or anything that's off-limits? (optional)",
      "placeholder": "e.g. Fine with a free screen, but no discounts on packages"},
-    # Who makes the first call to a new lead (Dylan, 2026-12-30). Only asked when the AI booking
-    # agent (texts + calls) is ticked. Picking the second option turns the AI first call off and
-    # starts the 24h call log in the portal (self_call.py); a lead not called in 24h forfeits the guarantee.
-    {"key": "lead_calls", "type": "choice", "services": ["ai_agent", "ai_voice"],  # ai_agent = the portal's ticked choice id, ai_voice = its expanded service
-     "label": "Who should make the first phone call to each new lead?",
+    # Who makes the calls to new leads (Dylan, 2026-12-30). Only asked when the AI call agent is ticked.
+    # Picking the second option turns the AI calls off and starts the call log in the portal
+    # (self_call.py): first call within 24h, at least 3 tries within 3 days if they don't pick up,
+    # else the guarantee is forfeited.
+    {"key": "lead_calls", "type": "choice", "services": ["ai_voice"],
+     "label": "Every new lead must be called within 24 hours, and at least 3 times (within 3 days) if they don't pick up. Who makes the calls?",
      "options": [LEAD_CALL_AI, LEAD_CALL_SELF]},
     {"key": "meta_assets", "type": "multi", "services": META,
      "label": "Which of these do you already have?",
@@ -173,7 +191,7 @@ def clean_answers(services: list[str], answers: dict) -> dict:
         if q["type"] == "multi":
             v = [o for o in (v or []) if o in q["options"]]
         else:
-            v = str(v or "").strip()[:2000]
+            v = str(v or "").strip()[:(8000 if q.get("long") else 2000)]
         if v:
             out[q["key"]] = v
     return out

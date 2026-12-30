@@ -151,6 +151,10 @@ async def portal_intake_submit(token: str, body: dict):
                and not q.get("show_if") and q["key"] not in answers]
     if missing:
         raise HTTPException(status_code=400, detail=f"Please answer: {missing[0]}")
+    for q in client_services.INTAKE_QUESTIONS:
+        need = q.get("min_chars")
+        if need and q["key"] in answers and len(answers[q["key"]]) < need:
+            raise HTTPException(status_code=400, detail=f"Please add more detail to: {q['label']} (at least a few sentences)")
     pool = await get_pool()
     async with pool.acquire() as conn:
         first_time = not client.get("intake_completed_at")
@@ -188,7 +192,7 @@ async def portal_lead_calls(token: str):
 
 
 @router.post("/{token}/lead-calls/{contact_id}/called")
-async def portal_lead_called(token: str, contact_id: int, body: dict):
+async def portal_lead_called(token: str, contact_id: str, body: dict):
     import self_call
     client = await get_client_from_token(token)
     if not await self_call.mark_called(client["id"], contact_id, body.get("outcome") or ""):
