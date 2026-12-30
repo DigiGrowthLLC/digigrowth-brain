@@ -70,6 +70,13 @@ that are specific to that one client (e.g. which service to lead with, age limit
 flow), and they override this skill's general defaults wherever the two disagree. Don't copy
 client-specific rules into this skill; add new ones to that client's file instead.
 
+Before writing anything about what the visit includes, refresh the client's own description:
+`doppler run --project digigrowth --config prd -- python media-buying-agent/tools/pull_visit_facts.py <client id> <slug>`.
+It writes "## Visit details (client's own words)" into `client-context.md` from the portal intake. That section is
+the **source of truth for what the visit is**: use only what it states (no invented tests, treatment, results,
+duration or price; nothing it marks off-limits; only offers it lists as OK). No section = intake not answered: say so and ask Dylan.
+
+
 ### 1. Pull the client's real record and portal uploads
 
 Never build a plan from the funnel page alone — the client portal almost always has more (a full

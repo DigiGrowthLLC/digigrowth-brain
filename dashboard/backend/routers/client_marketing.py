@@ -291,6 +291,18 @@ async def set_setup_package(client_id: int, body: dict):
     return await setup_steps.status(client_id)
 
 
+@router.get("/clients/{client_id}/visit-facts")
+async def visit_facts_get(client_id: int):
+    """What the clinic wrote about their visit at portal intake (the ad skills pull this)."""
+    import visit_facts
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        if not await conn.fetchval("SELECT 1 FROM clients WHERE id = $1", client_id):
+            raise HTTPException(404, "No such client")
+    facts = await visit_facts.get(client_id)
+    return {**facts, "prompt_block": visit_facts.prompt_block(facts)}
+
+
 @router.get("/clients/{client_id}/self-call")
 async def self_call_status(client_id: int):
     import self_call

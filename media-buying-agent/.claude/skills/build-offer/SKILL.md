@@ -40,7 +40,13 @@ campaign's `progress.md` (or `outputs/offer-<slug>-<date>/progress.md` when run 
 ## Inputs
 
 Read before anything else:
-- `clients/<slug>/client-context.md` (rules, segments, lead capture: Instant Form vs. landing page)
+- `clients/<slug>/client-context.md` (rules, segments, lead capture: Instant Form vs. landing page).
+  Before writing anything about what the visit includes, refresh the client's own description:
+  `doppler run --project digigrowth --config prd -- python media-buying-agent/tools/pull_visit_facts.py <client id> <slug>`.
+  It writes "## Visit details (client's own words)" into `client-context.md` from the portal intake. That section is
+  the **source of truth for what the visit is**: use only what it states (no invented tests, treatment, results,
+  duration or price; nothing it marks off-limits; only offers it lists as OK). No section = intake not answered: say so and ask Dylan.
+  Every candidate offer must be deliverable by the visit as described there.
 - `clients/<slug>/deep-research.md` + `customer-language.md` (pains, objections, what they've
   tried, dream outcome, price sensitivity). If missing, run `deep-research` first, or ask Dylan
   whether to proceed on lighter evidence.

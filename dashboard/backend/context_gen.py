@@ -72,7 +72,7 @@ in the information below. {missing_info_rule}
 --- Linked contact / business info ---
 {anchor_info}
 
---- Onboarding intake answers ---
+{visit_facts}--- Onboarding intake answers ---
 {onboarding_text}
 
 --- Excerpts from uploaded documents ---
@@ -173,6 +173,8 @@ async def generate_context(client_id: int, website_text: str | None = None, auto
         )
         uploads_text = await _gather_uploaded_text(conn, client_id)
 
+    import visit_facts
+    visit_block = await visit_facts.block_for(client_id)
     client_info = (
         f"Name on file: {client['name']}\nPrimary contact: {client['contact_name'] or '—'}\n"
         f"Email: {client['email'] or '—'}\nPhone: {client['phone'] or '—'}\nNotes: {client['notes'] or '—'}"
@@ -188,6 +190,7 @@ async def generate_context(client_id: int, website_text: str | None = None, auto
 
     prompt = _PROMPT_TEMPLATE.format(
         client_info=client_info, anchor_info=anchor_info,
+        visit_facts=(visit_block + "\n\n") if visit_block else "",
         onboarding_text=onboarding_text, uploads_text=uploads_text,
         website_text=(website_text or "").strip()[:_MAX_WEBSITE_CHARS] or "(not scraped)",
         missing_info_rule=_AUTO_MISSING_INFO_RULE if auto else _NEEDS_INFO_RULE,

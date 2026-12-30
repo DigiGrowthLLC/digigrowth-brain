@@ -519,6 +519,9 @@ the brand.
 - Mobile-first, one self-contained HTML document, inline CSS, vanilla JS only, fast to load. Copy \
 must not use em dashes.
 
+When the brief has a "Visit details" block written by the clinic, it is the source of truth for what \
+happens at the visit: describe the visit only with what it states, never promise treatment, tests, \
+results, duration or a price it doesn't mention, and never offer anything it marks off-limits.
 Return only the complete HTML document, starting with <!DOCTYPE html> and ending with </html>."""
 
 
@@ -561,6 +564,8 @@ async def _generate_page_html(ctx: dict) -> str:
     if rows:
         onboarding = "\n\n".join(f"## {r['section']}\n{r['answers']}" for r in rows)
 
+    import visit_facts
+    visit_block = await visit_facts.block_for(ctx["client"]["id"])
     brief = f"""Practice: {ctx['business']}
 Owner: {ctx['anchor'].get('owner') or 'unknown'}
 Location: {ctx['city'] or 'unknown'}
@@ -574,6 +579,8 @@ Computed brand colors from their live site:
 
 Onboarding answers:
 {onboarding or '(none yet)'}
+
+{visit_block or '(The clinic has not described the visit yet: keep the offer wording general and never invent what happens at it.)'}
 
 Scraped text from their website:
 {(site.get('text') or '')[:30000]}
@@ -685,7 +692,10 @@ async def _offer_copy(client_id: int, ctx: dict) -> dict:
     funnel_text = re.sub(r"<(style|script)\b.*?</\1>", " ", ctx["blueprint"]["funnel"], flags=re.S | re.I)
     funnel_text = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", funnel_text))).strip()
     business = ctx["business"] or "the practice"
+    import visit_facts
+    visit_block = await visit_facts.block_for(client_id)
     brief = f"""Practice: {business}
+{visit_block or "(The clinic has not described the visit yet: keep visit wording general, never invent specifics.)"}
 
 --- Practice facts and offer (verified) ---
 {ctx['blueprint']['chat_context'] or '(none)'}

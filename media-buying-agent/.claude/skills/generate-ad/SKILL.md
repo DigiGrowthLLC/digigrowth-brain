@@ -18,7 +18,9 @@ ad image + copy pairing.
 
 Ask if not already given:
 1. **Offer/client** — what's being advertised (DigiGrowth's own service, or a specific client's
-   business — get the vertical, guarantee/result, and price if relevant). For a client, the ad
+   business — get the vertical, guarantee/result, and price if relevant). For a client, run `pull_visit_facts.py`
+   first (see "### 0." in build-campaign-plan): the ad may describe the visit only with the client's own
+   "## Visit details" section, never more. For a client, the ad
    sells the **approved offer** in the "## Offer" section of `clients/<slug>/client-context.md`
    (from `build-offer`): its name, what's included, risk reversal and real capacity. With no
    approved offer, use the free-consult default. Where this skill says "free consult" or "never a
