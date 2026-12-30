@@ -116,6 +116,8 @@ async def portal_home(token: str):
         # the rest of the portal shows (client_services.py).
         "intake_pending": client_services.intake_pending(client),
         "services": client_services.effective(client),
+        # "ai" (our voice agent makes the first call) or "self" (the clinic calls every new lead within 24h).
+        "lead_call_mode": client.get("lead_call_mode") or "ai",
         # Get Started questionnaire sections that don't apply to them.
         "hidden_sections": [k for k, need in client_services.SECTION_SERVICES.items()
                             if not client_services.applies(need, client_services.effective(client))],
@@ -157,8 +159,13 @@ async def portal_intake_submit(token: str, body: dict):
                    intake_completed_at = now(), updated_at = now() WHERE id = $1""",
             client["id"], json.dumps(services), json.dumps(answers),
         )
+        import self_call
+        mode = await self_call.apply_intake_choice(conn, client["id"], answers.get("lead_calls"), "ai_voice" in services)
         # Dylan hears about it on his To-Do list (never a text to him or the client).
         lines = [f"Services: {', '.join(client_services.labels(choices))}"]
+        if mode == "self":
+            lines.append("They will call every new lead themselves within 24h (AI first call is OFF for them; "
+                         "a missed 24h window forfeits the guarantee).")
         by_key = {q["key"]: q["label"] for q in client_services.INTAKE_QUESTIONS}
         for k, v in answers.items():
             lines.append(f"{by_key.get(k, k)} {', '.join(v) if isinstance(v, list) else v}")
@@ -170,6 +177,23 @@ async def portal_intake_submit(token: str, body: dict):
                 _dt.now(_ZoneInfo("America/New_York")).date(),
             )
     return {"ok": True, "services": services}
+
+
+# New leads the clinic calls itself (self_call.py): list with 24h deadlines, mark a lead called.
+@router.get("/{token}/lead-calls")
+async def portal_lead_calls(token: str):
+    import self_call
+    client = await get_client_from_token(token)
+    return await self_call.summary(client["id"])
+
+
+@router.post("/{token}/lead-calls/{contact_id}/called")
+async def portal_lead_called(token: str, contact_id: int, body: dict):
+    import self_call
+    client = await get_client_from_token(token)
+    if not await self_call.mark_called(client["id"], contact_id, body.get("outcome") or ""):
+        raise HTTPException(status_code=400, detail="Couldn't record that call")
+    return {"ok": True}
 
 
 # Team access (portal_links.py): the clinic sees who can log in and adds or

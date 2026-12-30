@@ -1812,6 +1812,63 @@ function CampaignReportsCard({ token }) {
   );
 }
 
+function LeadCallsCard({ token }) {
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const load = () => fetch(`/portal-api/${token}/lead-calls`).then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => {});
+  useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [token]); // eslint-disable-line
+  if (!data || data.mode !== "self") return null;
+  const mark = async (id, outcome) => {
+    setBusy(id);
+    await fetch(`/portal-api/${token}/lead-calls/${id}/called`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outcome }),
+    }).catch(() => {});
+    setBusy(null);
+    load();
+  };
+  const open = data.leads.filter((l) => l.status === "pending" || l.status === "overdue");
+  const done = data.leads.filter((l) => l.status === "called" || l.status === "late").slice(0, 5);
+  const when = (iso) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const btn = { fontSize: 11.5, padding: "5px 10px", borderRadius: 8, border: "1px solid rgba(58,123,213,0.35)", background: "rgba(58,123,213,0.12)", color: "#9cc4f5", cursor: "pointer" };
+  return (
+    <div className="glass-card" style={{ padding: 18, marginBottom: 16 }}>
+      <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14, color: "#e8f0ff", marginBottom: 4 }}>
+        New leads to call
+      </div>
+      <div style={{ fontSize: 12, color: "#7f9cc4", marginBottom: 10 }}>
+        You chose to call every new lead yourself. Call each one within 24 hours of when they come in, then tap what happened.
+        A voicemail or no answer still counts as a call placed.
+      </div>
+      {data.guarantee_forfeited_at && (
+        <div style={{ fontSize: 12.5, color: "#f0b429", background: "rgba(240,180,41,0.1)", border: "1px solid rgba(240,180,41,0.3)", borderRadius: 10, padding: "8px 12px", marginBottom: 10 }}>
+          A lead went past the 24-hour window, so the guarantee no longer applies. Keep calling new leads quickly; it still helps your results.
+        </div>
+      )}
+      {open.length === 0 && <div style={{ fontSize: 12.5, color: "#14c882" }}>You're all caught up. No leads waiting for a call.</div>}
+      {open.map((l) => (
+        <div key={l.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "10px 12px", marginTop: 6, borderRadius: 10,
+          background: l.status === "overdue" ? "rgba(224,92,92,0.1)" : "rgba(58,123,213,0.08)", border: `1px solid ${l.status === "overdue" ? "rgba(224,92,92,0.35)" : "rgba(58,123,213,0.18)"}` }}>
+          <div style={{ flex: 1, minWidth: 160 }}>
+            <div style={{ fontSize: 13, color: "#e8f0ff", fontWeight: 600 }}>{l.name}</div>
+            <a href={`tel:${l.phone}`} style={{ fontSize: 12.5, color: "#9cc4f5" }}>{l.phone}</a>
+            <div style={{ fontSize: 11, color: l.status === "overdue" ? "#e05c5c" : "#7f9cc4", marginTop: 2 }}>
+              {l.status === "overdue" ? "Past the 24-hour window" : `${Math.max(0, l.hours_left)}h left`} · came in {when(l.arrived_at)}
+            </div>
+          </div>
+          <button style={btn} disabled={busy === l.id} onClick={() => mark(l.id, "spoke")}>Spoke with them</button>
+          <button style={btn} disabled={busy === l.id} onClick={() => mark(l.id, "voicemail")}>Left voicemail</button>
+          <button style={btn} disabled={busy === l.id} onClick={() => mark(l.id, "no_answer")}>No answer</button>
+        </div>
+      ))}
+      {done.length > 0 && (
+        <div style={{ fontSize: 11.5, color: "#5a7aa0", marginTop: 10 }}>
+          Recently called: {done.map((l) => `${l.name} (${l.status === "late" ? "late, " : ""}${when(l.called_at)})`).join(" · ")}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DashboardTab({ token, contactName }) {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -5029,6 +5086,7 @@ export default function ClientPortal({ token: tokenProp }) {
             )}
 
             <div key={tab} className="pt-fade">
+              {(tab === "dashboard" || tab === "leads") && client?.lead_call_mode === "self" && <LeadCallsCard token={token} />}
               {tab === "dashboard" && <CampaignReportsCard token={token} />}
               {tab === "dashboard" && <DashboardTab token={token} contactName={client?.contact_name} />}
               {tab === "analytics" && <AnalyticsTab token={token} />}

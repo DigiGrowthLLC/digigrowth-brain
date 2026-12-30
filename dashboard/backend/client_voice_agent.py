@@ -294,7 +294,7 @@ def _caller(cfg, row) -> tuple[str, str] | None:
 
 async def _config(conn, client_id: int):
     return await conn.fetchrow(
-        """SELECT cmc.*, c.name AS client_name, c.phone AS client_phone
+        """SELECT cmc.*, c.name AS client_name, c.phone AS client_phone, c.lead_call_mode
            FROM client_marketing_config cmc JOIN clients c ON c.id = cmc.client_id
            WHERE cmc.client_id = $1""",
         client_id,
@@ -312,6 +312,8 @@ def _ready(cfg, kind: str = "ads") -> str | None:
     """None if this client's voice agent ('ads' or 'react') can place calls, else why not."""
     if not cfg:
         return "no marketing config"
+    if kind == "ads" and cfg["lead_call_mode"] == "self":
+        return "the clinic calls new leads itself (portal choice)"
     enabled = {"react": "react_voice_enabled", "remind": "remind_voice_enabled"}.get(kind, "voice_agent_enabled")
     if not cfg[enabled]:
         return {"react": "reactivation voice agent off", "remind": "reminder voice agent off"}.get(kind, "voice agent off")

@@ -98,6 +98,10 @@ SECTION_SERVICES = {
     "current_marketing": ["paid_ads", "social_media", "funnel"],
 }
 
+LEAD_CALL_AI = "Our AI calls new leads for us (recommended)"
+LEAD_CALL_SELF = ("I'll call every new lead myself within 24 hours. I understand that if I miss a call "
+                  "window, the guarantee no longer applies")
+
 # Extra intake questions (not already in the Get Started questionnaire).
 # `services`: shown only when one of these is checked. `type`: choice
 # (single pick), multi (checkboxes) or text.
@@ -116,6 +120,12 @@ INTAKE_QUESTIONS = [
     {"key": "offers_notes", "type": "text", "services": None, "optional": True, "multiline": True,
      "label": "Any other offer you'd be open to, or anything that's off-limits? (optional)",
      "placeholder": "e.g. Fine with a free screen, but no discounts on packages"},
+    # Who makes the first call to a new lead (Dylan, 2026-12-30). Only asked when the AI booking
+    # agent (texts + calls) is ticked. Picking the second option turns the AI first call off and
+    # starts the 24h call log in the portal (self_call.py); a lead not called in 24h forfeits the guarantee.
+    {"key": "lead_calls", "type": "choice", "services": ["ai_voice"],
+     "label": "Who should make the first phone call to each new lead?",
+     "options": [LEAD_CALL_AI, LEAD_CALL_SELF]},
     {"key": "meta_assets", "type": "multi", "services": META,
      "label": "Which of these do you already have?",
      "options": ["Facebook business Page", "Instagram account", "Meta (Facebook) ad account",
@@ -158,6 +168,8 @@ def clean_answers(services: list[str], answers: dict) -> dict:
         if q.get("show_if") and answers.get(q["show_if"][0]) != q["show_if"][1]:
             continue
         v = answers.get(q["key"])
+        if q["type"] == "choice" and q.get("options") and v not in q["options"]:
+            continue
         if q["type"] == "multi":
             v = [o for o in (v or []) if o in q["options"]]
         else:

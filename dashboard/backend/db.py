@@ -521,6 +521,15 @@ async def _create_schema(pool: asyncpg.Pool):
             ALTER TABLE todos ADD COLUMN IF NOT EXISTS description TEXT;
             ALTER TABLE sops ADD COLUMN IF NOT EXISTS doc_type TEXT NOT NULL DEFAULT 'sop';
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS tags TEXT[] NOT NULL DEFAULT '{}';
+            -- Clinic calls its own new leads (self_call.py, 2026-12-30)
+            ALTER TABLE clients ADD COLUMN IF NOT EXISTS lead_call_mode TEXT NOT NULL DEFAULT 'ai';
+            ALTER TABLE clients ADD COLUMN IF NOT EXISTS lead_call_mode_since TIMESTAMPTZ;
+            ALTER TABLE clients ADD COLUMN IF NOT EXISTS guarantee_forfeited_at TIMESTAMPTZ;
+            ALTER TABLE clients ADD COLUMN IF NOT EXISTS guarantee_forfeit_reason TEXT;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS first_called_at TIMESTAMPTZ;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS first_call_outcome TEXT;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS self_call_warned_at TIMESTAMPTZ;
+            ALTER TABLE contacts ADD COLUMN IF NOT EXISTS forfeit_counted_at TIMESTAMPTZ;
             ALTER TABLE contacts ADD COLUMN IF NOT EXISTS follow_up_at TIMESTAMPTZ;
             ALTER TABLE sops ADD COLUMN IF NOT EXISTS file_name TEXT;
             ALTER TABLE sops ADD COLUMN IF NOT EXISTS file_type TEXT;

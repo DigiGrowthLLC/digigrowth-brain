@@ -100,9 +100,12 @@ Goal: raise show rate for client leads. Code: `reminder_calls.py` (job every 5 m
 - **To go live for a client** (all human-gated): set the Facebook Leads Agent context, Sync reminder agent, test-call +17542485326, then turn `remind_voice_enabled` on. No Agents-tab UI yet (API/config only).
 - Evidence: SMS reminders reduce no-shows (meta-analysis PubMed 22091980); no study found for reply-to-confirm or call-the-non-confirmers, so this is a hypothesis; compare show rate holdout vs called.
 
-## Portal first-login: AI calls vs I'll call myself (SPEC, not built, 2026-12-30)
+## Portal first-login: AI calls vs I'll call myself (BUILT 2026-12-30, not yet deployed)
 
-Clinic chooses at first portal login: **AI calls new leads (default)** or **I'll call every new lead myself within 24h**. Self-call = the voice agent is off for that client and the portal logs each lead call (click-to-call via the browser dialer, or mark called) with a 24h timer per lead. A lead not called within 24h is flagged `guarantee_forfeit` and excluded from the guarantee count. The 24h clock is the first-lead call only (Dylan, 2026-12-30); reminder calls stay AI.
+Intake question `lead_calls` (`client_services.py`, only when the AI booking agent is ticked, required): "Our AI calls new leads for us (recommended)" or "I'll call every new lead myself within 24 hours. I understand that if I miss a call window, the guarantee no longer applies". Submit calls `self_call.apply_intake_choice` -> `clients.lead_call_mode` (`ai`/`self`) + `lead_call_mode_since`, and a To-Do for Dylan.
+- **Self mode:** `client_voice_agent._ready("ads")` returns "the clinic calls new leads itself", so no AI first call (text agent unchanged; reactivation + reminder voice agents unchanged). Portal card `LeadCallsCard` (Dashboard + Leads tabs, `ClientPortal.jsx`) lists new leads (contacts.lead_source `meta_form`/`funnel`, after `lead_call_mode_since`, not Unqualified/DNC/test phones) with a 24h countdown; buttons Spoke / Left voicemail / No answer all count as a call placed (`contacts.first_called_at`). Routes `GET /portal-api/{token}/lead-calls`, `POST .../lead-calls/{contact_id}/called`.
+- **Deadline:** `self_call.process_due` (every 15 min): To-Do for Dylan at 4h left; a lead not called within 24h (or called after it) sets `clients.guarantee_forfeited_at` + reason and a To-Do, counted once per lead (`contacts.forfeit_counted_at`) so a cleared forfeit sticks. The portal tells the clinic plainly. Dylan can flip the mode or clear a forfeit he decides to honor: `PUT /clients/{id}/self-call` `{"mode": "ai"|"self", "clear_forfeit": true}`; `GET` returns the log.
+- Self-reported: we can't see the clinic's own calls. The client's own number isn't used. Tests: `tests/test_self_call.py`.
 
 ## Funnel VSL (SPEC, not built, 2026-12-30)
 

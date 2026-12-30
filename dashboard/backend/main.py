@@ -30,6 +30,7 @@ import call_reminders
 import cancel_sequence
 import client_appointment_reminders
 import reminder_calls
+import self_call
 import client_ai_lessons
 import client_appointment_sequence
 import client_followup_sequence
@@ -488,6 +489,14 @@ async def lifespan(app: FastAPI):
         IntervalTrigger(minutes=5),
         id="client-appointment-reminders",
         replace_existing=True,
+    )
+    scheduler.add_job(
+        self_call.process_due,
+        IntervalTrigger(minutes=15),
+        id="self-call-deadlines",
+        replace_existing=True,
+        coalesce=True,
+        max_instances=1,
     )
     scheduler.add_job(
         reminder_calls.process_due,

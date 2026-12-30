@@ -291,6 +291,30 @@ async def set_setup_package(client_id: int, body: dict):
     return await setup_steps.status(client_id)
 
 
+@router.get("/clients/{client_id}/self-call")
+async def self_call_status(client_id: int):
+    import self_call
+    return await self_call.summary(client_id)
+
+
+@router.put("/clients/{client_id}/self-call")
+async def self_call_set(client_id: int, body: dict):
+    """Dylan: switch a client's first-call mode (ai/self) or clear a guarantee forfeit he decides to honor."""
+    pool = await get_pool()
+    async with pool.acquire() as conn:
+        if body.get("mode") in ("ai", "self"):
+            await conn.execute(
+                """UPDATE clients SET lead_call_mode = $2,
+                       lead_call_mode_since = CASE WHEN $2 = 'self' AND lead_call_mode <> 'self' THEN now()
+                                                   WHEN $2 = 'ai' THEN NULL ELSE lead_call_mode_since END WHERE id = $1""",
+                client_id, body["mode"])
+        if body.get("clear_forfeit"):
+            await conn.execute(
+                "UPDATE clients SET guarantee_forfeited_at = NULL, guarantee_forfeit_reason = NULL WHERE id = $1", client_id)
+    import self_call
+    return await self_call.summary(client_id)
+
+
 @router.get("/client-services")
 async def list_client_services():
     import client_services
