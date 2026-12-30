@@ -147,3 +147,10 @@ available — ranking/traffic notes. See `context/seo-keywords.md` for pillar de
   2026-10-16), own web search (Goldman Sachs 2026 small business survey: 76% use AI, 14% fully
   integrated; taken from search results, source page blocked by sandbox) — 2026-12-23 — pending
   approval (draft pushed to `content-agent/pending_approvals/blog-2026-12-23.json` on `main`)
+- "They Booked. Here's How to Make Sure They Show Up" (slug: ai-onboarding-flow-reduces-no-shows) —
+  pillar: Lead Follow-Up & Automation — topic: rotation #20 (AI onboarding flow that reduces
+  no-shows; #19 skipped, used 2026-09-02; "by 30%" claim dropped, no source found), research cache
+  stale (dated 2026-10-16), own web search (BMJ Open 2016 review of text notifications; hospital A/B
+  test of reminder wording, 21.1% vs 14.2% no-shows; both taken from search results, source pages
+  blocked by sandbox) — 2026-12-30 — pending approval (draft pushed to
+  `content-agent/pending_approvals/blog-2026-12-30.json` on `main`)
