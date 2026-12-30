@@ -29,7 +29,10 @@ def test_self_option_tells_them_the_guarantee_is_lost_if_they_miss():
 
 def test_intake_asks_only_when_the_ai_agent_is_ticked_and_requires_an_answer():
     q = next(q for q in cs.INTAKE_QUESTIONS if q["key"] == "lead_calls")
-    assert q["services"] == ["ai_voice"] and not q.get("optional") and q["type"] == "choice"
+    assert set(q["services"]) == {"ai_agent", "ai_voice"} and not q.get("optional") and q["type"] == "choice"
+    # The portal form tests the TICKED choice ids; the backend tests the expanded services. Both must show it.
+    assert cs.applies(q["services"], cs.expand(["ai_agent"])) and cs.applies(q["services"], ["ai_agent"])
+    assert not cs.applies(q["services"], cs.expand(["followup"]))
     assert cs.clean_answers(["ai_voice"], {"lead_calls": cs.LEAD_CALL_SELF}) == {"lead_calls": cs.LEAD_CALL_SELF}
     assert cs.clean_answers(["ai_voice"], {"lead_calls": "something else"}) == {}
     assert cs.clean_answers(["followup"], {"lead_calls": cs.LEAD_CALL_SELF}) == {}

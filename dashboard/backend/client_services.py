@@ -123,7 +123,7 @@ INTAKE_QUESTIONS = [
     # Who makes the first call to a new lead (Dylan, 2026-12-30). Only asked when the AI booking
     # agent (texts + calls) is ticked. Picking the second option turns the AI first call off and
     # starts the 24h call log in the portal (self_call.py); a lead not called in 24h forfeits the guarantee.
-    {"key": "lead_calls", "type": "choice", "services": ["ai_voice"],
+    {"key": "lead_calls", "type": "choice", "services": ["ai_agent", "ai_voice"],  # ai_agent = the portal's ticked choice id, ai_voice = its expanded service
      "label": "Who should make the first phone call to each new lead?",
      "options": [LEAD_CALL_AI, LEAD_CALL_SELF]},
     {"key": "meta_assets", "type": "multi", "services": META,
