@@ -62,6 +62,7 @@ import anthropic
 import client_sms
 import portal_links
 import context_gen
+import funnel_layout
 import guide_autocheck
 from db import get_pool
 
@@ -760,7 +761,7 @@ def _adapt_blueprint_funnel(doc: str, book_url: str, business: str) -> str:
     doc = re.sub(r"html\{scrollbar-width:none\}|html::-webkit-scrollbar\{display:none\}", "", doc)
     if "<title>" not in doc:
         doc = doc.replace("<head>", f"<head><title>{escape(business)}</title>", 1)
-    return doc
+    return funnel_layout.apply(doc)  # default layout, see funnel_layout.py
 
 
 async def _step_landing_page(client_id: int, ctx: dict) -> tuple[str, str]:

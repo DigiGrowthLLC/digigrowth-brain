@@ -415,6 +415,10 @@ def main():
 
     funnel_d = (d.get("funnel") or {}) if has_funnel else {}
     funnel_doc = (base / funnel_d["html_file"]).read_text(encoding="utf-8") if has_funnel else ""
+    if funnel_doc:  # default funnel layout (dashboard/backend/funnel_layout.py), same as the live funnels
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dashboard" / "backend"))
+        import funnel_layout
+        funnel_doc = funnel_layout.apply(funnel_doc)
 
     # Generic funnel VSL (Dylan, 2026-12-30): the video REPLACES the funnel's hero photo (the `.pic` block), the
     # way a client's live funnel works (dashboard/backend/funnel_vsl.py). One sample video for every prospect,

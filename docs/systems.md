@@ -130,3 +130,7 @@ Files: `lead_call_bridge.py`, `lead_call_alerts.py`, `routers/lead_call.py`, `Le
 - Webhooks `/webhooks/lead-call/{clinic-answered,done,status}` (session id + token, no Twilio signature check, same as the voice agent webhooks).
 - OS board: on-time %, avg hours to first call, verified vs self-reported attempts, missed + at-risk leads, green/amber/red.
 - Go-live: deploy, then with a test clinic in self mode (+17542485326) do one Call end to end and check the log row + texts, before any real client.
+
+
+## Default funnel layout (2026-12-30)
+`dashboard/backend/funnel_layout.py` — Pinnacle's approved layout is the default for every blueprint-derived funnel. `apply(html, label, bullets, trust, limited_time)` swaps each price-anchor `.deal` block (was/save/spots) for an offer card with an orange "Limited time offer" bar, price, visit name and checklist; centers the hero on phones; restyles the phone sticky footer (dark bar, normal-size button); makes the desktop hero button full card width with a soft pulse. Called from `client_autosetup._adapt_blueprint_funnel` (live funnels) and `design-agent/tools/build_blueprint.py` (blueprint preview). Idempotent via a marker. `limited_time=False` drops the bar (Pinnacle's rule is no scarcity; Dylan chose to show "limited time" there anyway, no end date, so keep the claim honest). Pinnacle's live page was edited by hand via html-edit (DB only), not regenerated.
