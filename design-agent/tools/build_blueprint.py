@@ -105,6 +105,57 @@ CALC_HTML = """    <div class="stats">{stats}</div>
     </div>
 """
 
+# Show-up system section + "call leads yourself" option (Dylan 2026-12-31). Generic copy for every prospect;
+# "showup": {...} / "voice": {"self_call": {...}} in the json override any key, false hides the block.
+# Facts match dashboard/backend: reminder_calls.py (confirm call 3-20h out, reply C), previsit_video.py,
+# client_appointment_reminders.py (24h / 6h / 1h), self_call.py (24h first call, 3 attempts in 7 days).
+DEFAULT_SHOWUP = {
+    "headline": "A *gold-standard* show-up system",
+    "intro": "Booking the visit is half the job. This gets them into the chair.",
+    "keys": [{"big": "6 touches", "small": "text, video and call before every visit"},
+             {"big": "1 reply", "small": "is all it takes to confirm"},
+             {"big": "2 hours out", "small": "an unconfirmed visit is flagged"}],
+    "steps": [
+        {"t": "Booked", "title": "Instant confirmation", "text": "A text the second they book, with the video and a link to move the visit."},
+        {"t": "Same day", "title": "Pre-visit video", "text": "They meet the PT before the visit. We see who watched."},
+        {"t": "24 hours before", "title": "Text, reply C", "text": "One word confirms. The video link drops once they have watched it."},
+        {"t": "3 to 20 hours before", "title": "AI confirm call", "text": "No reply? The voice agent rings, confirms the time, and can move it on the spot."},
+        {"t": "6 and 1 hours before", "title": "Final nudges", "text": "Short texts with the time and a one-tap reschedule link."},
+        {"t": "Still unconfirmed", "title": "Flagged early", "text": "Two hours out with no confirm, or a can't-make-it, and we flag it so the slot can be saved or refilled.", "sms": True},
+    ],
+    "video_title": "Pre-visit video",
+    "video_when": "with the confirmation text and the 24-hour reminder",
+    "video_caption": "Meet your PT before you walk in",
+    "video_note": "A short video of your PT, cut from your real footage and photos, so a first-timer knows the person and the plan before they walk in. Drafted from your own details and approved by you before any patient sees it.",
+    "thread_title": "The reminder texts",
+    "thread_when": "from the moment they book",
+    "thread": [
+        {"from": "practice", "text": "Hi Jordan, you're booked with {short} for Tuesday at 9:00 AM. Watch this short video so you know what to expect: [link]"},
+        {"from": "event", "text": "Next day, 24 hours before"},
+        {"from": "practice", "text": "Reminder: your visit with {short} is tomorrow at 9:00 AM. Reply C to confirm."},
+        {"from": "lead", "text": "C"},
+        {"from": "practice", "text": "Thanks Jordan, you're confirmed. See you tomorrow."},
+        {"from": "event", "text": "No reply? The AI voice agent calls to confirm"},
+    ],
+}
+
+DEFAULT_SELF_CALL = {
+    "ai_tag": "Default",
+    "ai_title": "The AI voice agent calls every lead",
+    "ai_text": "New leads get a call within minutes, a redial and a voicemail if they miss it, then a text. Nothing for your team to run.",
+    "ai_points": ["Calls within about 3 minutes, even at 9pm", "Redials, leaves a voicemail, then texts", "Books the visit straight onto your calendar"],
+    "ai_fine": "Runs on its own. If they do not pick up, the text agent takes over.",
+    "own_tag": "Your choice",
+    "own_title": "Rather make the calls yourself?",
+    "own_text": "Some clinics do not want to hand the first conversation to an AI, and that is fair. The first call is where trust starts. Pick this and your team makes every lead call in their own voice.",
+    "own_req_title": "What it takes",
+    "own_reqs": ["The first call within 24 hours of every new lead",
+                 "At least 3 call attempts within 7 days, picked up or not",
+                 "One tap per attempt in your portal: Spoke, Left voicemail or No answer",
+                 "Miss either window and the guarantee no longer applies to that lead"],
+    "own_fine": "The text agent, reactivation and show-up system still run for you either way.",
+}
+
 TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / "references" / "blueprint-template.html"
 DEFAULT_ASSETS = pathlib.Path(__file__).resolve().parent.parent / "references" / "default-assets"
 
@@ -370,6 +421,39 @@ def main():
                       f'<button type="button" class="vd-btn" id="vdBtn">{icon("call")}Call me now</button>'
                       f'<div class="vd-note">Uses your microphone. Booking is simulated: nothing hits a calendar.</div></div>')
 
+    # Show-up system (Dylan 2026-12-31): reminders, pre-visit video, confirm call. Growth package by default.
+    showup_d = d.get("showup") if "showup" in d else (DEFAULT_SHOWUP if growth else None)
+    if showup_d:
+        showup_d = {**DEFAULT_SHOWUP, **showup_d}
+    showup_steps = showup_cards = ""
+    if showup_d:
+        short = d.get("business_short") or d.get("business") or "Your Practice"
+        showup_steps = "".join(
+            f'<div class="vs{" hand" if st.get("sms") else ""}"><div class="dot2">{i + 1}</div><div><div class="t">{esc(st.get("t"))}</div>'
+            f'<h4>{esc(st["title"])}</h4><p>{esc(st["text"])}</p></div></div>' for i, st in enumerate(showup_d["steps"]))
+        thread = [{**m, "text": m["text"].replace("{short}", short)} for m in showup_d["thread"]]
+        showup_cards = (
+            f'<div class="rc card reveal"><div class="lab"><span class="ib">{icon("clock")}</span>{esc(showup_d["video_title"])}</div>'
+            f'<div class="trig"><span class="k">SENT</span>{esc(showup_d["video_when"])}</div>'
+            f'<div class="pv"><div class="pv-scr"><div class="pv-play"></div><div class="pv-cap">{esc(showup_d["video_caption"])}</div></div></div>'
+            f'<p class="pv-note">{esc(showup_d["video_note"])}</p></div>'
+            f'<div class="rc card reveal su-thread"><div class="lab"><span class="ib amb">{icon("message")}</span>{esc(showup_d["thread_title"])}</div>'
+            f'<div class="trig"><span class="k">SEND</span>{esc(showup_d["thread_when"])}</div>{sms_bubbles(thread, "show-up texts")}</div>')
+
+    # "Rather call leads yourself?" next to the AI voice agent (self_call.py: 24h first call, 3 attempts in 7 days).
+    sc = (voice_d or {}).get("self_call", True)
+    voice_options = ""
+    if voice_d and sc is not False:
+        sc = {**DEFAULT_SELF_CALL, **(sc if isinstance(sc, dict) else {})}
+        chk = lambda pts: "".join(f'<li><span class="ck">{icon("check")}</span><span>{esc(x)}</span></li>' for x in pts)
+        voice_options = (
+            '<div class="vopt">'
+            f'<div class="vo pick card reveal"><div class="tg">{esc(sc["ai_tag"])}</div><h4>{esc(sc["ai_title"])}</h4>'
+            f'<p>{esc(sc["ai_text"])}</p><ul>{chk(sc["ai_points"])}</ul><div class="fine">{esc(sc["ai_fine"])}</div></div>'
+            f'<div class="vo own card reveal"><div class="tg">{esc(sc["own_tag"])}</div><h4>{esc(sc["own_title"])}</h4>'
+            f'<p>{esc(sc["own_text"])}</p><div class="req-h">{esc(sc["own_req_title"])}</div><ul>{chk(sc["own_reqs"])}</ul>'
+            f'<div class="fine">{esc(sc["own_fine"])}</div></div></div>')
+
     soc_defaults = ["grid", "message", "usercheck"]
     social_cards = "".join(
         f'<div class="card reveal"><div class="top"><span class="ib">{pick_icon(c.get("icon"), soc_defaults[i % 3])}</span>'
@@ -416,7 +500,7 @@ def main():
     funnel_d = (d.get("funnel") or {}) if has_funnel else {}
     funnel_doc = (base / funnel_d["html_file"]).read_text(encoding="utf-8") if has_funnel else ""
     if funnel_doc:  # default funnel layout (dashboard/backend/funnel_layout.py), same as the live funnels
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dashboard" / "backend"))
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "dashboard" / "backend"))
         import funnel_layout
         funnel_doc = funnel_layout.apply(funnel_doc)
 
@@ -564,10 +648,13 @@ def main():
         extra = blurbs[len(steps)] if len(blurbs) > len(steps) else "Your team marks every visit in the portal: did they show, did they become a patient, which package. That sharpens the ads, and a Google review campaign asks happy patients for a review."
         blurbs = list(blurbs[:len(steps)]) + [extra]
         steps = steps + [("outcomes", "chart", "grn", "Every visit tracked, reviews asked", "win review")]
+    if showup_d:  # its own default blurb, like outcomes; sorted after the agent steps below
+        blurbs = list(blurbs[:len(steps) - (1 if outcomes_html else 0)]) + ["Reminder texts, a pre-visit video and an AI confirm call get booked patients to show up."] + list(blurbs[len(steps) - (1 if outcomes_html else 0):])
+        steps = steps[:len(steps) - (1 if outcomes_html else 0)] + [("showup", "calendar", "", "A show-up system fills the chair", "agent booked")] + steps[len(steps) - (1 if outcomes_html else 0):]
     # Prospect-journey order (Dylan 2026-12-09): every lead source first (ads + funnel, social, reactivation),
     # then the agent (text, voice), then outcomes.
     blurbs = list(blurbs) + [""] * (len(steps) - len(blurbs))
-    order = ["ads", "funnel", "social", "reactivation", "voice", "agent", "outcomes"]
+    order = ["ads", "funnel", "social", "reactivation", "voice", "agent", "showup", "outcomes"]
     paired = sorted(zip(steps, blurbs), key=lambda sb: order.index(sb[0][0]) if sb[0][0] in order else 99)
     steps = [sb[0] for sb in paired]; blurbs = [sb[1] for sb in paired]
     map_steps = "".join(
@@ -578,7 +665,7 @@ def main():
     # Sections present, in page order; numbered 01.. after the 00 overview.
     math_d = d.get("math")
     present = ((["ads"] if growth else []) + (["funnel"] if has_funnel else []) + ["agent"]
-               + (["voice"] if voice_d else []) + ["reactivation"]  # recovery lives inside it (Dylan 2026-11-22)
+               + (["voice"] if voice_d else []) + (["showup"] if showup_d else []) + ["reactivation"]  # recovery lives inside it (Dylan 2026-11-22)
                + (["social"] if social_d else []) + (["outcomes"] if outcomes_html else [])
                + (["results"] if results_d else [])
                + (["math"] if math_d else []) + (["guarantee"] if growth else ["included"]))
@@ -707,12 +794,12 @@ def main():
         return '<div class="keys reveal">' + "".join(
             f'<div class="key{" amb" if amb else ""}"><b>{esc(k["big"])}</b><span>{esc(k["small"])}</span></div>' for k in lst) + "</div>"
 
-    nav_names = {"ads": "Ads", "funnel": funnel_d.get("label") or "Funnel", "agent": "Text agent", "voice": "Voice agent",
+    nav_names = {"ads": "Ads", "funnel": funnel_d.get("label") or "Funnel", "agent": "Text agent", "voice": "Voice agent", "showup": "Show-up system",
                  "reactivation": "Reactivation + follow-up", "social": "Social", "outcomes": "Outcomes + reviews", "results": "Results",
                  "math": (math_d or {}).get("label") or "The math", "guarantee": "Guarantee", "included": "Package"}
     # Section selector band between the hero and section 00 (Dylan 2026-11-22): full-width, every section with
     # its page number, each a link. Replaced the plan-at-a-glance row and the offer strip.
-    bar_icons = {"engine": "grid", "ads": "megaphone", "funnel": "funnel", "agent": "message", "voice": "call",
+    bar_icons = {"engine": "grid", "ads": "megaphone", "funnel": "funnel", "agent": "message", "voice": "call", "showup": "calendar",
                  "reactivation": "refresh", "social": "instagram", "outcomes": "star", "results": "chart", "math": "chart",
                  "guarantee": "shield", "included": "card"}
     bar_names = {**nav_names, "reactivation": "Reactivation", "outcomes": "Outcomes"}
@@ -812,7 +899,9 @@ def main():
         "VOICE_POINTS": li((voice_d or {}).get("points") or []),
         "VOICE_FLOW_TITLE": esc((voice_d or {}).get("flow_title") or "New Meta lead"),
         "VOICE_FLOW_SUB": esc((voice_d or {}).get("flow_sub") or "voice + SMS, one handoff"),
-        "VOICE_STEPS_HTML": voice_steps,
+        "VOICE_STEPS_HTML": voice_steps, "VOICE_OPTIONS_HTML": voice_options,
+        "SHOWUP_HEADLINE": rich((showup_d or {}).get("headline")), "SHOWUP_INTRO": esc((showup_d or {}).get("intro")),
+        "KEYS_SHOWUP": keys_html((showup_d or {}).get("keys")), "SHOWUP_STEPS_HTML": showup_steps, "SHOWUP_CARDS_HTML": showup_cards,
         "SOCIAL_HEADLINE": rich((social_d or {}).get("headline")), "SOCIAL_INTRO": esc((social_d or {}).get("intro")),
         "SOCIAL_CARDS_HTML": social_cards, "SOCIAL_GRID_HTML": "".join(grid),
         "SOCIAL_HANDLE": esc((social_d or {}).get("handle") or short),
@@ -834,7 +923,7 @@ def main():
 
     page = TEMPLATE.read_text(encoding="utf-8")
     # Drop the sections this package doesn't include, keep the rest unwrapped.
-    for sid in ("ads", "funnel", "voice", "social", "outcomes", "results", "math", "guarantee", "included"):
+    for sid in ("ads", "funnel", "voice", "showup", "social", "outcomes", "results", "math", "guarantee", "included"):
         keep = sid in present
         page = re.sub(rf"<!--BLOCK:{sid}-->(.*?)<!--/BLOCK:{sid}-->", (lambda m: m.group(1)) if keep else "",
                       page, flags=re.S)
