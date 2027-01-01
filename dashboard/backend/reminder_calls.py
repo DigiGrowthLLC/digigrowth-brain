@@ -5,7 +5,7 @@ A booked patient is "confirmed" when they reply C / yes to the 24h reminder text
 reminder call (confirm_visit). An appointment that is still unconfirmed 20h to 3h
 before the visit gets ONE queued call sequence from the third Retell agent kind
 'remind' (client_voice_agent): attempt 1 now, attempt 2 about 6h before the visit
-if nobody picked up. Anyone still unconfirmed 2h before the visit, or who said
+if nobody picked up. Anyone still unconfirmed 3h before the visit, or who said
 they can't make it, lands on Dylan's To-Do as an at-risk visit.
 
 Gates: the client's remind_voice_enabled switch; call consent (Meta consent line,
@@ -29,7 +29,7 @@ CALL_FROM = timedelta(hours=20)     # start calling once the visit is this close
 CALL_UNTIL = timedelta(hours=3)     # ...and stop queueing new sequences inside this
 STOP_WITHIN = timedelta(minutes=45)  # never dial this close to the visit
 SECOND_CALL_BEFORE = timedelta(hours=6)
-RISK_WITHIN = timedelta(hours=2)
+RISK_WITHIN = timedelta(hours=3)    # Dylan 2026-12-31: flag at 3h (was 2h)
 MIN_AGE = timedelta(hours=3)        # a booking made minutes ago doesn't need a call
 HOLDOUT_MOD = 5                     # same 20% holdout as previsit_video
 
@@ -275,7 +275,7 @@ async def process_due() -> None:
                 called = await conn.fetchval(
                     "SELECT 1 FROM client_voice_calls WHERE appointment_id = $1 AND agent_kind = 'remind' "
                     "AND status IN ('done', 'ringing', 'in_progress') LIMIT 1", r["id"])
-                await _flag_at_risk(conn, r["id"], "Still unconfirmed 2 hours before the visit"
+                await _flag_at_risk(conn, r["id"], "Still unconfirmed 3 hours before the visit"
                                     + (" after the confirm call" if called else " (no call was made)"))
     except Exception as e:
         print(f"[reminder_calls] process_due failed: {e}", flush=True)

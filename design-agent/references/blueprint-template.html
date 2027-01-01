@@ -548,7 +548,14 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
 .su-tag { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1a1205; background: linear-gradient(90deg, #f5c451, #f5a524); vertical-align: middle; }
 .su-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 56px; align-items: start; }
 .pv { display: grid; place-items: center; padding: 6px 0 4px; }
-.pv-scr { position: relative; width: 190px; aspect-ratio: 9/16; border-radius: 22px; border: 2px solid var(--line2); background: radial-gradient(ellipse at 50% 30%, rgba(52,211,153,.28), transparent 65%), linear-gradient(180deg, #14224a, #0a1130); display: grid; place-items: center; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.pv-scr { position: relative; width: 230px; aspect-ratio: 9/16; border-radius: 22px; border: 2px solid var(--line2); background: radial-gradient(ellipse at 50% 30%, rgba(52,211,153,.28), transparent 65%), linear-gradient(180deg, #14224a, #0a1130); display: grid; place-items: center; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.pv-scr video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 20px; background: #000; }
+.pv-tag { position: absolute; left: 10px; top: 10px; z-index: 2; background: rgba(0,0,0,.65); color: #fff; font: 600 11px Inter, sans-serif; padding: 4px 9px; border-radius: 99px; pointer-events: none; }
+.pv-ben { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; }
+.pv-ben li { display: flex; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.pv-ben li b { color: var(--ink); font-weight: 600; }
+.pv-ben li .ck { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--green); }
+.pv-ben li .ck svg { width: 100%; height: 100%; }
 .pv-play { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.55); position: relative; }
 .pv-play::after { content: ""; position: absolute; left: 21px; top: 15px; border-left: 17px solid #fff; border-top: 11px solid transparent; border-bottom: 11px solid transparent; }
 .pv-cap { position: absolute; left: 14px; right: 14px; bottom: 16px; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.3; }
@@ -570,6 +577,34 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
 .vopt .vo.own li .ck { color: var(--amber); }
 .vopt .vo li .ck svg { width: 100%; height: 100%; }
 .vopt .vo .fine { margin-top: auto; padding-top: 16px; font-size: 13px; color: var(--dim); }
+
+/* closing pitch (Dylan 2026-12-31): written, not drawn */
+.pitch-head { margin-bottom: 8px; }
+.pitch-prose { max-width: 780px; margin-top: 36px; }
+.pitch-prose p { margin: 0 0 22px; font-size: 19px; line-height: 1.6; color: var(--muted); }
+.pitch-prose.lede p { font-size: 22px; line-height: 1.5; color: var(--ink); }
+.pitch-prose b { color: var(--ink); font-weight: 600; }
+.chain { margin: 14px 0 36px; display: grid; gap: 16px; }
+.chain .row { padding: 22px 22px 24px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+.chain .row.us { border-color: rgba(52,211,153,.4); background: radial-gradient(ellipse at 0% 0%, rgba(52,211,153,.10), transparent 60%), var(--card); }
+.chain .rl { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--amber); margin-bottom: 16px; }
+.chain .row.us .rl { color: var(--green); }
+.chain .links { display: flex; align-items: center; }
+.chain .lk { flex: 1 1 0; min-width: 0; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.25; padding: 13px 8px; border-radius: 10px; border: 1px solid var(--line2); background: rgba(255,255,255,.03); }
+.chain .row.was .lk { border-style: dashed; color: var(--muted); }
+.chain .row.us .lk { border-color: rgba(52,211,153,.5); }
+.chain .cn { flex: 0 0 26px; height: 2px; position: relative; background: var(--green); }
+.chain .row.was .cn { background: repeating-linear-gradient(90deg, rgba(245,165,36,.8) 0 4px, transparent 4px 8px); }
+.chain .row.was .cn.brk { background: none; }
+.chain .row.was .cn.brk::after { content: "\2715"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #ef4444; font-size: 15px; font-weight: 700; background: var(--card); padding: 0 2px; }
+.chain .cap { margin: 16px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+@media (max-width: 900px) {
+  .chain .links { flex-direction: column; align-items: stretch; }
+  .chain .cn { flex: 0 0 18px; width: 2px; height: 18px; align-self: center; }
+  .chain .row.was .cn { background: repeating-linear-gradient(180deg, rgba(245,165,36,.8) 0 4px, transparent 4px 8px); }
+  .chain .row.was .cn.brk { background: none; }
+}
+.pitch-sub { margin: 48px 0 20px; font: 600 clamp(22px, 2.6vw, 30px)/1.2 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.02em; color: var(--ink); }
 
 .reveal { opacity: 0; transform: translateY(20px); transition: opacity .7s ease, transform .7s ease; }
 .reveal.in { opacity: 1; transform: none; }
@@ -901,9 +936,10 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; padding
 
 <!--BLOCK:guarantee--><section id="guarantee">
   <div class="wrap">
+    {{PITCH_HTML}}
     <div class="guar reveal">
       <div class="seal" aria-hidden="true"><svg viewBox="0 0 160 160"><defs><path id="sealc" d="M80,80 m-64,0 a64,64 0 1,1 128,0 a64,64 0 1,1 -128,0"/></defs><circle cx="80" cy="80" r="76" fill="none" stroke="currentColor" stroke-opacity=".35"/><circle cx="80" cy="80" r="50" fill="none" stroke="currentColor" stroke-opacity=".35"/><text font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" letter-spacing="3.2" fill="currentColor"><textPath href="#sealc">GUARANTEED · NEW VISITS · FIRST 30 DAYS · </textPath></text></svg><div class="mid"><div>7<small>MINIMUM</small></div></div></div>
-      <div class="idx"><span class="n">{{IDX_GUARANTEE}}</span><span class="ln"></span>The guarantee</div>
+      <div class="idx">{{GUAR_IDX}}<span class="ln"></span>The guarantee</div>
       <h2><span class="grad">10-15 new patient visits</span> within your first 30 days, guaranteed.</h2>
       <p class="lead">{{CLOSE_INTRO}}</p>
       <div class="gnums">

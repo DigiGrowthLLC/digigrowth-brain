@@ -113,20 +113,26 @@ DEFAULT_SHOWUP = {
     "headline": "A *gold-standard* show-up system",
     "intro": "Booking the visit is half the job. This gets them into the chair.",
     "keys": [{"big": "6 touches", "small": "text, video and call before every visit"},
-             {"big": "1 reply", "small": "is all it takes to confirm"},
-             {"big": "2 hours out", "small": "an unconfirmed visit is flagged"}],
+             {"big": "No chasing", "small": "Visits confirm automatically, so you don't waste your time on no-shows and canceled appointments"},
+             {"big": "3 channels", "small": "text, video and a live AI call, on every visit"}],
     "steps": [
         {"t": "Booked", "title": "Instant confirmation", "text": "A text the second they book, with the video and a link to move the visit."},
         {"t": "Same day", "title": "Pre-visit video", "text": "They meet the PT before the visit. We see who watched."},
         {"t": "24 hours before", "title": "Text, reply C", "text": "One word confirms. The video link drops once they have watched it."},
         {"t": "3 to 20 hours before", "title": "AI confirm call", "text": "No reply? The voice agent rings, confirms the time, and can move it on the spot."},
         {"t": "6 and 1 hours before", "title": "Final nudges", "text": "Short texts with the time and a one-tap reschedule link."},
-        {"t": "Still unconfirmed", "title": "Flagged early", "text": "Two hours out with no confirm, or a can't-make-it, and we flag it so the slot can be saved or refilled.", "sms": True},
+        {"t": "3 hours before", "title": "Flagged early", "text": "Three hours out with no confirm, or a can't-make-it, and we flag it so the slot can be saved or refilled.", "sms": True},
     ],
     "video_title": "Pre-visit video",
     "video_when": "with the confirmation text and the 24-hour reminder",
     "video_caption": "Meet your PT before you walk in",
-    "video_note": "A short video of your PT, cut from your real footage and photos, so a first-timer knows the person and the plan before they walk in. Drafted from your own details and approved by you before any patient sees it.",
+    "video_note": "A short video of your PT, cut from your real footage and photos, approved by you before any patient sees it. The patient meets you before day one.",
+    "video_benefits": [
+        {"b": "Commitment goes up", "t": "They have already spent time with you and pictured the visit, so they are far more likely to keep it."},
+        {"b": "An easier close", "t": "They walk in warm. Trust is built and the questions are answered, so the plan of care is a conversation, not a pitch."},
+        {"b": "A better first visit", "t": "They know what to expect, so less nerves and less time explaining how it works."},
+        {"b": "Proof, not a promise", "t": "A share of bookings skip the video on purpose, so you can compare show rates yourself."},
+    ],
     "thread_title": "The reminder texts",
     "thread_when": "from the moment they book",
     "thread": [
@@ -154,6 +160,29 @@ DEFAULT_SELF_CALL = {
                  "One tap per attempt in your portal: Spoke, Left voicemail or No answer",
                  "Miss either window and the guarantee no longer applies to that lead"],
     "own_fine": "The text agent, reactivation and show-up system still run for you either way.",
+}
+
+# Closing pitch above the guarantee (Dylan 2026-12-31): we control the whole patient journey, every step tuned to
+# convert and to save the clinic time; that control is what makes cold outreach and ads work. Growth package only.
+# "pitch": {...} in the json overrides any key, false hides it (the guarantee box then keeps its own number).
+DEFAULT_PITCH = {
+    "label": "The whole system",
+    "headline": "One system. *Every step* under our control.",
+    "intro": "Ads and outreach only work when the whole patient journey is built to convert. So we run all of it.",
+    "paras": [
+        "Most cold outreach and ads fail for the same reason: **one part of the patient journey is off**. The ad is strong but the page is weak. The page converts but nobody calls the lead back for a day. The lead books but never shows up. Break one link and the whole system collapses.",
+        "So we don't fix one link. **We control all of them.** The ads, the funnel and booking page, the text and call that answer every lead, the follow-up, the reminders and video that get patients to show up, and the tracking that feeds back into the ads. Every step is built and tuned to do two things: get you as many patients as possible, and take as much work off your plate as possible.",
+        "That control is what makes cold outreach and ads actually work. It is **a marketing department's worth of work and systems, in one service**: strategy, creative, media buying, web, automation and reporting, all run by one team that owns the result.",
+    ],
+    "chain_title": "Break one link and the whole thing collapses",
+    "was_label": "The usual way: a different vendor at every step",
+    "was": ["Ad agency", "Web designer", "Front desk", "Calendar app", "Reminder tool", "Spreadsheet"],
+    "was_break": 3,
+    "was_cap": "Nobody owns the result, so leads leak at every hand-off.",
+    "us_label": "With us: one connected system",
+    "us": ["Ads", "Funnel", "AI calls + texts", "Booking", "Show-up system", "Tracking + reviews"],
+    "us_cap": "Every step hands off to the next, so nothing leaks.",
+    "closing": "And we put the result on the line.",
 }
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / "references" / "blueprint-template.html"
@@ -426,17 +455,31 @@ def main():
     if showup_d:
         showup_d = {**DEFAULT_SHOWUP, **showup_d}
     showup_steps = showup_cards = ""
+    pv_demo = False
     if showup_d:
         short = d.get("business_short") or d.get("business") or "Your Practice"
         showup_steps = "".join(
             f'<div class="vs{" hand" if st.get("sms") else ""}"><div class="dot2">{i + 1}</div><div><div class="t">{esc(st.get("t"))}</div>'
             f'<h4>{esc(st["title"])}</h4><p>{esc(st["text"])}</p></div></div>' for i, st in enumerate(showup_d["steps"]))
         thread = [{**m, "text": m["text"].replace("{short}", short)} for m in showup_d["thread"]]
+        # Sample pre-visit video (generic, "Your Practice" placeholders) so the card really plays.
+        pvsrc = pathlib.Path(__file__).resolve().parent.parent / "references" / "default-assets" / "generic-previsit.mp4"
+        assets.mkdir(exist_ok=True)
+        shutil.copyfile(pvsrc, assets / "generic-previsit.mp4")
+        pvj = out / "_pv_poster.jpg"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "1.2", "-i", str(pvsrc), "-frames:v", "1", str(pvj)], check=True)
+        pv_poster = image_data_uri(pvj, width=360, quality=70)
+        pvj.unlink()
+        pv_demo = True
+        benefits = "".join(f'<li><span class="ck">{icon("check")}</span><span><b>{esc(x["b"])}</b> {esc(x["t"])}</span></li>'
+                           for x in showup_d["video_benefits"])
         showup_cards = (
             f'<div class="rc card reveal"><div class="lab"><span class="ib">{icon("clock")}</span>{esc(showup_d["video_title"])}</div>'
             f'<div class="trig"><span class="k">SENT</span>{esc(showup_d["video_when"])}</div>'
-            f'<div class="pv"><div class="pv-scr"><div class="pv-play"></div><div class="pv-cap">{esc(showup_d["video_caption"])}</div></div></div>'
-            f'<p class="pv-note">{esc(showup_d["video_note"])}</p></div>'
+            f'<div class="pv"><div class="pv-scr"><video src="/lp/{d["slug"]}/a/generic-previsit.mp4" poster="{pv_poster}" playsinline controls preload="metadata"></video>'
+            f'<span class="pv-tag">Sample video</span></div></div>'
+            f'<p class="pv-note">{esc(showup_d["video_note"])}</p>'
+            f'<ul class="pv-ben">{benefits}</ul></div>'
             f'<div class="rc card reveal su-thread"><div class="lab"><span class="ib amb">{icon("message")}</span>{esc(showup_d["thread_title"])}</div>'
             f'<div class="trig"><span class="k">SEND</span>{esc(showup_d["thread_when"])}</div>{sms_bubbles(thread, "show-up texts")}</div>')
 
@@ -520,7 +563,12 @@ def main():
                 '<span style="position:absolute;left:10px;bottom:10px;z-index:2;background:rgba(0,0,0,.65);color:#fff;font:600 11px Inter,sans-serif;padding:4px 9px;border-radius:99px">Sample VSL</span>')
         funnel_doc = re.sub(r'<div class="pic">\s*<img[^>]*>', lambda m: vtag, funnel_doc, count=1)
         funnel_doc = funnel_doc.replace("</body>", """<style>.dg-vsl-pic{aspect-ratio:9/16!important;width:100%;max-width:340px;max-height:620px;margin:0 auto;background:#000}
-.dg-vsl-pic video{width:100%;height:100%;object-fit:cover;display:block}.dg-vsl-pic .badge,.dg-vsl-pic .badge2{display:none!important}</style></body>""", 1)
+.dg-vsl-pic video{width:100%;height:100%;object-fit:cover;display:block}.dg-vsl-pic .badge,.dg-vsl-pic .badge2{display:none!important}
+@media(max-width:899px){.dg-vsl-pic{max-width:300px;max-height:533px;margin:4px auto 10px}}</style>
+<script>(function(){var pic=document.querySelector(".dg-vsl-pic"),h1=document.querySelector(".hero h1");if(!pic||!h1||!window.matchMedia)return;
+var home=pic.parentNode,mq=window.matchMedia("(max-width: 899px)");
+function place(){if(mq.matches){if(h1.nextElementSibling!==pic)h1.insertAdjacentElement("afterend",pic)}else if(pic.parentNode!==home)home.appendChild(pic)}
+place();if(mq.addEventListener)mq.addEventListener("change",place)})();</script></body>""", 1)
         vsl_demo = True
 
     rec_defaults = ["phone", "clock", "calendarx"]
@@ -794,9 +842,13 @@ def main():
         return '<div class="keys reveal">' + "".join(
             f'<div class="key{" amb" if amb else ""}"><b>{esc(k["big"])}</b><span>{esc(k["small"])}</span></div>' for k in lst) + "</div>"
 
+    pitch_d = d.get("pitch") if "pitch" in d else (DEFAULT_PITCH if growth else None)
+    pitch_d = {**DEFAULT_PITCH, **pitch_d} if pitch_d else None
     nav_names = {"ads": "Ads", "funnel": funnel_d.get("label") or "Funnel", "agent": "Text agent", "voice": "Voice agent", "showup": "Show-up system",
                  "reactivation": "Reactivation + follow-up", "social": "Social", "outcomes": "Outcomes + reviews", "results": "Results",
                  "math": (math_d or {}).get("label") or "The math", "guarantee": "Guarantee", "included": "Package"}
+    if pitch_d:
+        nav_names["guarantee"] = pitch_d["label"]
     # Section selector band between the hero and section 00 (Dylan 2026-11-22): full-width, every section with
     # its page number, each a link. Replaced the plan-at-a-glance row and the offer strip.
     bar_icons = {"engine": "grid", "ads": "megaphone", "funnel": "funnel", "agent": "message", "voice": "call", "showup": "calendar",
@@ -810,6 +862,27 @@ def main():
               + '</div></nav>')
     nav_html = '<a href="#engine"><span>00</span>Overview</a>' + "".join(
         f'<a href="#{sid}"><span>{i + 1:02d}</span>{esc(nav_names.get(sid, sid))}</a>' for i, sid in enumerate(present))
+
+    # Closing pitch (growth only): replaces the guarantee section's lead-in, the guarantee box stays underneath.
+    pitch_html = ""
+    if pitch_d:
+        def _chain(items, brk=None):
+            out_ = []
+            for i, it in enumerate(items):
+                if i:
+                    out_.append(f'<span class="cn{" brk" if brk == i else ""}"></span>')
+                out_.append(f'<div class="lk">{esc(it)}</div>')
+            return "".join(out_)
+        prose = lambda ps, cls="": f'<div class="pitch-prose{cls} reveal">' + "".join(f"<p>{rich_b(t)}</p>" for t in ps) + "</div>"
+        pitch_html = (
+            f'<div class="head pitch-head reveal"><div class="idx"><span class="n">{idx["IDX_GUARANTEE"]}</span><span class="ln"></span>{esc(pitch_d["label"])}</div>'
+            f'<h2>{rich(pitch_d["headline"])}</h2><p>{esc(pitch_d["intro"])}</p></div>'
+            + prose(pitch_d["paras"][:1], " lede")
+            + f'<div class="chain reveal">'
+              f'<div class="row was"><div class="rl">{esc(pitch_d["was_label"])}</div><div class="links">{_chain(pitch_d["was"], pitch_d.get("was_break"))}</div><p class="cap">{esc(pitch_d["was_cap"])}</p></div>'
+              f'<div class="row us"><div class="rl">{esc(pitch_d["us_label"])}</div><div class="links">{_chain(pitch_d["us"])}</div><p class="cap">{esc(pitch_d["us_cap"])}</p></div></div>'
+            + prose(pitch_d["paras"][1:])
+            + f'<p class="pitch-sub reveal">{esc(pitch_d["closing"])}</p>')
 
     fills = {
         "MAP_STEPS": map_steps, **idx,
@@ -912,6 +985,8 @@ def main():
         "RESULTS_HEADLINE": rich((results_d or {}).get("headline")), "RESULTS_INTRO": esc((results_d or {}).get("intro")),
         "RESULTS_HTML": results_html,
         "CLOSE_INTRO": esc(d.get("close_intro")),
+        "PITCH_HTML": pitch_html,
+        "GUAR_IDX": "" if pitch_d else f'<span class="n">{idx.get("IDX_GUARANTEE", "")}</span>',
         "DOMAIN": esc(d.get("domain") or short),
         "BUILD_DATE": date.today().strftime("%b %d, %Y"),
         "SND_MUTED_JSON": js(SND_MUTED), "SND_ON_JSON": js(SND_ON),
@@ -945,7 +1020,7 @@ def main():
     if kb > 2500:
         warnings.append(f"page is {kb:.0f} KB, heavy for a texted link; shrink the funnel's embedded photos")
     print(f"Built {out / 'page.html'} ({kb:.0f} KB), {len(videos_html)} own-video ads, {len(ads_html)} AI ads ({video_count[0] - len(videos_html)} video), {len(rec_html)} recovery cards")
-    if video_count[0] or vsl_demo:
+    if video_count[0] or vsl_demo or pv_demo:
         print(f"Video assets: {assets} (publish with --assets {assets})")
     print(f"Chat context: {out / 'chat_context.txt'} ({len(d['chat_context'])} chars)")
     for w in warnings:

@@ -72,3 +72,10 @@ def test_call_says_the_visit_time_relative_to_now_at_dial_time():
     assert v["appt_when"] == "tomorrow at 2:00 PM"
     same_day = {**row, "lead_since": now.replace(hour=14, minute=0)}
     assert va._dynamic_vars(same_day, {"client_name": "Demo PT"}, tz)["appt_when"] == "today at 2:00 PM"
+
+
+def test_at_risk_flag_is_three_hours_out():
+    """Dylan 2026-12-31: an unconfirmed visit is flagged at 3h (the blueprint's show-up section says 3 hours)."""
+    import reminder_calls
+    from datetime import timedelta
+    assert reminder_calls.RISK_WITHIN == timedelta(hours=3)
